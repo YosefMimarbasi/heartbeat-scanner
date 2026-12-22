@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+# old heavy viewer (replaced by CAD/viewer/fast)
+CAD/viewer/radar-device.glb
+CAD/viewer/radar-device-viewer.html
+CAD/viewer/index.html
+# stray empty files
+CAD/3.5
+CAD/Sensor

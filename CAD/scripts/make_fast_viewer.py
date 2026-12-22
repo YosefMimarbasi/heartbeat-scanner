@@ -1,0 +1,126 @@
+"""Fast viewer: merge the whole device into one mesh per color and write a compact GLB.
+
+Run: C:/Users/ymima/tools/cadvenv/Scripts/python.exe make_fast_viewer.py
+Writes CAD/viewer/fast/device.glb + index.html (plain three.js, no shadows).
+"""
+
+import json
+import struct
+from pathlib import Path
+
+import numpy as np
+
+from make_assembly import build
+from make_viewer import board_colored
+
+OUT = Path(__file__).resolve().parent.parent / "viewer" / "fast"
+TOL, ANG = 0.15, 0.6     # tessellation: chord error (mm) and angle (rad)
+HOUSING = {"body": (0.16, 0.18, 0.21), "lid": (0.30, 0.33, 0.38)}
+SWITCH_RGB = (0.8, 0.8, 0.82)
+NAMES = {tuple(round(c, 3) for c in v): k for k, v in {**HOUSING, "switch": SWITCH_RGB}.items()}
+MIN_DIAG = 1.6           # drop solids smaller than this bounding-box diagonal (0402/0603 passives)
+
+
+def collect(asm, out, loc=None, col=None):
+    """Walk an assembly; append (rgb, shape) with locations applied."""
+    import cadquery as cq
+    loc = (loc or cq.Location()) * asm.loc
+    col = asm.color or col
+    if asm.obj is not None:
+        shapes = asm.obj.vals() if hasattr(asm.obj, "vals") else [asm.obj]
+        for s in shapes:
+            out.append((col, s.moved(loc)))
+    for ch in asm.children:
+        collect(ch, out, loc, col)
+
+
+def main():
+    import cadquery as cq
+    asm = build()
+    asm.add(board_colored(), name="board")
+    hous = Path(__file__).resolve().parent.parent / "housing"
+    for nm, rgb in HOUSING.items():
+        asm.add(cq.importers.importStep(str(hous / f"{nm}.step")), name=nm, color=cq.Color(*rgb))
+    # 12 mm latching push button (body behind the +X wall, cap outside)
+    sw = (cq.Workplane("YZ").workplane(offset=71.0).center(20.0, -9.0).circle(6.0).extrude(30.0)
+          .faces(">X").workplane().circle(8.0).extrude(1.5).faces(">X").workplane().circle(5.0).extrude(1.0))
+    asm.add(sw, name="switch", color=cq.Color(*SWITCH_RGB))
+    items = []
+    collect(asm, items)
+
+    groups = {}
+    kept = dropped = 0
+    for col, shape in items:
+        rgb = tuple(round(c, 3) for c in (col.toTuple()[:3] if col else (0.5, 0.5, 0.5)))
+        for s in (shape.Solids() or [shape]):
+            if s.BoundingBox().DiagonalLength < MIN_DIAG:
+                dropped += 1
+                continue
+            v, t = s.tessellate(TOL, ANG)
+            if not t:
+                continue
+            kept += 1
+            g = groups.setdefault(rgb, ([], []))
+            base = sum(len(a) for a in g[0])
+            g[0].append(np.array([p.toTuple() for p in v], np.float32))
+            g[1].append(np.array(t, np.uint32) + base)
+
+    meshes, bin_ = [], bytearray()
+    accessors, views = [], []
+
+    def add_view(arr, target):
+        nonlocal bin_
+        while len(bin_) % 4:
+            bin_ += b"\0"
+        views.append({"buffer": 0, "byteOffset": len(bin_), "byteLength": arr.nbytes, "target": target})
+        bin_ += arr.tobytes()
+        return len(views) - 1
+
+    materials, tris_total = [], 0
+    order = list(groups.keys())
+    for i, (rgb, (vs, ts)) in enumerate(groups.items()):
+        V = np.vstack(vs)
+        T = np.vstack(ts)
+        # Z-up (CAD) -> Y-up (glTF)
+        V = V[:, [0, 2, 1]] * np.array([1, 1, -1], np.float32)
+        T = T[:, [0, 2, 1]]
+        n = np.zeros_like(V)
+        fn = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
+        for k in range(3):
+            np.add.at(n, T[:, k], fn)
+        n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
+        idx = T.astype(np.uint32).ravel()
+        pv = add_view(V, 34962)
+        nv = add_view(n.astype(np.float32), 34962)
+        iv = add_view(idx, 34963)
+        accessors += [
+            {"bufferView": pv, "componentType": 5126, "count": len(V), "type": "VEC3",
+             "min": V.min(0).tolist(), "max": V.max(0).tolist()},
+            {"bufferView": nv, "componentType": 5126, "count": len(V), "type": "VEC3"},
+            {"bufferView": iv, "componentType": 5125, "count": len(idx), "type": "SCALAR"},
+        ]
+        a = len(accessors)
+        materials.append({"pbrMetallicRoughness": {"baseColorFactor": [*rgb, 1.0], "metallicFactor": 0.1,
+                                                   "roughnessFactor": 0.6}})
+        meshes.append({"primitives": [{"attributes": {"POSITION": a - 3, "NORMAL": a - 2},
+                                       "indices": a - 1, "material": i}]})
+        tris_total += len(T)
+
+    gltf = {"asset": {"version": "2.0"}, "scene": 0,
+            "scenes": [{"nodes": list(range(len(meshes)))}],
+            "nodes": [{"mesh": i, "name": NAMES.get(rgb, f"part{i}")} for i, rgb in enumerate(order)],
+            "meshes": meshes, "materials": materials, "accessors": accessors,
+            "bufferViews": views, "buffers": [{"byteLength": len(bin_)}]}
+    j = json.dumps(gltf, separators=(",", ":")).encode()
+    j += b" " * (-len(j) % 4)
+    bin_ += b"\0" * (-len(bin_) % 4)
+    glb = struct.pack("<III", 0x46546C67, 2, 12 + 8 + len(j) + 8 + len(bin_))
+    glb += struct.pack("<II", len(j), 0x4E4F534A) + j + struct.pack("<II", len(bin_), 0x004E4942) + bin_
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / "device.glb").write_bytes(glb)
+    print(f"solids kept {kept} dropped {dropped} | meshes {len(meshes)} | triangles {tris_total:,} "
+          f"| {len(glb) / 1e6:.1f} MB")
+
+
+if __name__ == "__main__":
+    main()
