@@ -17,21 +17,30 @@ OUT = Path(__file__).resolve().parent.parent / "viewer" / "fast"
 TOL, ANG = 0.15, 0.6     # tessellation: chord error (mm) and angle (rad)
 HOUSING = {"body": (0.16, 0.18, 0.21), "lid": (0.30, 0.33, 0.38)}
 SWITCH_RGB = (0.8, 0.8, 0.82)
-NAMES = {tuple(round(c, 3) for c in v): k for k, v in {**HOUSING, "switch": SWITCH_RGB}.items()}
 MIN_DIAG = 1.6           # drop solids smaller than this bounding-box diagonal (0402/0603 passives)
 
 
-def collect(asm, out, loc=None, col=None):
-    """Walk an assembly; append (rgb, shape) with locations applied."""
+def tag_of(name):
+    """Top-level assembly name -> part group used by the viewer and assembly guide."""
+    n = name.lower()
+    if n.startswith(("ph2.0", "wire")):
+        return "radarwires"
+    if n.startswith("usb"):
+        return "usbcable"
+    return {"hlk-ld2410b": "radar", "anker313": "bank"}.get(n, n)
+
+
+def collect(asm, out, loc=None, col=None, tag=None):
+    """Walk an assembly; append (tag, rgb, shape) with locations applied."""
     import cadquery as cq
     loc = (loc or cq.Location()) * asm.loc
     col = asm.color or col
     if asm.obj is not None:
         shapes = asm.obj.vals() if hasattr(asm.obj, "vals") else [asm.obj]
         for s in shapes:
-            out.append((col, s.moved(loc)))
+            out.append((tag, col, s.moved(loc)))
     for ch in asm.children:
-        collect(ch, out, loc, col)
+        collect(ch, out, loc, col, tag or tag_of(ch.name))
 
 
 def main():
@@ -50,7 +59,7 @@ def main():
 
     groups = {}
     kept = dropped = 0
-    for col, shape in items:
+    for tag, col, shape in items:
         rgb = tuple(round(c, 3) for c in (col.toTuple()[:3] if col else (0.5, 0.5, 0.5)))
         for s in (shape.Solids() or [shape]):
             if s.BoundingBox().DiagonalLength < MIN_DIAG:
@@ -60,7 +69,7 @@ def main():
             if not t:
                 continue
             kept += 1
-            g = groups.setdefault(rgb, ([], []))
+            g = groups.setdefault((tag, rgb), ([], []))
             base = sum(len(a) for a in g[0])
             g[0].append(np.array([p.toTuple() for p in v], np.float32))
             g[1].append(np.array(t, np.uint32) + base)
@@ -78,7 +87,7 @@ def main():
 
     materials, tris_total = [], 0
     order = list(groups.keys())
-    for i, (rgb, (vs, ts)) in enumerate(groups.items()):
+    for i, ((tag, rgb), (vs, ts)) in enumerate(groups.items()):
         V = np.vstack(vs)
         T = np.vstack(ts)
         # Z-up (CAD) -> Y-up (glTF)
@@ -108,7 +117,7 @@ def main():
 
     gltf = {"asset": {"version": "2.0"}, "scene": 0,
             "scenes": [{"nodes": list(range(len(meshes)))}],
-            "nodes": [{"mesh": i, "name": NAMES.get(rgb, f"part{i}")} for i, rgb in enumerate(order)],
+            "nodes": [{"mesh": i, "name": f"{tag}:{i}"} for i, (tag, _) in enumerate(order)],
             "meshes": meshes, "materials": materials, "accessors": accessors,
             "bufferViews": views, "buffers": [{"byteLength": len(bin_)}]}
     j = json.dumps(gltf, separators=(",", ":")).encode()

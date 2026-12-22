@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Heartbeat scanner: how it works and how to build it</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#16181d;color:#e4e6eb;font-family:system-ui,Segoe UI,sans-serif}
+header{display:flex;align-items:center;gap:18px;padding:10px 18px;background:#1e2129;border-bottom:1px solid #2c3039}
+header h1{font-size:17px;margin:0;font-weight:600}
+nav{display:flex;gap:4px}
+nav button{background:none;border:0;color:#aab;padding:8px 14px;border-radius:6px;cursor:pointer;font-size:14px}
+nav button.on{background:#3d6fd6;color:#fff}
+section{display:none;height:calc(100% - 50px);overflow:auto;padding:22px 28px}
+section.on{display:block}
+#asm.on{display:flex;padding:0;overflow:hidden}
+h2{font-size:20px;margin:0 0 6px}
+p,li{line-height:1.55;color:#c9ccd3;max-width:900px}
+.card{background:#1e2129;border:1px solid #2c3039;border-radius:10px;padding:16px 18px;margin:14px 0;max-width:1100px}
+svg.dia{width:100%;max-width:1100px;height:auto;display:block}
+.secs{display:grid;grid-template-columns:1fr 1fr;gap:18px;max-width:1500px}
+.secs img{width:100%;border-radius:8px;background:#fafafa}
+ol.legend{padding-left:22px;margin:8px 0}
+ol.legend li{margin:3px 0}
+ol.legend li::marker{color:#f28c28;font-weight:bold}
+.warn{border-left:4px solid #f2b628;background:#2a2618}
+.note{border-left:4px solid #3d6fd6}
+#view{flex:1;position:relative}
+#steps{width:420px;background:#1e2129;border-left:1px solid #2c3039;display:flex;flex-direction:column}
+#stepbody{flex:1;overflow:auto;padding:18px 20px}
+#stepbody h3{margin:0 0 4px;font-size:13px;color:#8fa6d8;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+#stepbody h2{margin-bottom:10px}
+#stepnav{display:flex;gap:8px;padding:12px 16px;border-top:1px solid #2c3039;align-items:center}
+#stepnav button{background:#3d6fd6;color:#fff;border:0;border-radius:6px;padding:9px 16px;cursor:pointer;font-size:14px}
+#stepnav button:disabled{opacity:.35;cursor:default}
+#dots{flex:1;display:flex;gap:4px;justify-content:center;flex-wrap:wrap}
+#dots i{width:9px;height:9px;border-radius:50%;background:#3a3f4a;cursor:pointer}
+#dots i.on{background:#3d6fd6}
+#hint{position:absolute;left:12px;bottom:10px;font-size:12px;color:#99a;background:#0008;padding:5px 9px;border-radius:5px}
+table{border-collapse:collapse;max-width:1100px;width:100%}
+td,th{border-bottom:1px solid #2c3039;padding:7px 10px;text-align:left;font-size:14px;color:#c9ccd3}
+th{color:#e4e6eb}
+kbd{background:#2c3039;border-radius:4px;padding:1px 6px;font-size:13px}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head><body>
+<header><h1>Heartbeat scanner</h1>
+<nav><button data-t="how" class="on">1. How it works</button><button data-t="wire">2. Wiring</button>
+<button data-t="inside">3. Inside the case</button><button data-t="asm">4. Assembly (3D)</button><button data-t="parts">5. Parts list</button></nav></header>
+
+<!-- ============ 1. HOW IT WORKS ============ -->
+<section id="how" class="on">
+<h2>What the device does</h2>
+<p>A 24 GHz radar sends out radio waves and listens for the echoes that bounce back from people.
+It works out <b>how far away</b> someone is and whether they are <b>moving or still</b>, even through the plastic case.
+It sends those numbers to the ESP32 board many times a second, and the board draws them on the 4.3" touchscreen as a radar sweep with a blip for each person it detects.</p>
+<div class="card">
+<svg class="dia" viewBox="0 0 1100 430" font-family="system-ui,sans-serif">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#ccc"/></marker>
+<marker id="arY" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#f5d000"/></marker>
+<marker id="arR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#e53935"/></marker></defs>
+<!-- person + waves -->
+<g transform="translate(40,60)">
+ <circle cx="40" cy="20" r="16" fill="#8fa6d8"/><rect x="22" y="40" width="36" height="62" rx="14" fill="#8fa6d8"/>
+ <text x="40" y="128" fill="#ccc" font-size="14" text-anchor="middle">Person</text>
+</g>
+<g fill="none" stroke="#5aa0ff" stroke-width="3" opacity=".9">
+ <path d="M150,70 q22,40 0,80"/><path d="M180,55 q32,55 0,110"/><path d="M210,40 q42,70 0,140"/>
+</g>
+<text x="185" y="205" fill="#5aa0ff" font-size="13" text-anchor="middle">24 GHz radio echo</text>
+<!-- radar -->
+<rect x="250" y="70" width="190" height="80" rx="8" fill="#2230c8"/>
+<text x="345" y="102" fill="#fff" font-size="16" font-weight="600" text-anchor="middle">LD2410B radar</text>
+<text x="345" y="124" fill="#dde" font-size="12" text-anchor="middle">distance + moving / still</text>
+<!-- uart -->
+<line x1="440" y1="110" x2="600" y2="110" stroke="#f5d000" stroke-width="4" marker-end="url(#arY)"/>
+<text x="520" y="98" fill="#f5d000" font-size="13" text-anchor="middle">data (UART, 256000 baud)</text>
+<text x="520" y="130" fill="#aab" font-size="12" text-anchor="middle">radar TX → GPIO6</text>
+<!-- board -->
+<rect x="605" y="40" width="300" height="150" rx="10" fill="#0d4099"/>
+<rect x="625" y="58" width="190" height="114" rx="4" fill="#0b1220" stroke="#5aa0ff"/>
+<g stroke="#2e7d32" fill="none" stroke-width="1.5"><circle cx="720" cy="115" r="18"/><circle cx="720" cy="115" r="36"/><circle cx="720" cy="115" r="52"/></g>
+<path d="M720,115 L758,78" stroke="#4caf50" stroke-width="2"/><circle cx="748" cy="96" r="5" fill="#ff5252"/>
+<text x="860" y="95" fill="#fff" font-size="14" font-weight="600" text-anchor="middle">ESP32-S3</text>
+<text x="860" y="114" fill="#dde" font-size="12" text-anchor="middle">reads data,</text>
+<text x="860" y="130" fill="#dde" font-size="12" text-anchor="middle">draws blips</text>
+<text x="755" y="30" fill="#ccc" font-size="13" text-anchor="middle">Waveshare 4.3" touchscreen board</text>
+<!-- power row -->
+<rect x="40" y="290" width="230" height="90" rx="10" fill="#30343c"/>
+<text x="155" y="328" fill="#fff" font-size="16" font-weight="600" text-anchor="middle">Power bank</text>
+<text x="155" y="350" fill="#bbb" font-size="12" text-anchor="middle">Anker 313, 10 000 mAh, 5 V</text>
+<line x1="270" y1="335" x2="410" y2="335" stroke="#e53935" stroke-width="5" marker-end="url(#arR)"/>
+<text x="340" y="322" fill="#e57373" font-size="12" text-anchor="middle">USB cable</text>
+<circle cx="450" cy="335" r="36" fill="#cfd2d6"/><circle cx="450" cy="335" r="22" fill="#a9adb3"/>
+<text x="450" y="395" fill="#ccc" font-size="13" text-anchor="middle">On/off button</text>
+<text x="450" y="412" fill="#999" font-size="11" text-anchor="middle">breaks the 5 V wire</text>
+<path d="M486,335 L755,335 L755,195" stroke="#e53935" stroke-width="5" fill="none" marker-end="url(#arR)"/>
+<text x="620" y="322" fill="#e57373" font-size="12" text-anchor="middle">5 V into the board's "USB" port</text>
+<path d="M640,190 L640,260 L345,260 L345,155" stroke="#e53935" stroke-width="3" fill="none" stroke-dasharray="7 4" marker-end="url(#arR)"/>
+<text x="490" y="252" fill="#e57373" font-size="12" text-anchor="middle">board passes 5 V + GND on to the radar</text>
+</svg></div>
+<div class="card note"><b>Power path:</b> bank → USB cable → on/off button → board. The board then powers the radar through two of the wires you solder on.
+Expect about 0.3 to 0.45 A total, which gives roughly <b>12 to 18 hours</b> on a full charge.</div>
+<div class="card note"><b>Data path:</b> only one wire carries data, from the radar's TX pin to the board's GPIO6. The radar talks and the board listens.</div>
+</section>
+
+<!-- ============ 2. WIRING ============ -->
+<section id="wire">
+<h2>Wiring: four connections in total</h2>
+<p>Three wires go from the radar to the board, and one wire of the USB cable is cut and routed through the button.</p>
+<div class="card">
+<svg class="dia" viewBox="0 0 1100 560" font-family="system-ui,sans-serif">
+<!-- radar strip -->
+<rect x="40" y="60" width="200" height="300" rx="8" fill="#2230c8"/>
+<text x="140" y="45" fill="#fff" font-size="15" font-weight="600" text-anchor="middle">LD2410B radar (pin end)</text>
+<g font-size="14" fill="#fff">
+ <circle cx="215" cy="100" r="8" fill="#ddd"/><text x="60" y="105">1  OUT</text><text x="150" y="105" fill="#8a93c9" font-size="12">not used</text>
+ <circle cx="215" cy="160" r="8" fill="#ddd"/><text x="60" y="165">2  TX</text>
+ <circle cx="215" cy="220" r="8" fill="#ddd"/><text x="60" y="225">3  RX</text><text x="150" y="225" fill="#8a93c9" font-size="12">not used</text>
+ <circle cx="215" cy="280" r="8" fill="#ddd"/><text x="60" y="285">4  GND</text>
+ <circle cx="215" cy="340" r="8" fill="#ddd"/><text x="60" y="345">5  VCC</text>
+</g>
+<!-- board headers -->
+<rect x="700" y="60" width="360" height="300" rx="8" fill="#0d4099"/>
+<text x="880" y="45" fill="#fff" font-size="15" font-weight="600" text-anchor="middle">Waveshare board (PH2.0 headers, left edge)</text>
+<rect x="720" y="80" width="320" height="110" rx="6" fill="#0a2f70" stroke="#5aa0ff"/>
+<text x="735" y="102" fill="#9fc3ff" font-size="13" font-weight="600">"Sensor AD" header (3-pin)</text>
+<circle cx="735" cy="160" r="8" fill="#eee"/><text x="752" y="165" fill="#fff" font-size="14">GPIO6 (AD pin)</text>
+<rect x="720" y="210" width="320" height="130" rx="6" fill="#0a2f70" stroke="#5aa0ff"/>
+<text x="735" y="232" fill="#9fc3ff" font-size="13" font-weight="600">"I2C" header (4-pin)</text>
+<circle cx="735" cy="280" r="8" fill="#eee"/><text x="752" y="285" fill="#fff" font-size="14">GND</text>
+<circle cx="735" cy="320" r="8" fill="#eee"/><text x="752" y="325" fill="#fff" font-size="14">VCC (set to 5 V with jumper H8)</text>
+<!-- wires -->
+<path d="M223,160 C450,160 500,160 727,160" stroke="#f5d000" stroke-width="5" fill="none"/>
+<path d="M223,280 C450,280 500,280 727,280" stroke="#222" stroke-width="6" fill="none"/><path d="M223,280 C450,280 500,280 727,280" stroke="#555" stroke-width="2" fill="none"/>
+<path d="M223,340 C450,340 500,320 727,320" stroke="#e53935" stroke-width="5" fill="none"/>
+<text x="475" y="150" fill="#f5d000" font-size="13" text-anchor="middle">yellow: TX → GPIO6</text>
+<text x="475" y="270" fill="#aaa" font-size="13" text-anchor="middle">black: GND → GND</text>
+<text x="475" y="350" fill="#e57373" font-size="13" text-anchor="middle">red: VCC → 5 V</text>
+<!-- usb / switch -->
+<text x="40" y="420" fill="#fff" font-size="15" font-weight="600">USB cable with the on/off button spliced in</text>
+<rect x="40" y="440" width="110" height="60" rx="6" fill="#30343c"/><text x="95" y="476" fill="#ddd" font-size="13" text-anchor="middle">USB-A (bank)</text>
+<rect x="950" y="440" width="110" height="60" rx="6" fill="#30343c"/><text x="1005" y="476" fill="#ddd" font-size="13" text-anchor="middle">USB-C (board)</text>
+<path d="M150,456 L950,456" stroke="#555" stroke-width="3"/><text x="550" y="450" fill="#999" font-size="12" text-anchor="middle">other wires (black GND, data) pass straight through</text>
+<path d="M150,486 L470,486" stroke="#e53935" stroke-width="4"/><path d="M630,486 L950,486" stroke="#e53935" stroke-width="4"/>
+<circle cx="550" cy="500" r="34" fill="#cfd2d6"/><text x="550" y="505" font-size="12" text-anchor="middle" fill="#222">button</text>
+<circle cx="490" cy="486" r="6" fill="#e53935"/><circle cx="610" cy="486" r="6" fill="#e53935"/>
+<text x="470" y="530" fill="#e57373" font-size="12" text-anchor="middle">C (common)</text><text x="632" y="530" fill="#e57373" font-size="12" text-anchor="middle">NO (normally open)</text>
+<text x="300" y="510" fill="#e57373" font-size="12" text-anchor="middle">red 5 V wire, cut here</text>
+</svg></div>
+<div class="card warn"><b>Before soldering:</b>
+<ul>
+<li><b>Set jumper H8 to 5 V.</b> It sets the I2C header's VCC pin to 5 V; the radar needs 5 V.</li>
+<li><b>Match pins by the printed labels on the board</b>, not by position in this drawing. I'm not certain of the pin order inside each PH2.0 plug, so check the silkscreen next to each header, or check with a multimeter, before plugging in.</li>
+<li>The radar's holes are tiny (1.27 mm apart). Solder the wires straight into holes 2, 4 and 5 and leave 1 and 3 empty.</li>
+<li>In the USB cable, red is usually 5 V, but not on every cable. With the cable plugged into the bank, confirm with a multimeter (about 5 V between red and black) before you cut.</li>
+<li>Put heat-shrink over every soldered joint.</li>
+</ul></div>
+</section>
+
+<!-- ============ 3. INSIDE ============ -->
+<section id="inside">
+<h2>Inside the case: real cross-sections</h2>
+<p>These come from slicing the actual 3D models, to scale. Each one is drawn as if you sawed the device in half and looked at the cut face from the end with the on/off button.</p>
+<div class="secs">
+<div class="card"><b>Section A: cut through the middle</b>
+<img src="section-x-20.svg" alt="Section A">
+<ol class="legend">
+<li><b>Lid / bezel</b> (2.5 mm). Its edge overlaps the glass and holds the screen in.</li>
+<li><b>Screen</b> (glass and LCD), pressed up against the bezel.</li>
+<li><b>Board circuit board</b> (green), hanging under the screen.</li>
+<li><b>Power bank</b> in its pocket with a 0.2 mm gap all round, so it can't rattle.</li>
+<li><b>Body</b>: 2 mm walls and floor.</li>
+<li><b>Radar</b> (blue), standing on its edge with the antennas facing the right-hand wall.</li>
+<li><b>Thin radar window</b>: the wall is only 0.8 mm here so the radio waves pass through easily.</li>
+<li><b>Radar cradle</b>: a rib on the floor with a slot that grips the radar's bottom edge.</li>
+<li><b>Lid rib</b>: comes down from the lid and pins the radar's top edge when you close the case.</li>
+<li><b>Empty space</b> for the radar wires and the USB cable.</li>
+</ol></div>
+<div class="card"><b>Section B: cut through the right-hand board screws</b>
+<img src="section-x49.svg" alt="Section B">
+<ol class="legend">
+<li><b>Lid / bezel</b>.</li>
+<li><b>Board standoff</b> (gold): the board's own metal post under each corner hole.</li>
+<li><b>Lid foot</b>: a leg from the lid ends in a foot right under the standoff. An <b>M3×6 screw</b> goes up through the foot into the standoff.</li>
+<li>The same at the other corner: 4 screws in total, so the screen and board hang from the lid as one unit.</li>
+<li>The board's USB-C ports, which end up inside the case.</li>
+<li><b>Power bank</b>. The bottom of each foot stops 0.2 mm above it, so closing the lid also holds the bank down.</li>
+<li><b>Body</b> wall.</li>
+</ol></div>
+</div>
+<div class="card note"><b>How everything is held tight:</b> the bank is boxed in by ribs and pressed down by the lid's feet.
+The screen and board are screwed to the lid. The radar is slotted at the bottom and side and pinned from the top by the lid rib.
+The button is held by its own nut. Four screws hold the lid on.</div>
+</section>
+
+<!-- ============ 4. ASSEMBLY ============ -->
+<section id="asm">
+<div id="view"><div id="hint">Drag to rotate · scroll to zoom · right-drag to pan</div></div>
+<div id="steps"><div id="stepbody"></div>
+<div id="stepnav"><button id="prev">◀ Back</button><div id="dots"></div><button id="next">Next ▶</button></div></div>
+</section>
+
+<!-- ============ 5. PARTS ============ -->
+<section id="parts">
+<h2>Everything you need</h2>
+<div class="card"><table>
+<tr><th>Part</th><th>Qty</th><th>Notes</th></tr>
+<tr><td>Waveshare ESP32-S3-Touch-LCD-4.3 (SKU 25948)</td><td>1</td><td>already on your list; comes with its corner standoffs</td></tr>
+<tr><td>HLK-LD2410B radar</td><td>1</td><td>already on your list</td></tr>
+<tr><td>Anker 313 PowerCore 10K</td><td>1</td><td>already on your list</td></tr>
+<tr><td>PH2.0 to DuPont cables</td><td>1 set</td><td>cut off the DuPont ends and solder the wires to the radar</td></tr>
+<tr><td>USB-A to USB-C cable, short (about 30 cm)</td><td>1</td><td>gets cut open for the button</td></tr>
+<tr><td><b>12 mm latching metal push button</b> (on/off, "self-locking")</td><td>1</td><td><b>new</b>, about $2; get one rated at least 1 A</td></tr>
+<tr><td><b>M3 heat-set inserts</b> (about 4.6 mm outer diameter, 5 mm long)</td><td>4</td><td><b>new</b>; they go into the case's corner posts</td></tr>
+<tr><td><b>M3×6 screws</b></td><td>4</td><td><b>new</b>; lid feet to the board's standoffs</td></tr>
+<tr><td><b>M3×8 screws</b></td><td>4</td><td><b>new</b>; lid to body</td></tr>
+<tr><td>Heat-shrink tubing (small sizes)</td><td>-</td><td>for every soldered joint</td></tr>
+<tr><td>Printed parts: body.stl, lid.stl</td><td>2</td><td>PETG recommended; 3 to 4 walls; 20% infill</td></tr>
+</table></div>
+<div class="card"><b>Tools:</b> 3D printer, soldering iron (also used to press in the inserts), solder, wire cutters/strippers, small Phillips or hex screwdriver, multimeter.</div>
+<div class="card warn"><b>Known gaps in housing v1</b> (to fix in the next version):
+<ul>
+<li>The board's two USB-C ports end up <b>inside</b> the case. <b>Flash the firmware before you close it</b>, or open the lid to reprogram. v2 should add a programming opening.</li>
+<li>There's no grip shaping yet, and the button position isn't final. That's the ergonomics pass.</li>
+<li>Insert and screw sizes are standard values. Print one corner as a test piece first to check the fit.</li>
+</ul></div>
+</section>
+
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+
+// ---------------- tabs ----------------
+let active = 'how';
+const h0 = location.hash.slice(1).split('-')[0];
+if (h0 && h0 !== 'asm') setTimeout(() => document.querySelector(`nav button[data-t=${h0}]`)?.click());
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('section').forEach(s => s.classList.toggle('on', s.id === b.dataset.t));
+  active = b.dataset.t;
+  if (active === 'asm') { resize(); dirty = true; }
+  history.replaceState(null, '', '#' + active);
+});
+
+// ---------------- 3D assembly guide ----------------
+// offsets are in mm in viewer axes: x = along the case (button end +), y = up, z = toward viewer (radar side is -z)
+const STEPS = [
+ {t:'Overview', h:'What goes where',
+  b:'<p>The <b>lid</b> (top) carries the screen board. The <b>body</b> (bottom) holds the power bank, the radar and the on/off button. Four screws join them.</p><p>Click <b>Next</b> to build it step by step. You can rotate the view at any time.</p>',
+  show:'*', focus:'*', shell:.3, cam:[-0.55,0.75,0.85]},
+ {t:'Step 1', h:'Print the two parts',
+  b:'<p>Print <b>body.stl</b> with the floor on the bed, and <b>lid.stl</b> with the flat screen side down on the bed, legs pointing up. Neither needs supports.</p><p>Use PETG if you can (it is tougher than PLA), with 3 to 4 walls and about 20% infill.</p>',
+  show:['body','lid'], focus:['body','lid'], off:{lid:[0,70,0]}, cam:[-0.55,0.75,0.85]},
+ {t:'Step 2', h:'Press in the 4 heat-set inserts',
+  b:'<p>The body has a round post in each corner with a 4 mm hole. Rest an <b>M3 heat-set insert</b> on each hole and press it down gently with a hot soldering iron (about 220 °C) until it sits flush. Let it cool.</p><p>These give the lid screws metal threads.</p>',
+  show:['body'], focus:['body'], cam:[-0.2,1,0.45]},
+ {t:'Step 3', h:'Solder the radar wires',
+  b:'<p>Solder three wires into the radar\'s pin holes: <b>pin 5 VCC (red)</b>, <b>pin 4 GND (black)</b>, <b>pin 2 TX (yellow)</b>. Use the PH2.0 cables with the DuPont ends cut off, so the plug ends fit the board.</p><p>See the <b>Wiring</b> tab. Leave pins 1 and 3 empty.</p>',
+  show:['radar','radarwires'], focus:['radar','radarwires'], cam:[-0.35,0.55,-0.95]},
+ {t:'Step 4', h:'Splice the button into the USB cable',
+  b:'<p>Slit the USB cable\'s outer jacket for about 5 cm. Cut <b>only the red (5 V) wire</b> and solder its two ends to the button\'s <b>C</b> and <b>NO</b> terminals. Heat-shrink both joints.</p><p>Check with a multimeter first that red really is 5 V on your cable.</p>',
+  show:['usbcable','switch'], focus:['usbcable','switch'], cam:[0.9,0.6,0.7]},
+ {t:'Step 5', h:'Drop in the power bank',
+  b:'<p>Lay the bank in its pocket with its <b>ports toward the button end</b> of the case. Ribs on every side hold it with only 0.2 mm of play.</p><p>Its USB-C charging port lines up with the charging slot in the end wall.</p>',
+  show:['body','bank'], focus:['bank'], from:{bank:[0,55,0]}, cam:[0.55,0.8,0.8]},
+ {t:'Step 6', h:'Slide the radar into its cradle',
+  b:'<p>Stand the radar on its long edge with the <b>antennas (flat side) facing the thin window wall</b>. Push its bottom edge into the slot in the floor rib and its end into the slot in the corner post.</p><p>The pin end with the wires stays free.</p>',
+  show:['body','bank','radar','radarwires'], focus:['radar','radarwires'], from:{radar:[0,45,0],radarwires:[0,45,0]}, cam:[-0.35,0.75,-0.95]},
+ {t:'Step 7', h:'Mount the on/off button',
+  b:'<p>Push the button through the 12 mm hole in the end wall <b>from the outside</b>, then screw its nut on from the inside and tighten.</p><p>The cable with the splice stays inside the case.</p>',
+  show:['body','bank','radar','radarwires','switch'], focus:['switch'], from:{switch:[55,0,0]}, cam:[1,0.5,0.55]},
+ {t:'Step 8', h:'Screw the board to the lid',
+  b:'<p>Turn the lid over. Lower the board in <b>screen first</b> so the glass sits against the bezel. Each corner standoff lands on a foot.</p><p>Fix it with <b>4 × M3×6 screws</b>, up through the feet into the standoffs. Snug, not tight.</p>',
+  show:['body','bank','radar','radarwires','switch','lid','board'], focus:['lid','board'],
+  off:{lid:[0,70,0],board:[0,70,0]}, from:{board:[0,-35,0]}, cam:[-0.55,0.55,0.9]},
+ {t:'Step 9', h:'Plug everything in',
+  b:'<p><b>First set jumper H8 to 5 V.</b> Then, holding the lid just above the body:</p><ul><li>radar <b>red and black</b> plug → <b>I2C</b> header</li><li>radar <b>yellow</b> plug → <b>Sensor AD</b> header (GPIO6)</li><li>USB-C end → the board\'s <b>"USB"</b> port; USB-A end → the bank</li></ul><p><b>Flash the firmware now</b>, while the board\'s ports can still be reached.</p>',
+  show:'*', focus:['usbcable','radarwires','board'], off:{lid:[0,70,0],board:[0,70,0]}, cam:[0.6,0.7,0.85]},
+ {t:'Step 10', h:'Close it up',
+  b:'<p>Tuck the wires and the cable into the space above the bank, away from the radar\'s front. Lower the lid onto the body: the lid rib drops behind the radar and pins it.</p><p>Fit <b>4 × M3×8 screws</b> through the lid corners into the inserts.</p>',
+  show:'*', focus:['lid','board'], cam:[-0.55,0.75,0.85]},
+ {t:'Done', h:'Switch it on',
+  b:'<p>Press the button. The screen should light up and the radar starts scanning through the thin window wall.</p><p>To charge, switch it off and plug a USB-C cable into the slot in the end wall.</p>',
+  show:'*', focus:'*', cam:[-0.55,0.75,0.85]},
+];
+
+const view = document.getElementById('view');
+const r = new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
+r.setPixelRatio(Math.min(devicePixelRatio, 1.5)); view.appendChild(r.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x16181d);
+const cam = new THREE.PerspectiveCamera(38, 1, 1, 5000);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x404050, 2.2));
+const dl = new THREE.DirectionalLight(0xffffff, 1.5); dl.position.set(150, 250, 200); scene.add(dl);
+const ctl = new OrbitControls(cam, r.domElement); ctl.enableDamping = true;
+let dirty = true; ctl.addEventListener('change', () => dirty = true);
+function resize(){ const w = view.clientWidth, h = view.clientHeight; if (!w || !h) return;
+  r.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); dirty = true; }
+addEventListener('resize', resize);
+
+const groups = {};            // name -> {meshes, pos (current), base visible}
+let center, R, step = 0, anim = null;
+new GLTFLoader().load('../viewer/fast/device.glb', g => {
+  g.scene.traverse(o => { if (!o.isMesh) return;
+    const name = (o.name.match(/^[a-z]+/) || ['other'])[0];
+    (groups[name] ||= {meshes:[], cur:new THREE.Vector3()}).meshes.push(o);
+    o.material = o.material.clone(); o.userData.base = o.position.clone();
+  });
+  for (const n in groups) { const bx = new THREE.Box3(); groups[n].meshes.forEach(m => bx.expandByObject(m)); groups[n].box = bx; }
+  scene.add(g.scene);
+  const b = new THREE.Box3().setFromObject(g.scene); center = b.getCenter(new THREE.Vector3());
+  R = b.getSize(new THREE.Vector3()).length();
+  buildDots(); go(0, true);
+  const m = location.hash.match(/^#asm-(\d+)/);
+  if (m) { document.querySelector('nav button[data-t=asm]').click(); go(+m[1], true); }
+});
+
+const v3 = a => new THREE.Vector3(...(a || [0,0,0]));
+function stepTargets(i){
+  const s = STEPS[i], out = {};
+  for (const n in groups) {
+    const vis = s.show === '*' || s.show.includes(n);
+    const foc = s.focus === '*' || s.focus.includes(n);
+    const shell = (n === 'lid' || n === 'body') && s.shell;
+    out[n] = {vis, op: !vis ? 0 : shell ? s.shell : foc ? 1 : 0.16, pos: v3(s.off && s.off[n])};
+  }
+  return out;
+}
+function go(i, instant){
+  const prev = stepTargets(step), tgt = stepTargets(i), s = STEPS[i];
+  for (const n in groups) {
+    const G = groups[n];
+    G.from = G.cur.clone(); G.to = tgt[n].pos;
+    if (!prev[n].vis || instant) {   // newly shown: start from its 'from' offset
+      G.from = tgt[n].pos.clone().add(v3(s.from && s.from[n]));
+    }
+    G.op0 = (prev[n].vis && !instant) ? G.op ?? 0 : 0; G.op1 = tgt[n].op; G.vis = tgt[n].vis;
+  }
+  // frame the parts this step is about (at their target positions)
+  const fb = new THREE.Box3();
+  for (const n in groups) if (s.focus === '*' || s.focus.includes(n) || (s.show !== '*' && s.show.includes(n) && s.focus.length < 2))
+    fb.union(groups[n].box.clone().translate(tgt[n].pos));
+  if (s.off) for (const n in s.off) if (tgt[n].vis) fb.union(groups[n].box.clone().translate(tgt[n].pos));
+  const fc = fb.getCenter(new THREE.Vector3()), fr = Math.max(fb.getSize(new THREE.Vector3()).length(), 90);
+  const fit = fr * 0.5 / Math.tan(cam.fov * Math.PI / 360) / Math.min(1, cam.aspect / 1.25);
+  const dir = v3(s.cam).normalize(), camTo = fc.clone().add(dir.multiplyScalar(fit * 1.05));
+  anim = {t0: performance.now(), dur: instant ? 1 : 900, cam0: cam.position.clone(), cam1: camTo,
+          tg0: ctl.target.clone(), tg1: fc.clone()};
+  if (instant) { cam.position.copy(camTo); ctl.target.copy(fc); }
+  step = i;
+  document.getElementById('stepbody').innerHTML = `<h3>${s.t}</h3><h2>${s.h}</h2>${s.b}`;
+  document.getElementById('prev').disabled = i === 0;
+  document.getElementById('next').disabled = i === STEPS.length - 1;
+  document.querySelectorAll('#dots i').forEach((d, k) => d.classList.toggle('on', k === i));
+}
+function apply(k){
+  const e = k < 1 ? 1 - Math.pow(1 - k, 3) : 1;
+  for (const n in groups) {
+    const G = groups[n];
+    G.cur.lerpVectors(G.from, G.to, e);
+    G.op = G.op0 + (G.op1 - G.op0) * e;
+    const show = G.vis || G.op > 0.01;
+    for (const m of G.meshes) {
+      m.visible = show && G.op > 0.01;
+      m.position.copy(m.userData.base).add(G.cur);
+      m.material.transparent = G.op < 0.99; m.material.opacity = G.op; m.material.depthWrite = G.op >= 0.99;
+    }
+  }
+}
+function buildDots(){ const d = document.getElementById('dots');
+  STEPS.forEach((s, k) => { const i = document.createElement('i'); i.title = s.h; i.onclick = () => go(k); d.appendChild(i); }); }
+document.getElementById('prev').onclick = () => step > 0 && go(step - 1);
+document.getElementById('next').onclick = () => step < STEPS.length - 1 && go(step + 1);
+addEventListener('keydown', e => { if (active !== 'asm') return;
+  if (e.key === 'ArrowRight' && step < STEPS.length - 1) go(step + 1);
+  if (e.key === 'ArrowLeft' && step > 0) go(step - 1); });
+
+(function loop(){
+  requestAnimationFrame(loop);
+  if (active !== 'asm') return;
+  if (anim) {
+    const k = Math.min(1, (performance.now() - anim.t0) / anim.dur), e = 1 - Math.pow(1 - k, 3);
+    apply(k);
+    cam.position.lerpVectors(anim.cam0, anim.cam1, e); ctl.target.lerpVectors(anim.tg0, anim.tg1, e);
+    dirty = true; if (k >= 1) anim = null;
+  }
+  if (ctl.update()) dirty = true;
+  if (dirty) { r.render(scene, cam); dirty = false; }
+})();
+</script></body></html>
