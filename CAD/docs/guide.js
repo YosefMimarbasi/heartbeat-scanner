@@ -6,65 +6,71 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, z, -y);            // CAD (x, y, z) -> viewer
-const STROKE = 2.3, LATCH = 1.0, LID_UP = 70;
+const STROKE = 2.3, LATCH = 1.0, LID_UP = 70, SUB_UP = 75;   // lid / board-tray subassembly height on the bench
 const GROUP = s => ['btnbezel', 'btncap', 'btnled', 'btnbody'].includes(s) ? 'button' : s;
 const INFO = {
-  lid: ['Lid / bezel', 'Holds the screen board (4 screws through its feet), the on/off button and the radar clamp rib.'],
-  body: ['Body', 'Holds the power bank, the radar cradle and the charging slot. The front wall is 3.85 mm (half a radar wavelength).'],
-  board: ['Waveshare ESP32-S3 4.3" board', 'Reads the radar and draws the sweep. Hangs from the lid on its 4 corner standoffs.'],
-  bank: ['Anker 313 power bank', '10 000 mAh. Goes in tilted, left end first under the corner post.'],
-  radar: ['HLK-LD2410B radar', '24 GHz radar. Antennas face the front wall from exactly 12.4 mm away.'],
+  lid: ['Lid / bezel', 'Clamps the screen glass from above (1.5 mm lip) and holds the on/off button and the left thumb rest.'],
+  body: ['Body', 'Holds the power bank, the charging slot and the 4 insert posts. The top wall is 3.85 mm (half a radar wavelength in PETG).'],
+  tray: ['Board tray (printed)', 'Rests on a foam pad on the power bank. The board screws onto its 4 posts, and it holds the radar in a slotted cradle under the board\'s top edge.'],
+  board: ['Waveshare ESP32-S3 4.3" board', 'Reads the radar and draws the sweep. Screwed onto the tray by its 4 corner standoffs; the screen fills the face.'],
+  bank: ['Anker 313 power bank', '10 000 mAh, centred, drops straight into its pocket.'],
+  radar: ['HLK-LD2410B radar', '24 GHz radar under the board\'s top edge. Antennas face the top wall from 6.2 mm (half a wavelength) away.'],
   radarwires: ['Radar wires + PH2.0 plugs', 'Red 5 V and black GND to the I2C header, yellow TX to Sensor AD (GPIO6).'],
-  usbcable: ['USB cable', 'Bank USB-A to board USB-C. Its red 5 V wire runs through the button.'],
+  usbcable: ['USB cable', 'Short cable: 90° USB-A plug into the bank, USB-C into the board. Its red 5 V wire runs through the button.'],
   btnwires: ['Button wires', 'C and NO to the two ends of the cut red 5 V wire, LED− to GND, LED+ jumpered to NO.'],
   button: ['On/off button (YJ-GQ12BF-10EZ)', '12 mm metal latching button with a ring LED. Click it or press P.'],
   btnnut: ['Button nut', 'M12 × 0.75 nut, tightened under the 3.5 mm boss.'],
-  insert: ['M3 heat-set inserts (×4)', '4.6 mm OD × 5.7 mm, melted into the corner posts with a soldering iron.'],
+  insert: ['M3 heat-set inserts (×4)', '4.6 mm OD × 5.7 mm, melted into the 4 posts with a soldering iron.'],
   lidscrew: ['M3×10 countersunk screws (×4)', 'DIN 7991 / ISO 10642. Hold the lid to the inserts; heads end up flush.'],
-  bscrew: ['M3×6 socket cap screws (×4)', 'DIN 912. Hold the board standoffs to the lid feet.'],
+  bscrew: ['M3×6 socket cap screws (×4)', 'DIN 912. Go up through the tray posts into the board standoffs.'],
 };
 
-// ---------------- assembly timeline (seconds; CAD offsets dx, dy, dz in mm; tilt in degrees) ----------------
-const K = (t, dz) => ({t, d: [0, 0, dz], r: 0});
+// ---------------- assembly timeline (seconds; CAD offsets dx, dy, dz in mm) ----------------
+const K = (t, dz) => ({t, d: [0, 0, dz]});
 const TL = {
   body: [K(0, 0)],
   insert: [K(0.6, 28), K(2.4, 0)],
-  bank: [{t: 3, d: [13.5, 0, 45], r: 15}, {t: 5, d: [13.5, 0, 0.3], r: 15}, {t: 6.2, d: [3.92, 0, 0.3], r: 15},
-         {t: 6.9, d: [1.83, 0, 0.15], r: 7.5}, {t: 7.6, d: [0, 0, 0], r: 0}],
-  radar: [K(8.4, 36), K(10.2, 0)], radarwires: [K(8.4, 36), K(10.2, 0)],
-  usbcable: [K(10.8, 24), K(12.4, 0)],
-  lid: [K(13.0, LID_UP)],
-  button: [K(13.6, LID_UP + 30), K(15.2, LID_UP)],
-  btnnut: [K(15.4, LID_UP - 22), K(16.8, LID_UP)],
-  board: [K(17.2, LID_UP - 45), K(19.2, LID_UP)],
-  bscrew: [K(19.4, LID_UP - 18), K(20.8, LID_UP)],
-  btnwires: [K(21.0, LID_UP)],
-  lidscrew: [K(25.4, 26), K(27.0, 0)],
+  bank: [K(3.0, 45), K(5.0, 0)],
+  usbcable: [K(5.6, 24), K(7.2, 0)],
+  tray: [K(7.8, SUB_UP)],
+  radar: [K(8.4, SUB_UP + 30), K(10.0, SUB_UP)], radarwires: [K(8.4, SUB_UP + 30), K(10.0, SUB_UP)],
+  board: [K(10.4, SUB_UP + 40), K(12.2, SUB_UP)],
+  bscrew: [K(12.4, SUB_UP - 20), K(13.8, SUB_UP)],
+  lid: [K(18.4, LID_UP)],
+  button: [K(19.0, LID_UP + 30), K(20.6, LID_UP)],
+  btnnut: [K(20.8, LID_UP - 22), K(22.2, LID_UP)],
+  btnwires: [K(22.6, LID_UP)],
+  lidscrew: [K(26.8, 26), K(28.4, 0)],
 };
-for (const g of ['lid', 'button', 'btnnut', 'board', 'bscrew', 'btnwires']) TL[g].push(K(22.2, LID_UP), K(25.0, 0));
-const T_END = 31, T_POWER = 27.8;
+for (const g of ['tray', 'radar', 'radarwires', 'board', 'bscrew']) TL[g].push(K(14.4, SUB_UP), K(17.0, 0));
+for (const g of ['lid', 'button', 'btnnut', 'btnwires']) TL[g].push(K(23.6, LID_UP), K(26.4, 0));
+const T_END = 32.4, T_POWER = 29.2;
 const CAPTIONS = [
-  [0, '1 · The printed body (PETG, 100% infill)'], [0.6, '2 · Melt 4 M3 heat-set inserts into the corner posts'],
-  [3, '3 · Power bank: tilt it, left end first, under the corner post'], [6.2, '3 · …then lower the right end'],
-  [8.4, '4 · Radar (wires on pins 2, 4, 5) drops into its cradle'], [10.8, '5 · USB cable into the bank'],
-  [13, '6 · Lid (upside down in real life): push the button in from the top'], [15.4, '6 · …and tighten its nut underneath'],
-  [17.2, '7 · Screen board into the lid'], [19.4, '7 · 4 × M3×6 screws through the lid feet'],
-  [21, '8 · Button wires spliced into the red 5 V wire; plug in the board'], [22.2, '9 · Lower the lid onto the body'],
-  [25.4, '10 · 4 × M3×10 countersunk screws'], [T_POWER, '11 · Thumb on the button: ON'],
+  [0, '1 · The printed body (PETG, 100% infill)'], [0.6, '2 · Melt 4 M3 heat-set inserts into the posts'],
+  [3, '3 · Power bank drops straight into its pocket'], [5.6, '4 · USB cable: 90° USB-A plug into the bank'],
+  [7.8, '5 · On the bench: the printed board tray'], [8.4, '5 · Radar (wires on pins 2, 4, 5) drops into the tray cradle'],
+  [10.4, '5 · Screen board onto the tray posts; radar wires into its headers'], [12.4, '5 · 4 × M3×6 screws up through the tray posts'],
+  [14.4, '6 · Foam pad on the bank, then lower the tray + board onto it'], [17.0, '7 · USB-C end into the board'],
+  [18.4, '8 · Lid (upside down in real life): push the button in from the top'], [20.8, '8 · …and tighten its nut underneath'],
+  [22.6, '9 · Button wires spliced into the cable\'s red 5 V wire'], [23.6, '10 · Lower the lid: it clamps the glass'],
+  [26.8, '11 · 4 × M3×10 countersunk screws'], [T_POWER, '12 · Thumb on the button: ON'],
 ];
-const SHOTS = [[0, [-0.55, 0.75, 0.9], [0, 5, -8], 1.0], [2.8, [-0.75, 0.6, 0.75], [-35, 0, -12], 0.85],
-               [8.2, [-0.35, 0.8, -0.9], [-20, 30, -12], 0.8], [12.8, [-0.6, 0.55, 0.95], [0, 5, 35], 1.35],
-               [22.0, [-0.55, 0.75, 0.9], [0, 5, 0], 1.05], [27.4, [0.15, 0.95, 0.7], [0, 0, 0], 0.95]];
+const SHOTS = [[0, [-0.55, 0.75, 0.9], [0, 0, -8], 1.0], [2.8, [-0.6, 0.65, 0.8], [0, 0, -12], 0.9],
+               [5.4, [0.7, 0.55, 0.6], [80, -10, -14], 0.5], [7.6, [-0.4, 0.75, -0.9], [-20, 15, 64], 0.75],
+               [10.2, [-0.55, 0.6, 0.9], [0, 0, 66], 0.95], [12.2, [-0.5, -0.6, 0.8], [0, 0, 60], 0.95],
+               [14.2, [-0.55, 0.7, 0.9], [0, 0, 20], 1.1], [16.9, [0.75, 0.5, 0.5], [60, -2, -5], 0.5],
+               [18.2, [-0.6, 0.55, 0.95], [40, 5, 50], 1.2], [22.4, [0.7, 0.4, 0.7], [80, 0, 55], 0.6],
+               [23.4, [-0.55, 0.75, 0.9], [0, 0, 0], 1.05], [28.8, [0.15, 0.95, 0.7], [0, 0, 0], 0.95]];
 const ease = x => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 function poseAt(g, t) {
-  const k = TL[g]; if (!k) return {d: [0, 0, 0], r: 0, a: 1};
-  if (t < k[0].t) return {d: k[0].d, r: k[0].r, a: 0};
+  const k = TL[g]; if (!k) return {d: [0, 0, 0], a: 1};
+  if (t < k[0].t) return {d: k[0].d, a: 0};
   const a = Math.min(1, (t - k[0].t) / 0.35);
   for (let i = 0; i < k.length - 1; i++) if (t < k[i + 1].t) {
     const u = ease((t - k[i].t) / (k[i + 1].t - k[i].t));
-    return {d: k[i].d.map((v, j) => v + (k[i + 1].d[j] - v) * u), r: k[i].r + (k[i + 1].r - k[i].r) * u, a};
+    return {d: k[i].d.map((v, j) => v + (k[i + 1].d[j] - v) * u), a};
   }
-  const l = k[k.length - 1]; return {d: l.d, r: l.r, a};
+  return {d: k[k.length - 1].d, a};
 }
 
 // ---------------- renderer ----------------
@@ -115,16 +121,18 @@ function drawScreen(t, lvl = 1) {
 }
 const beam = new THREE.Mesh(new THREE.ConeGeometry(Math.tan(Math.PI / 3) * 120, 120, 48, 1, true),
   new THREE.MeshBasicMaterial({color: 0x3aa0ff, transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false}));
-beam.geometry.translate(0, -60, 0); beam.rotation.x = -Math.PI / 2; beam.position.copy(V(-20, 35, -14));
+// apex at the antenna face (radar x -44..-9, z -12..-5, face y 25.8; top wall inside at y 32.01), opening toward +y
+beam.geometry.translate(0, -60, 0); beam.rotation.x = Math.PI / 2; beam.position.copy(V(-26.5, 25.8, -9.3));
 beam.visible = false; scene.add(beam);
-const zc = document.createElement('canvas'); zc.width = 1024; zc.height = 512; {
-  const g = zc.getContext('2d'), sx = X => (X + 101) * 1024 / 202, sy = Y => (52 - Y) * 512 / 92, k = 1024 / 202;
-  for (const s of [-1, 1]) {
-    g.fillStyle = 'rgba(255,200,40,.22)'; g.beginPath(); g.arc(sx(s * 75), sy(16), 34 * k, 0, 7); g.fill();
-    g.fillStyle = 'rgba(60,230,120,.38)'; g.beginPath(); g.arc(sx(s * 75), sy(16), 20 * k, 0, 7); g.fill();
+const ZW = 206, ZH = 76, ZCY = -1.4;               // overlay covers the 205 x 74.6 case top (y -38.7..35.9)
+const zc = document.createElement('canvas'); zc.width = 1024; zc.height = Math.round(1024 * ZH / ZW); {
+  const k = 1024 / ZW, g = zc.getContext('2d'), sx = X => (X + ZW / 2) * k, sy = Y => (ZCY + ZH / 2 - Y) * k;
+  for (const s of [-1, 1]) {                       // button at (+81, 16), thumb rest at (-81, 16)
+    g.fillStyle = 'rgba(255,200,40,.22)'; g.beginPath(); g.arc(sx(s * 81), sy(16), 34 * k, 0, 7); g.fill();
+    g.fillStyle = 'rgba(60,230,120,.38)'; g.beginPath(); g.arc(sx(s * 81), sy(16), 20 * k, 0, 7); g.fill();
   }
 }
-const zones = new THREE.Mesh(new THREE.PlaneGeometry(202, 92), new THREE.MeshBasicMaterial({
+const zones = new THREE.Mesh(new THREE.PlaneGeometry(ZW, ZH), new THREE.MeshBasicMaterial({
   map: new THREE.CanvasTexture(zc), transparent: true, depthWrite: false, toneMapped: false}));
 zones.rotation.x = -Math.PI / 2; zones.visible = false; scene.add(zones);
 
@@ -132,20 +140,17 @@ zones.rotation.x = -Math.PI / 2; zones.visible = false; scene.add(zones);
 let mode = 'explore', tl = T_END, playing = false, playTo = T_END, speed = 1, ghost = [], onTime = () => {};
 let power = false, capPos = 0, capTgt = 0, ledI = 0, scrO = 0, explode = 0, xray = false, lastShot = -1;
 const hidden = {}, eoff = {}, eop = {};
-const EXPLODE = {lid: [0, 95, 0], button: [0, 95, 0], btnnut: [0, 78, 0], lidscrew: [0, 130, 0], board: [0, 58, 0],
-                 bscrew: [0, 42, 0], btnwires: [0, 58, 0], radar: [0, 34, -12], radarwires: [0, 34, -12],
-                 usbcable: [0, 22, 0], bank: [0, 14, 0], insert: [0, 24, 0], body: [0, 0, 0]};
+const EXPLODE = {lid: [0, 95, 0], button: [0, 95, 0], btnnut: [0, 78, 0], btnwires: [0, 95, 0], lidscrew: [0, 130, 0],
+                 board: [0, 58, 0], radar: [0, 38, -14], radarwires: [0, 38, -14], tray: [0, 32, 0], bscrew: [0, 22, 0],
+                 usbcable: [0, 20, 0], bank: [0, 12, 0], insert: [0, 24, 0], body: [0, 0, 0]};
 function setPower(on) {
   power = on; capTgt = -STROKE; setTimeout(() => { capTgt = on ? -LATCH : 0; }, 160);
   document.querySelectorAll('[data-power]').forEach(b => { b.classList.toggle('on', on); b.textContent = on ? 'Power: ON' : 'Power: OFF'; });
 }
 addEventListener('keydown', e => { if ((e.key === 'p' || e.key === 'P') && e.target.tagName !== 'INPUT') setPower(!power); });
-const PIVOT = V(-96, 0, -28), ZAX = new THREE.Vector3(0, 0, 1), tq = new THREE.Quaternion(), tv = new THREE.Vector3();
-function apply(g, off, rotDeg, a) {
-  tq.setFromAxisAngle(ZAX, rotDeg * Math.PI / 180);
-  tv.copy(PIVOT).applyQuaternion(tq).negate().add(PIVOT).add(off);
+function apply(g, off, a) {                        // every part moves by pure translation (no tilted paths in v3)
   for (const m of groups[g]) {
-    m.position.copy(tv); m.quaternion.copy(tq);
+    m.position.copy(off); m.quaternion.identity();
     if (m.userData.sub === 'btncap') m.position.y += capPos;
     m.visible = a > 0.01; const tr = a < 0.99;
     if (m.material.transparent !== tr) { m.material.transparent = tr; m.material.needsUpdate = true; }
@@ -269,10 +274,10 @@ let last = performance.now();
       const ta = hidden[g] ? 0 : (xray && (g === 'lid' || g === 'body')) ? 0.22 : 1;
       eoff[g] ||= groups[g].off?.clone() || new THREE.Vector3(); eop[g] ??= groups[g].a ?? 1;
       if (eoff[g].distanceTo(to) > 0.02 || Math.abs(eop[g] - ta) > 0.004) { eoff[g].lerp(to, k); eop[g] += (ta - eop[g]) * k; moving = true; }
-      apply(g, eoff[g], 0, eop[g]);
+      apply(g, eoff[g], eop[g]);
     } else {
       const p = poseAt(g, tl); delete eoff[g]; delete eop[g];
-      apply(g, V(...p.d), p.r, p.a * (ghost.includes(g) ? 0.18 : 1));
+      apply(g, V(...p.d), p.a * (ghost.includes(g) ? 0.18 : 1));
     }
   }
   if (Math.abs(capPos - capTgt) > 0.005) { capPos += (capTgt - capPos) * (1 - Math.exp(-dt * 30)); moving = true; }
@@ -282,7 +287,7 @@ let last = performance.now();
   if (Math.abs(scrO - so) > 0.005) { scrO += (so - scrO) * (1 - Math.exp(-dt * 4)); moving = true; if (scrO < 0.02) drawScreen(now, 0); }
   screen.position.copy(V(0, -2.4, 4.86)).add(groups.board.off || new THREE.Vector3());
   screen.visible = (groups.board.a ?? 1) > 0.5;
-  zones.position.copy(V(0, 6, 8.1)).add(groups.lid.off || new THREE.Vector3());
+  zones.position.copy(V(0, ZCY, 8.1)).add(groups.lid.off || new THREE.Vector3());
   if (scrO > 0.02) { drawScreen(now, scrO); moving = true; }
   if (anim) { const t = Math.min(1, (now - anim.t0) / anim.ms), e = ease(t);
     cam.position.lerpVectors(anim.p0, anim.p1, e); ctl.target.lerpVectors(anim.q0, anim.q1, e); moving = true; if (t >= 1) anim = null; }

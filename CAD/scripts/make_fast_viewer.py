@@ -15,7 +15,7 @@ from make_viewer import board_colored
 
 OUT = Path(__file__).resolve().parent.parent / "viewer" / "fast"
 TOL, ANG = 0.15, 0.6     # tessellation: chord error (mm) and angle (rad)
-HOUSING = {"body": (0.16, 0.18, 0.21), "lid": (0.30, 0.33, 0.38)}
+HOUSING = {"body": (0.16, 0.18, 0.21), "lid": (0.30, 0.33, 0.38), "tray": (0.93, 0.55, 0.18)}
 BUTTON = {"btnbezel": (0.78, 0.79, 0.82), "btncap": (0.86, 0.87, 0.9), "btnled": (0.1, 0.9, 0.4),
           "btnbody": (0.6, 0.62, 0.66), "btnnut": (0.7, 0.71, 0.74)}
 HARDWARE = {"insert": (0.80, 0.62, 0.25), "lidscrew": (0.55, 0.57, 0.6), "bscrew": (0.45, 0.47, 0.5)}

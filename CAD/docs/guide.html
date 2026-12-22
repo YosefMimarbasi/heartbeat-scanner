@@ -51,7 +51,7 @@ code{background:#252a33;padding:1px 5px;border-radius:4px;font-size:12.5px}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head><body>
-<header><h1>Heartbeat scanner <span>v2</span></h1>
+<header><h1>Heartbeat scanner <span>v3</span></h1>
 <nav><button data-t="explore">Explore 3D</button><button data-t="film">Assembly film</button><button data-t="build">Build steps</button>
 <button data-t="how">How it works</button><button data-t="wire">Wiring</button><button data-t="inside">Inside</button>
 <button data-t="ergo">Ergonomics + button</button><button data-t="tests">Test report</button><button data-t="parts">Parts + files</button></nav></header>
@@ -74,6 +74,7 @@ code{background:#252a33;padding:1px 5px;border-radius:4px;font-size:12.5px}
   <label>Explode <input type="range" min="0" max="1" step="0.01" value="0" oninput="G3D.setExplode(+this.value)"></label>
   <label><input type="checkbox" onchange="G3D.setXray(this.checked)"> See-through case</label>
   <label><input type="checkbox" onchange="['lid','button','btnnut','lidscrew'].forEach(k=>G3D.setHidden(k,this.checked))"> Hide lid + button + screws</label>
+  <label><input type="checkbox" onchange="G3D.setHidden('board',this.checked)"> Hide screen board (see the tray + radar)</label>
   <label><input type="checkbox" onchange="G3D.setHidden('body',this.checked)"> Hide body</label></div>
  <div class="ctl"><h3>Cut it open</h3>
   <label>Cut along <select id="clipAxis" onchange="clipUpd()"><option value="none">no cut</option><option value="x">length (x)</option><option value="y">depth (y)</option><option value="z">height (z)</option></select></label>
@@ -86,11 +87,11 @@ code{background:#252a33;padding:1px 5px;border-radius:4px;font-size:12.5px}
 
 <template id="filmT">
  <h2>Assembly film</h2>
- <p>Every part, screw and wire comes together in build order, about 30 seconds. You can drag to look around while it plays.</p>
+ <p>Every part, screw and wire comes together in build order, about 32 seconds. You can drag to look around while it plays.</p>
  <div class="row"><button class="btn play" id="fplay" onclick="filmToggle()">❚❚ Pause</button>
   <select onchange="G3D.setSpeed(+this.value)"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
   <span id="ftime" style="font-variant-numeric:tabular-nums;color:#99a">0.0 s</span></div>
- <div class="ctl"><input id="fscrub" type="range" min="0" max="31" step="0.01" value="0" style="width:100%" oninput="G3D.pause();G3D.seek(+this.value);filmUi(+this.value,false)"></div>
+ <div class="ctl"><input id="fscrub" type="range" min="0" max="32.4" step="0.01" value="0" style="width:100%" oninput="G3D.pause();G3D.seek(+this.value);filmUi(+this.value,false)"></div>
  <h3>Chapters</h3><div id="chaps"></div>
 </template>
 
@@ -125,6 +126,8 @@ It sends those numbers to the ESP32 board many times a second. The board draws t
 </svg></div>
 <div class="card note"><b>Power path:</b> bank → USB cable → on/off button → board → radar. Expect about 0.3 to 0.45 A, so roughly <b>12 to 18 hours</b> per charge.</div>
 <div class="card note"><b>Data path:</b> one wire, from the radar's TX pin to the board's GPIO6. The radar talks and the board listens.</div>
+<div class="card note"><b>Radar window:</b> the radar stands on its edge under the board's top edge, antennas facing forward, <b>6.2 mm</b> (half a wavelength at 24 GHz) behind a <b>3.85 mm</b> top wall. 3.85 mm is half a wavelength inside PETG, so the reflections from the wall's two faces cancel and the radar sees through it. The LD2410B manual prefers a 12.4 or 18.6 mm gap "if there is enough space"; the full-height screen leaves no room for that, and half-wave multiples keep the wall echo in phase.</div>
+<div class="card warn"><b>Check the range before the final print:</b> the beam leaves through a 10 mm slot between the board's underside and the top of the power bank, so their edges clip part of the ±60° cone near the wall. The test suite marks this as a WARN. Power it up in the first print and walk away from it: it should still pick up a person a few metres off.</div>
 </section>
 
 <!-- ============ WIRING ============ -->
@@ -143,7 +146,7 @@ It sends those numbers to the ESP32 board many times a second. The board draws t
 <path d="M223,160 L727,160" stroke="#f5d000" stroke-width="5"/><path d="M223,280 L727,280" stroke="#222" stroke-width="6"/><path d="M223,340 C450,340 500,320 727,320" stroke="#e53935" stroke-width="5" fill="none"/>
 <text x="475" y="150" fill="#f5d000" font-size="13" text-anchor="middle">yellow: TX → GPIO6</text><text x="475" y="270" fill="#aaa" font-size="13" text-anchor="middle">black: GND → GND</text><text x="475" y="350" fill="#e57373" font-size="13" text-anchor="middle">red: VCC → 5 V</text>
 <text x="40" y="420" fill="#fff" font-size="15" font-weight="600">USB cable with the on/off button spliced in (button pins: C, NO, LED+, LED−)</text>
-<rect x="40" y="450" width="110" height="60" rx="6" fill="#30343c"/><text x="95" y="486" fill="#ddd" font-size="13" text-anchor="middle">USB-A (bank)</text>
+<rect x="40" y="450" width="110" height="60" rx="6" fill="#30343c"/><text x="95" y="486" fill="#ddd" font-size="13" text-anchor="middle">90° USB-A (bank)</text>
 <rect x="950" y="450" width="110" height="60" rx="6" fill="#30343c"/><text x="1005" y="486" fill="#ddd" font-size="13" text-anchor="middle">USB-C (board)</text>
 <path d="M150,466 L950,466" stroke="#555" stroke-width="3"/><text x="300" y="459" fill="#999" font-size="12" text-anchor="middle">black GND + data wires pass straight through</text>
 <path d="M150,496 L480,496" stroke="#e53935" stroke-width="4"/><path d="M620,496 L950,496" stroke="#e53935" stroke-width="4"/>
@@ -169,48 +172,50 @@ It sends those numbers to the ESP32 board many times a second. The board draws t
 <h2>Inside the case: true-scale cuts of the real 3D models</h2>
 <p>Each drawing shows the device cut in half, seen from the button end. You can also cut it live: <b>Explore 3D → Cut it open</b>.</p>
 <div class="secs">
-<div class="card"><b>A: through the radar (x = −20 mm)</b><img src="section-x-20.svg"><ol class="legend">
-<li>Lid / bezel (3 mm, rounded top edge)</li><li>Screen against the bezel</li><li>Board circuit board</li><li>Power bank (0.2 mm play)</li><li>Body: 2 mm walls, rounded bottom edge</li>
-<li><b>Radar</b> on its edge, antennas facing right</li><li><b>12.4 mm air gap</b>: one radar wavelength (datasheet rule)</li><li><b>Front wall 3.85 mm</b>: half a wavelength in PETG, so the radar "sees through" it</li>
-<li>Floor fin with a slot for the radar's bottom edge (front edge chamfered, clear of the beam)</li><li>Lid rib with a slot that pins the radar's top edge</li><li>Lid lip: lines the lid up with the body</li></ol></div>
-<div class="card"><b>B: through the right board screws (x = +49 mm)</b><img src="section-x49.svg"><ol class="legend">
-<li>Lid</li><li>Board standoff (gold)</li><li>Lid foot: M3×6 screw up into the standoff</li><li>Same at the other corner (4 screws)</li><li>Board USB-C ports (inside the case)</li><li>Power bank; the feet stop 0.2 mm above it</li><li>Front wall</li></ol></div>
-<div class="card"><b>C: through the on/off button (x = +75 mm)</b><img src="section-x75.svg"><ol class="legend">
-<li><b>Thumb dish</b>, 28 mm wide and 2 mm deep, so your thumb finds it by feel</li><li><b>Button head</b>, 1.4 mm below the lid surface: easy to press, hard to bump</li><li>3.5 mm boss under the lid, which serves as the button's mounting panel</li>
-<li>Button nut</li><li>Button body, 23 mm long behind the panel</li><li>Pins + wire space</li><li>Charging tunnel to the bank's USB-C input</li><li>USB cable from the bank to the board</li><li>Body</li></ol></div>
+<div class="card"><b>A: through the radar (x = −26 mm)</b><img src="section-x-26.svg"><ol class="legend">
+<li>Lid / bezel (3 mm), its 1.5 mm lip clamps the glass</li><li>Screen glass + board</li><li>Board circuit board</li>
+<li><b>Radar</b> on its edge under the board's top edge, antennas facing right</li><li><b>6.2 mm air gap</b>: half a radar wavelength</li><li><b>Top wall 3.85 mm</b>: half a wavelength in PETG, so the radar "sees through" it</li>
+<li>Tray cradle: slotted rail under the radar's bottom edge (front edge chamfered, clear of the beam)</li><li>Board tray, on a foam pad</li><li>Power bank (0.2 mm play)</li><li>Body: 2 mm walls, rounded bottom edge</li></ol></div>
+<div class="card"><b>B: through a tray post (x = +49 mm)</b><img src="section-x49.svg"><ol class="legend">
+<li>Lid</li><li>Board standoff (gold)</li><li>Tray post: M3×6 screw up into the standoff, head recessed</li><li>Same at the other corner (4 screws)</li><li>Foam pad between the tray and the bank</li><li>Power bank</li><li>Top wall</li></ol></div>
+<div class="card"><b>C: through the on/off button (x = +81 mm)</b><img src="section-x81.svg"><ol class="legend">
+<li><b>Thumb dish</b>, 28 mm wide and 2 mm deep, so your thumb finds it by feel</li><li><b>Button head</b>, 1.4 mm below the lid surface: easy to press, hard to bump</li><li>3.5 mm boss (Ø20) under the lid, which serves as the button's mounting panel</li>
+<li>Button nut</li><li>Button body, 23 mm long behind the panel</li><li>Pins + wire space</li><li>Charging tunnel to the bank's USB-C input</li><li>USB cable and its 90° USB-A plug</li><li>Body</li></ol></div>
 </div></section>
 
 <!-- ============ ERGONOMICS ============ -->
 <section id="ergo">
 <h2>Ergonomics: how it's held, and why the button is where it is</h2>
-<p>You hold it <b>like a handheld console</b>: both hands on the ends, screen facing you, radar edge pointing forward. The two ends beside the screen are grip zones, and your thumbs land there naturally.</p>
-<div class="card"><svg class="dia" viewBox="0 0 700 380" font-family="system-ui,sans-serif">
+<p>You hold it <b>like a handheld console</b>: both hands on the round ends, screen facing you, radar edge pointing forward. The screen now fills the face from top to bottom; the two ends beside it are the grips, and your thumbs land there naturally.</p>
+<div class="card"><svg class="dia" viewBox="0 0 700 320" font-family="system-ui,sans-serif">
 <defs><marker id="arB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5aa0ff"/></marker></defs>
-<ellipse cx="22" cy="250" rx="52" ry="92" fill="#8fa6d8" opacity=".28"/><ellipse cx="678" cy="250" rx="52" ry="92" fill="#8fa6d8" opacity=".28"/>
-<rect x="40" y="40" width="600" height="272" rx="30" fill="#3b4250" stroke="#9aa3b5" stroke-width="2"/>
-<rect x="190.75" y="110.95" width="292.5" height="180" rx="3" fill="#0b1220" stroke="#5aa0ff"/><text x="337" y="205" fill="#5aa0ff" font-size="15" text-anchor="middle">screen</text>
-<rect x="220.5" y="86" width="105" height="6" fill="#2230c8"/><text x="273" y="80" fill="#8fa6ff" font-size="12" text-anchor="middle">radar (faces forward)</text>
-<path d="M273,40 L273,8" stroke="#5aa0ff" stroke-width="3" marker-end="url(#arB)"/>
-<circle cx="562" cy="145.75" r="42" fill="#2a2f3a" stroke="#f2b628" stroke-width="2"/><circle cx="562" cy="145.75" r="21" fill="#c9ccd2"/><circle cx="562" cy="145.75" r="17" fill="none" stroke="#3ecf7a" stroke-width="3"/>
-<circle cx="112" cy="145.75" r="42" fill="#2a2f3a" stroke="#888" stroke-width="2"/><text x="112" y="150" fill="#aaa" font-size="12" text-anchor="middle">thumb rest</text>
-<path d="M690,300 Q640,250 585,168" stroke="#f2b628" stroke-width="16" stroke-linecap="round" fill="none" opacity=".55"/><path d="M10,300 Q60,250 115,168" stroke="#f2b628" stroke-width="16" stroke-linecap="round" fill="none" opacity=".35"/>
-<path d="M562,330 L640,330" stroke="#ddd"/><path d="M562,325 L562,335 M640,325 L640,335" stroke="#ddd"/><text x="601" y="350" fill="#ddd" font-size="12" text-anchor="middle">26 mm</text>
-<path d="M660,145.75 L660,312" stroke="#ddd"/><path d="M655,145.75 L665,145.75 M655,312 L665,312" stroke="#ddd"/><text x="668" y="235" fill="#ddd" font-size="12">55 mm</text>
-<text x="562" y="210" fill="#f2b628" font-size="13" text-anchor="middle">on/off button</text>
-<text x="340" y="370" fill="#aaa" font-size="12" text-anchor="middle">top view, to scale (200 × 91 mm); you are at the bottom edge</text>
+<ellipse cx="24" cy="200" rx="52" ry="88" fill="#8fa6d8" opacity=".28"/><ellipse cx="676" cy="200" rx="52" ry="88" fill="#8fa6d8" opacity=".28"/>
+<rect x="42.5" y="40" width="615" height="223.7" rx="96" fill="#3b4250" stroke="#9aa3b5" stroke-width="2"/>
+<rect x="196.4" y="58.7" width="307.3" height="192.2" rx="3" fill="#0b1220" stroke="#5aa0ff"/><text x="350" y="160" fill="#5aa0ff" font-size="15" text-anchor="middle">screen (full height)</text>
+<rect x="218" y="70.2" width="105" height="3" fill="#2230c8" stroke="#8fa6ff" stroke-dasharray="3 2"/><text x="270.5" y="88" fill="#8fa6ff" font-size="11" text-anchor="middle">radar, under the screen</text>
+<path d="M270.5,40 L270.5,8" stroke="#5aa0ff" stroke-width="3" marker-end="url(#arB)"/>
+<circle cx="593" cy="101.1" r="42" fill="#2a2f3a" stroke="#f2b628" stroke-width="2"/><circle cx="593" cy="101.1" r="21" fill="#c9ccd2"/><circle cx="593" cy="101.1" r="17" fill="none" stroke="#3ecf7a" stroke-width="3"/>
+<circle cx="107" cy="101.1" r="42" fill="#2a2f3a" stroke="#888" stroke-width="2"/><text x="107" y="105" fill="#aaa" font-size="12" text-anchor="middle">thumb rest</text>
+<path d="M692,270 Q650,210 612,125" stroke="#f2b628" stroke-width="16" stroke-linecap="round" fill="none" opacity=".55"/><path d="M8,270 Q50,210 88,125" stroke="#f2b628" stroke-width="16" stroke-linecap="round" fill="none" opacity=".35"/>
+<path d="M593,282 L657.5,282" stroke="#ddd"/><path d="M593,277 L593,287 M657.5,277 L657.5,287" stroke="#ddd"/><text x="625" y="300" fill="#ddd" font-size="12" text-anchor="middle">21.5 mm</text>
+<path d="M545,101.1 L545,263.7" stroke="#ddd"/><path d="M540,101.1 L550,101.1 M540,263.7 L550,263.7" stroke="#ddd"/><text x="537" y="190" fill="#ddd" font-size="12" text-anchor="end">54 mm</text>
+<text x="593" y="160" fill="#f2b628" font-size="13" text-anchor="middle">on/off button</text>
+<text x="350" y="314" fill="#aaa" font-size="12" text-anchor="middle">top view, to scale (205 × 74.6 mm, R32 ends); you are at the bottom edge</text>
 </svg></div>
 <h3>What the research says, and what the design does</h3>
 <table>
 <tr><th>Guideline</th><th>Source</th><th>Design</th></tr>
-<tr><td>Thumbs work best near the side edges. Reaching toward the middle is the hardest, because the thumb has to bend the most.</td><td><a href="https://www.researchgate.net/publication/236068911_Defining_Thumb_Reach_Envelopes_for_Handheld_Devices">Thumb reach envelopes</a>; <a href="http://michaelkipp.de/publication/LehmannKipp18.pdf">Lehmann &amp; Kipp</a>; <a href="https://alistapart.com/article/how-we-hold-our-gadgets/">How we hold our gadgets</a></td><td>Button 26 mm in from the right edge and 55 mm up (61% of the depth), at about the same place as the face buttons on a handheld console.</td></tr>
+<tr><td>Thumbs work best near the side edges. Reaching toward the middle is the hardest, because the thumb has to bend the most.</td><td><a href="https://www.researchgate.net/publication/236068911_Defining_Thumb_Reach_Envelopes_for_Handheld_Devices">Thumb reach envelopes</a>; <a href="http://michaelkipp.de/publication/LehmannKipp18.pdf">Lehmann &amp; Kipp</a>; <a href="https://alistapart.com/article/how-we-hold-our-gadgets/">How we hold our gadgets</a></td><td>Button 21.5 mm in from the right edge and 55 mm up from the near edge (73% of the depth), where the face buttons sit on a handheld console.</td></tr>
 <tr><td>Thumb-operated push buttons: target at least about 19 mm, force 2.8 to 23 N, travel at least 2 to 3 mm.</td><td><a href="https://hfcc.dot.gov/publications/docs/GeneralGuidance/zz_FAA_GeneralGuidanceDoc_Chapter_06_Section_04.html">FAA guidance (citing MIL-STD-1472)</a></td><td>28 mm thumb dish, about 5 N, 2.3 mm travel. That meets the 2 mm fingertip minimum but is a little under the 3 mm thumb figure.</td></tr>
 <tr><td>Prevent accidental presses by recessing or guarding the control.</td><td><a href="https://www.denix.osd.mil/soh/denix-files/sites/21/2016/03/02_MIL-STD-1472F-Human-Engineering.pdf">MIL-STD-1472F</a></td><td>The head sits 1.4 mm below the lid inside the dish, so a deliberate thumb press works but brushing past or setting it face-down does not. It is also a latching switch, so it needs a full 2.3 mm press.</td></tr>
 <tr><td>The user should be able to tell the state.</td><td>general practice</td><td>Latching feel (the head rests 1 mm lower when ON), plus a ring LED that glows while powered.</td></tr>
-<tr><td>Rounded edges where the hand presses.</td><td><a href="https://patents.justia.com/patent/20250058213">Controller ergonomics patent</a>; <a href="https://www.techradar.com/news/the-ultimate-gaming-controllers-for-comfort-an-experts-guide">TechRadar</a></td><td>R10 grip corners, R4 bottom edge, R2 lid edge, and flush countersunk screws.</td></tr>
-<tr><td>Hands must stay out of the radar's view, because moving hands show up as targets.</td><td>LD2410B manual</td><td>The radar is in the middle of the far edge, so your hands are more than 60° off its axis.</td></tr>
+<tr><td>Rounded edges where the hand presses.</td><td><a href="https://patents.justia.com/patent/20250058213">Controller ergonomics patent</a>; <a href="https://www.techradar.com/news/the-ultimate-gaming-controllers-for-comfort-an-experts-guide">TechRadar</a></td><td>R32 round grip ends (console style), R4 bottom edge, R1.5 lid edge, and flush countersunk screws.</td></tr>
+<tr><td>Hands must stay out of the radar's view, because moving hands show up as targets.</td><td>LD2410B manual</td><td>The radar faces out of the far edge, under the screen. Your hands on the ends sit behind its antenna plane, well outside its ±60° view.</td></tr>
 </table>
+<div class="card good"><b>Full-height screen:</b> the case is only as tall as the board (74.6 mm). The lid's 1.5 mm lip over the glass leaves a 6.2 mm bezel on the radar edge and 4.3 mm on the near edge; the radar moved under the screen to make that possible.</div>
+<div class="card warn"><b>Limits on the grip shape:</b> the power bank (149 × 68 × 14 mm) fills most of the case's length and depth, and the case prints flat on the bed, so the back is flat rather than a sculpted Joy-Con or Wii-remote grip. The console feel comes from the round ends, the rounded edges, the centred weight and the two thumb dishes.</div>
 <div class="card note"><b>Why a metal latching button instead of a printed one:</b> a sealed 12 mm metal button (IP65, <a href="https://yijiabutton.com/wp-content/uploads/2023/10/4.-YJ-GQ12-Specification.pdf">datasheet</a>) has a crisp, consistent click and its own guide, so nothing printed can bind or wobble. It mounts in a 3.5 mm boss under the lid with its nut, so the 3 mm lid doesn't flex when you press it.</div>
-<div class="card"><b>Button cross-section</b> (true scale)<img src="section-x75.svg" style="width:100%;max-width:620px;display:block;background:#fafafa;border-radius:8px;margin-top:8px"></div>
+<div class="card"><b>Button cross-section</b> (true scale)<img src="section-x81.svg" style="width:100%;max-width:620px;display:block;background:#fafafa;border-radius:8px;margin-top:8px"></div>
 </section>
 
 <!-- ============ TESTS ============ -->
@@ -218,7 +223,7 @@ It sends those numbers to the ESP32 board many times a second. The board draws t
 <p>Every check runs on the real 3D models (<code>housing/test_housing.py</code>). It covers:</p>
 <ul>
 <li>every printed part and screw against every other part;</li>
-<li>each part's path into place, including the power bank's tilted path;</li>
+<li>each part's path into place: the bank, the tray + board + radar, and the lid;</li>
 <li>wall thickness and overhangs;</li>
 <li>the radar window rules;</li>
 <li>the screws and the button.</li>
@@ -231,22 +236,23 @@ It sends those numbers to the ESP32 board many times a second. The board draws t
 <tr><th>Part</th><th>Qty</th><th>Exact spec / notes</th></tr>
 <tr><td>Waveshare ESP32-S3-Touch-LCD-4.3 (SKU 25948)</td><td>1</td><td>with its 4 corner standoffs (confirm they're M3; the CAD assumes M3)</td></tr>
 <tr><td>HLK-LD2410B radar</td><td>1</td><td></td></tr>
-<tr><td>Anker 313 PowerCore 10K (A1109)</td><td>1</td><td>149 × 68 × 14 mm</td></tr>
+<tr><td>Anker 313 PowerCore 10K (A1109)</td><td>1</td><td>149 × 68 × 14 mm, centred under the tray</td></tr>
 <tr><td>PH2.0 to DuPont cables (3- and 4-pin)</td><td>1 set</td><td>cut off the DuPont ends and solder them to radar pins 2, 4, 5</td></tr>
-<tr><td>USB-A to USB-C cable, about 30 cm</td><td>1</td><td>its red 5 V wire is cut for the button</td></tr>
+<tr><td><b>Short USB-A to USB-C cable with a 90° (right-angle) USB-A plug</b>, 15 to 30 cm</td><td>1</td><td>a straight USB-A plug doesn't fit beside the charging tunnel; its red 5 V wire is cut for the button</td></tr>
 <tr><td><b>On/off button</b>: 12 mm metal latching push button, flat head, ring LED (YIJIA <b>YJ-GQ12BF-10EZ</b> or equal)</td><td>1</td><td>M12 × 0.75 thread, latching (self-locking), 1NO, <b>6 V LED</b>, pin terminals. Comes with its nut and O-ring.</td></tr>
 <tr><td>Hook-up wire, 24 AWG, red + black</td><td>≈ 40 cm</td><td>button C, NO and LED− wires, with slack so the lid can open</td></tr>
 <tr><td>220 Ω resistor, ¼ W</td><td>1</td><td>only if your button has a 3 V LED</td></tr>
-<tr><td><b>M3 heat-set inserts</b>, 4.6 mm OD × 5.7 mm (Ruthex RX-M3x5.7 or equal)</td><td>4</td><td>go into the body's corner posts (4.0 mm holes, 8.5 mm deep)</td></tr>
+<tr><td><b>M3 heat-set inserts</b>, 4.6 mm OD × 5.7 mm (Ruthex RX-M3x5.7 or equal)</td><td>4</td><td>go into the body's 4 posts (4.0 mm holes, 8.5 mm deep)</td></tr>
 <tr><td><b>M3×10 countersunk socket screws</b>, DIN 7991 / ISO 10642</td><td>4</td><td>lid to body; heads end up flush; 2 mm hex key</td></tr>
-<tr><td><b>M3×6 socket head cap screws</b>, DIN 912 / ISO 4762</td><td>4</td><td>lid feet to the board standoffs; 2.5 mm hex key</td></tr>
+<tr><td><b>M3×6 socket head cap screws</b>, DIN 912 / ISO 4762</td><td>4</td><td>up through the tray posts into the board standoffs; 2.5 mm hex key</td></tr>
+<tr><td>Foam pad, 0.5 to 1 mm (EVA sheet or foam tape), about 150 × 70 mm</td><td>1</td><td>between the bank and the tray; takes up the bank's thickness tolerance so the lid clamps the glass without rattling</td></tr>
 <tr><td>Heat-shrink tubing, 2 to 3 mm</td><td>≈ 20 cm</td><td>every soldered joint</td></tr>
-<tr><td>Printed: <b>body</b> and <b>lid</b></td><td>2</td><td><b>PETG</b>, 0.4 mm nozzle, 0.2 mm layers, no supports. Body: floor on the bed, <b>100% infill</b> (the 3.85 mm radar wall must be solid). Lid: <b>top face on the bed</b>, 4 walls, 20% infill.</td></tr>
+<tr><td>Printed: <b>body</b>, <b>lid</b> and <b>board tray</b></td><td>3</td><td><b>PETG</b>, 0.4 mm nozzle, 0.2 mm layers, no supports. Body: floor on the bed, <b>100% infill</b> (the 3.85 mm radar wall must be solid). Lid: <b>top face on the bed</b>, 4 walls, 20% infill. Tray: flat side down, 3 walls, 30% infill.</td></tr>
 </table></div>
-<div class="card"><b>Tools:</b> 3D printer (200 × 91 mm footprint, fits a 220 bed), soldering iron (also presses in the inserts), solder, wire stripper, multimeter, 16 mm spanner or pliers for the button nut, 2 and 2.5 mm hex keys.</div>
+<div class="card"><b>Tools:</b> 3D printer (205 × 75 mm footprint, fits a 220 bed), soldering iron (also presses in the inserts), solder, wire stripper, multimeter, 16 mm spanner or pliers for the button nut, 2 and 2.5 mm hex keys.</div>
 <div class="card"><b>Files to make it</b> (in the repo's <code>CAD/</code> folder):<ul>
-<li><a href="../housing/body.stl">housing/body.stl</a> and <a href="../housing/lid.stl">housing/lid.stl</a>: ready to slice</li>
-<li><a href="../housing/body.step">body.step</a> and <a href="../housing/lid.step">lid.step</a>: for editing in any CAD program</li>
+<li><a href="../housing/body.stl">housing/body.stl</a>, <a href="../housing/lid.stl">housing/lid.stl</a> and <a href="../housing/tray.stl">housing/tray.stl</a>: ready to slice</li>
+<li><a href="../housing/body.step">body.step</a>, <a href="../housing/lid.step">lid.step</a> and <a href="../housing/tray.step">tray.step</a>: for editing in any CAD program</li>
 <li><code>housing/housing.py</code>: the parametric source (build123d). Every dimension is a named number at the top of the file.</li>
 <li><code>housing/button/*.step</code> and <code>housing/hardware/*.step</code>: the button and the screws and inserts, in place</li>
 <li><code>assembly/radar-device-harness.step</code>: power bank, radar and all wires, in place</li>
@@ -258,17 +264,18 @@ It sends those numbers to the ESP32 board many times a second. The board draws t
 
 <script>
 const STEPS = [
- {t:'Overview', h:'What goes where', seg:[31,31], focus:[], b:'<p>The <b>lid</b> carries the screen board, the <b>on/off button</b> and a rib that pins the radar. The <b>body</b> holds the power bank, the radar and the charging slot. Four flush screws join them.</p><p>Each step below plays its part of the animation. Use <b>Next</b> or the arrow keys. The <b>Assembly film</b> tab plays the whole thing.</p>'},
- {t:'Step 1', h:'Print the body; press in the 4 inserts', seg:[0,2.6], focus:['body','insert'], cam:[-0.3,1,0.55], b:'<p>Print the body floor-down in PETG at <b>100% infill</b>, and the lid face-down. No supports are needed.</p><p>Rest an M3 insert on each corner-post hole and press it in with the soldering iron at about 220 °C until it is flush, keeping it straight. Let it cool.</p>'},
- {t:'Step 2', h:'Power bank: left end first, tilted', seg:[2.6,7.8], focus:['body','bank'], cam:[-0.75,0.6,0.75], b:'<p>The left corner post hangs over the bank, so the bank can\'t drop straight in.</p><ol><li>Hold it tilted about 15°, ports end up.</li><li>Lower the <b>left end</b> to the floor and slide it left <b>under the post</b>.</li><li>Lower the right end. The ports face the button end, and its USB-C input lines up with the charging slot.</li></ol><p>The test suite checks this exact path.</p>'},
- {t:'Step 3', h:'Solder the radar wires, drop the radar in', seg:[7.8,10.4], focus:['radar','radarwires'], cam:[-0.3,0.8,-0.95], b:'<p>Solder pins <b>5 VCC red</b>, <b>4 GND black</b> and <b>2 TX yellow</b> (PH2.0 cables with the DuPont ends cut off). Leave pins 1 and 3 empty.</p><p>Stand the radar on its long edge with the <b>antennas (flat gold side) facing the front wall</b>. The bottom edge goes in the floor slot and the far end in the post slot.</p>'},
- {t:'Step 4', h:'USB cable into the bank', seg:[10.4,12.6], focus:['usbcable','bank'], cam:[0.6,0.7,0.8], b:'<p>Plug the USB-A end into the bank. Find the red 5 V wire with a multimeter and cut only that wire, about where the button will sit.</p>'},
- {t:'Step 5', h:'Mount the button on the lid', seg:[12.6,16.9], focus:['lid','button','btnnut'], cam:[0.75,0.45,0.65], b:'<p>The lid is shown right side up; in practice, turn it face-down on a cloth.</p><p>Push the button in <b>from the top</b> through the hole in the thumb dish. Underneath, thread the nut onto the boss and tighten it firmly by hand or with a spanner. Don\'t crush the plastic. The head should sit just below the lid surface.</p>'},
- {t:'Step 6', h:'Screw the board into the lid', seg:[16.9,20.9], focus:['lid','board','bscrew'], cam:[-0.5,-0.45,0.85], b:'<p>Lower the board in <b>screen first</b>, so the glass rests on the bezel and the 4 standoffs land on the lid feet. From the foot side, fit <b>4 × M3×6 cap screws</b> up into the standoffs. Snug them, don\'t overtighten.</p>'},
- {t:'Step 7', h:'Wire the button, plug in the board', seg:[20.9,21.9], focus:['btnwires','usbcable','board','button'], cam:[0.85,0.45,0.55], b:'<ul><li>Solder the two ends of the cut red wire to the button\'s <b>C</b> and <b>NO</b> pins.</li><li>Jumper <b>LED+ to NO</b>.</li><li>Run <b>LED−</b> to the cable\'s black GND.</li><li>Heat-shrink every joint.</li></ul><p>Set <b>jumper H8 to 5 V</b>. Then connect: red + black to the <b>I2C</b> header, yellow to <b>Sensor AD</b>, USB-C to the board\'s <b>"USB"</b> port.</p><p><b>Flash the firmware now</b>, while you can still reach the ports.</p>'},
- {t:'Step 8', h:'Close it up', seg:[21.9,25.2], focus:['lid','body'], b:'<p>Fold the lid over and lower it. Its lip drops inside the walls, and the rib slots over the radar\'s top edge. Keep the wires clear of the lip.</p>'},
- {t:'Step 9', h:'4 lid screws', seg:[25.2,27.2], focus:['lidscrew','lid'], cam:[-0.5,0.85,0.6], b:'<p>Fit <b>4 × M3×10 countersunk</b> screws into the inserts with a 2 mm hex key. The heads end up flush with the lid.</p>'},
- {t:'Done', h:'Press it with your right thumb', seg:[27.2,31], focus:[], cam:[0.15,0.95,0.7], power:true, b:'<p>The button clicks down and latches, the ring lights up and the screen starts sweeping. Press it again to switch off. <b>Try it: click the button in the 3D view.</b></p><p>To charge it, switch off and plug a USB-C cable into the slot on the button end.</p>'},
+ {t:'Overview', h:'What goes where', seg:[32.4,32.4], focus:[], b:'<p>The <b>lid</b> clamps the screen glass and carries the <b>on/off button</b>. The screen board screws onto a printed <b>tray</b> that also holds the <b>radar</b> under the board\'s top edge; the tray sits on a foam pad on the <b>power bank</b>. The <b>body</b> holds the bank and the charging slot. Four flush screws join lid and body.</p><p>Each step below plays its part of the animation. Use <b>Next</b> or the arrow keys. The <b>Assembly film</b> tab plays the whole thing.</p>'},
+ {t:'Step 1', h:'Print the parts; press in the 4 inserts', seg:[0,2.8], focus:['body','insert'], cam:[-0.3,1,0.55], b:'<p>Print the body floor-down in PETG at <b>100% infill</b>, the lid face-down, and the tray flat side down. No supports are needed.</p><p>Rest an M3 insert on each post hole and press it in with the soldering iron at about 220 °C until it is flush, keeping it straight. Let it cool.</p>'},
+ {t:'Step 2', h:'Power bank: straight in', seg:[2.8,5.4], focus:['body','bank'], cam:[-0.6,0.65,0.8], b:'<p>Drop the bank straight into its pocket, <b>ports toward the button end</b>. Its USB-C input lines up with the charging slot in the right end.</p>'},
+ {t:'Step 3', h:'USB cable into the bank', seg:[5.4,7.6], focus:['usbcable','bank'], cam:[0.7,0.55,0.6], b:'<p>Plug the <b>90° USB-A</b> end into the bank, cable leaving upward. Find the red 5 V wire with a multimeter and cut only that wire, beside the button\'s spot (right end, near the top).</p><p>Leave the USB-C end loose for now. Stick the <b>foam pad</b> on top of the bank.</p>'},
+ {t:'Step 4', h:'Solder the radar wires, set it in the tray', seg:[7.6,10.2], focus:['tray','radar','radarwires'], cam:[-0.35,0.8,-0.9], b:'<p>Solder pins <b>5 VCC red</b>, <b>4 GND black</b> and <b>2 TX yellow</b> (PH2.0 cables with the DuPont ends cut off). Leave pins 1 and 3 empty.</p><p>Stand the radar on its long edge in the tray\'s slotted rail, <b>pin end left</b>, <b>antennas (flat gold side) facing out, toward the case\'s top wall</b>. A dab of hot glue on each post keeps it there.</p>'},
+ {t:'Step 5', h:'Screw the board onto the tray', seg:[10.2,14.0], focus:['tray','board','bscrew'], cam:[-0.5,-0.55,0.85], b:'<p>Set <b>jumper H8 to 5 V</b>, plug the radar wires in (red + black to the <b>I2C</b> header, yellow to <b>Sensor AD</b>), then lower the board onto the 4 tray posts, screen up. The radar ends up just under the board\'s top edge.</p><p>From below, fit <b>4 × M3×6 cap screws</b> up through the posts into the standoffs. Snug them, don\'t overtighten.</p>'},
+ {t:'Step 6', h:'Tray + board onto the bank', seg:[14.0,17.2], focus:['tray','board','bank','body'], cam:[-0.55,0.7,0.9], b:'<p>Lower the whole tray + board + radar into the body so the tray rests on the foam pad and the radar edge faces the top wall. Then push the loose <b>USB-C</b> end into the board\'s <b>"USB"</b> port.</p><p><b>Flash the firmware now</b>, while you can still reach the ports.</p>'},
+ {t:'Step 7', h:'Mount the button on the lid', seg:[17.2,22.4], focus:['lid','button','btnnut'], cam:[0.75,0.45,0.65], b:'<p>The lid is shown right side up; in practice, turn it face-down on a cloth.</p><p>Push the button in <b>from the top</b> through the hole in the thumb dish. Underneath, thread the nut onto the boss and tighten it firmly by hand or with a spanner. Don\'t crush the plastic. The head should sit just below the lid surface.</p>'},
+ {t:'Step 8', h:'Wire the button', seg:[22.4,23.4], focus:['btnwires','usbcable','button'], cam:[0.85,0.45,0.55], b:'<ul><li>Solder the two ends of the cut red wire to the button\'s <b>C</b> and <b>NO</b> pins.</li><li>Jumper <b>LED+ to NO</b>.</li><li>Run <b>LED−</b> to the cable\'s black GND.</li><li>Heat-shrink every joint.</li></ul><p>Leave about 8 cm of slack so the lid can open.</p>'},
+ {t:'Step 9', h:'Close it up', seg:[23.4,26.6], focus:['lid','body'], b:'<p>Fold the lid over and lower it. Its lip drops inside the walls at the grip ends and its bezel presses the screen glass down onto the tray stack. Keep the wires clear of the lip.</p>'},
+ {t:'Step 10', h:'4 lid screws', seg:[26.6,28.8], focus:['lidscrew','lid'], cam:[-0.5,0.85,0.6], b:'<p>Fit <b>4 × M3×10 countersunk</b> screws into the inserts with a 2 mm hex key. The heads end up flush with the lid.</p>'},
+ {t:'Done', h:'Press it with your right thumb', seg:[28.8,32.4], focus:[], cam:[0.15,0.95,0.7], power:true, b:'<p>The button clicks down and latches, the ring lights up and the screen starts sweeping. Press it again to switch off. <b>Try it: click the button in the 3D view.</b></p><p>To charge it, switch off and plug a USB-C cable into the slot on the button end.</p>'},
 ];
 let cur = 0, tab = 'explore';
 const side = document.getElementById('sidebody'), nav3 = document.getElementById('stepnav'), cap = document.getElementById('cap');

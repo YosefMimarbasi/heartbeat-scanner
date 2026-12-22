@@ -37,6 +37,13 @@ def usb_c_plug():
     return tongue.union(mold)
 
 
+def usb_a_plug_right_angle():
+    """90-degree USB-A plug: 12 x 4.5 shell in the port (1 mm showing) + 12 x 16 x 10 overmold, cable out +Z."""
+    shell = cq.Workplane("XY").box(1.0, 12.0, 4.5).translate((0.5, 0, 0))
+    mold = cq.Workplane("XY").box(12.0, 16.0, 10.0).translate((1.0 + 6.0, 0, 0))
+    return shell.union(mold)
+
+
 def usb_a_plug():
     """USB-A plug: 12 x 4.5 shell (12 long) + 16 x 8 x 25 overmold. Mates along -X."""
     shell = cq.Workplane("XY").box(12.0, 12.0, 4.5).translate((6.0, 0, 0))
@@ -45,7 +52,8 @@ def usb_a_plug():
 
 
 def wire(points, d=WIRE_D):
-    """Round wire swept along a polyline with rounded corners."""
+    """Round wire swept along a polyline with rounded corners (repeated points are dropped)."""
+    points = [p for i, p in enumerate(points) if i == 0 or cq.Vector(p).sub(cq.Vector(points[i - 1])).Length > 1e-6]
     path = cq.Workplane("XY").polyline(points)
     p0, p1 = cq.Vector(points[0]), cq.Vector(points[1])
     plane = cq.Plane(origin=p0, xDir=_perp(p1 - p0), normal=p1 - p0)
@@ -64,9 +72,10 @@ def build(board="none"):
     if board == "proxy":
         a.add(board_proxy(), name="waveshare_proxy", color=cq.Color("royalblue"))
 
-    # radar on the top edge, antenna side facing +Y (forward when held screen-up)
+    # radar under the board's top edge, antenna side facing +Y, in the board tray's cradle (housing v3:
+    # PCB x -44..-9, y 24.8..25.8, z -12.8..-5.8; 6.2 mm from the top wall)
     radar = cq.importers.importStep(str(CAD / "hlk-ld2410b" / "HLK-LD2410B.step"))
-    radar_pos = (-20.0, 34.0, -14.0)   # housing v2: PCB y 34..35, 12.4 mm from the front wall
+    radar_pos = (-26.5, 24.8, -9.3)
     a.add(radar, name="HLK-LD2410B", loc=cq.Location(cq.Vector(*radar_pos), cq.Vector(1, 0, 0), -90),
           color=cq.Color("blue3"))
     pad_x = radar_pos[0] - 35.0 / 2 + 0.98   # pin-hole column
@@ -74,9 +83,10 @@ def build(board="none"):
 
     # power bank under the board, output end at +X
     bank = cq.importers.importStep(str(CAD / "anker-313-powerbank" / "Anker-313-PowerCore-10K.step"))
-    bank_top = -14.0
-    bank_c = (53.0 - 149.0 / 2, -2.47, bank_top - 14.0)
-    a.add(bank, name="Anker313", loc=cq.Location(cq.Vector(*bank_c)), color=cq.Color("gray20"))
+    bank_top = -14.8
+    bank_c = (0.0, -2.47, bank_top - 14.0)                 # housing v3: centred, x -74.5..74.5
+    body_only = cq.Workplane("XY").add([s for s in bank.solids().vals() if s.BoundingBox().xlen > 100])
+    a.add(body_only, name="Anker313", loc=cq.Location(cq.Vector(*bank_c)), color=cq.Color("gray20"))
 
     # PH2.0 plugs in the headers (inserted 2.0 into the shroud, body sticks out -X)
     px = HEADER_X - 3.0 + 2.0
@@ -88,7 +98,7 @@ def build(board="none"):
     pin_z = {k: radar_pos[2] + 2.54 - (k - 1) * 1.27 for k in range(1, 6)}
     exit_x = px - 3.0
     route_x = exit_x - 4.0
-    lane_y = 32.9                      # between the bank's +Y face (31.5) and the radar's back (32.4)
+    lane_y = 21.5                      # under the board, clear of the headers (y < 19.1) and the tray posts
     wires = {
         "wire_5V_red": (I2C_Y + 3.0, 0.0, "red", 5),             # I2C header VCC (H8 jumper on 5V) -> pin 5
         "wire_GND_black": (I2C_Y + 1.0, 1.27, "black", 4),        # I2C header GND -> pin 4
@@ -103,29 +113,32 @@ def build(board="none"):
         ]
         a.add(wire(pts), name=name, color=cq.Color(col))
 
-    # USB: bank USB-A out -> loop -> board USB-C "USB" port
+    # USB: bank USB-A out (90-degree plug, cable up) -> short loop -> board USB-C "USB" port
     ux, uy, uz = USB_PORT
     a.add(usb_c_plug().translate((ux, uy, uz)), name="USB-C_plug", color=cq.Color("gray30"))
-    bank_port = (53.0, -2.47 - 16.0, bank_c[2] + 7.0)
-    a.add(usb_a_plug().translate(bank_port), name="USB-A_plug", color=cq.Color("gray30"))
-    loop_x = 53.0 + 37.0 + 6.0
-    pts = [(ux + 24.6, uy, uz), (loop_x, uy, uz), (loop_x, bank_port[1], bank_port[2]),
-           (bank_port[0] + 37.0, bank_port[1], bank_port[2])]
+    bank_port = (74.5, -2.47 - 16.0, bank_c[2] + 7.0)
+    a.add(usb_a_plug_right_angle().translate(bank_port), name="USB-A_plug_90deg", color=cq.Color("gray30"))
+    cx = bank_port[0] + 7.0
+    pts = [(ux + 24.6, uy, uz), (87.0, uy, uz), (89.5, -8.0, -7.5), (89.5, bank_port[1], -11.0),
+           (cx, bank_port[1], -11.0), (cx, bank_port[1], bank_port[2] + 5.0)]
     a.add(wire(pts, USB_D), name="USB_cable_loop", color=cq.Color("gray30"))
 
     # on/off button wiring (button YJ-GQ12BF-10EZ on the lid at x 75, y 16; pins end at z -18.4).
     # C and NO go to the two ends of the cut red 5 V wire; LED- goes to the cable's GND; LED+ is
     # jumpered to the NO pin (switched 5 V) so the ring lights when the device is on.
-    bx, by, pz = 75.0, 16.0, -18.4 - 0.8      # wire ends just under the pins (solder joints)
-    splice = (93.6, -6.0, -9.25)               # on the cable's run down to the bank
-    sw = {
-        "USB_switch_wire_C_red": ((bx - 3.8, by, pz), "red", -1.4),
-        "USB_switch_wire_NO_red": ((bx + 3.8, by, pz), "red", 0.0),
-        "USB_switch_wire_LEDminus_black": ((bx, by - 3.45, pz), "black", 1.4),
+    bx, by, pz = 81.0, 16.0, -18.4 - 0.8      # wire ends just under the pins (solder joints)
+    sw = {                                     # (pin end, colour, lane offset)
+        "USB_switch_wire_C_red": ((bx - 3.8, by, pz), "red", 0.0),
+        "USB_switch_wire_NO_red": ((bx + 3.8, by, pz), "red", 1.4),
+        "USB_switch_wire_LEDminus_black": ((bx, by - 3.45, pz), "black", 2.8),
     }
-    for name, (p0, col, dz) in sw.items():
-        pts = [p0, (p0[0], p0[1], pz - 2.0), (88.0, by, -14.0 + dz), (88.0, 0.0, -10.5 + dz),
-               (splice[0], splice[1], splice[2] + dz)]
+    for name, (p0, col, k) in sw.items():
+        ly = by + k                            # down below the button, out to x 89, up over the charge tunnel,
+        ys = -11.0 - k / 1.4                   # splice point on the cable's sloping run (centre z at ys below)
+        zs = -7.5 + (ys + 8.0) * 3.5 / 10.47 - USB_D / 2 / 0.948 - 0.4   # wire end just inside the jacket
+        pts = [p0, (p0[0], p0[1], -20.6 - k * 0.3), (p0[0], ly, -20.6 - k * 0.3),   # then along to the
+               (88.6 - k * 0.5, ly, -20.6 - k * 0.3), (88.6 - k * 0.5, ly, -13.0),    # splice on the cable
+               (88.6 - k * 0.5, ys, -13.0), (89.5, ys, zs)]
         a.add(wire(pts, 1.3), name=name, color=cq.Color(col))
     a.add(wire([(bx, by + 3.45, pz), (bx, by + 3.45, pz - 1.2), (bx + 3.8, by + 1.0, pz - 1.2),
                 (bx + 3.8, by, pz - 1.0)], 0.8), name="USB_switch_jumper_LEDplus", color=cq.Color("red"))

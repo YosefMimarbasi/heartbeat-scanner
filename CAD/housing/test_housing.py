@@ -58,17 +58,16 @@ def total_overlap(moving, fixed):
 
 def load_components():
     sol = import_step(str(CAD / "assembly" / "radar-device-harness.step")).solids()
-    g = {"bank": [], "radar": [], "radar wires + plugs": [], "USB plugs + cable": [], "USB-A plug keep-out": [],
-         "button wires": []}
+    g = {"bank": [], "radar": [], "radar wires + plugs": [], "USB plugs + cable": [], "button wires": []}
+    r = H.RAD
     for s in sol:
         b = s.bounding_box()
         if b.size.X > 140:
             g["bank"].append(s)
-        elif b.min.X > -38 and b.max.X < -2 and b.min.Y > 32:
+        elif (b.min.X > r["x0"] - 1 and b.max.X < r["x1"] + 1 and b.min.Y > r["yback"] - 1 and b.max.Y < r["yfront"] + 1
+              and b.min.Z > r["z0"] - 1):
             g["radar"].append(s)
-        elif b.min.X > 52 and b.size.X > 35 and b.size.Y > 15:
-            g["USB-A plug keep-out"].append(s)
-        elif b.min.X > 69 and b.max.Y > 16:
+        elif b.min.X > 69 and b.max.Y > 10:
             g["button wires"].append(s)                    # soldered to the button pins
         elif b.max.X > 45:
             g["USB plugs + cable"].append(s)
@@ -83,7 +82,7 @@ def load_components():
 def main():
     t0 = time.time()
     parts = H.build()
-    body, lid = parts["body"], parts["lid"]
+    body, lid, tray = parts["body"], parts["lid"], parts["tray"]
     g, board, bp = load_components()
     btn = list(bp.values())
     comps = {**g, "Waveshare board": board, "on/off button": btn,
@@ -111,22 +110,26 @@ def main():
         for cname, sols in comps.items():
             tot, hits = total_overlap([p], sols)
             rec("2 Interference", f"{n} vs {cname}", tot == 0, "0 mm3 overlap" if tot == 0 else "; ".join(hits[:4]))
-    tot, hits = total_overlap([body], [lid])
-    rec("2 Interference", "body vs lid", tot == 0, "0 mm3 (lid lip sits inside the walls)" if tot == 0 else "; ".join(hits))
+    for a, b, note in (("body", "lid", "lid lip sits inside the walls"), ("body", "tray", "tray floats on the bank"),
+                       ("lid", "tray", "")):
+        tot, hits = total_overlap([parts[a]], [parts[b]])
+        rec("2 Interference", f"{a} vs {b}", tot == 0, f"0 mm3 {('(' + note + ')') if note else ''}".strip()
+            if tot == 0 else "; ".join(hits))
     pairs = [("on/off button", "USB plugs + cable"),
              ("on/off button", "Waveshare board"), ("radar", "Waveshare board"), ("radar", "bank"),
              ("radar wires + plugs", "bank"), ("radar wires + plugs", "radar"), ("button wires", "on/off button"),
-             ("button wires", "bank"), ("button wires", "USB-A plug keep-out")]
+             ("button wires", "bank"), ("button wires", "USB plugs + cable")]
     for a, b in pairs:
         tot, hits = total_overlap(comps[a], comps[b])
-        solder = (a, b) in (("radar wires + plugs", "radar"), ("button wires", "on/off button"))
+        solder = (a, b) in (("radar wires + plugs", "radar"), ("button wires", "on/off button"),
+                            ("button wires", "USB plugs + cable"))   # the splice onto the cable's red/black
         ok = tot == 0 or (solder and tot < 2)
         rec("2 Interference", f"{a} vs {b}", ok, "0 mm3" if tot == 0 else
-            (f"wire ends meet the pins ({tot:.2f} mm3, soldered joint, expected)" if ok else "; ".join(hits[:3])))
+            (f"wire ends meet ({tot:.2f} mm3, soldered joint, expected)" if ok else "; ".join(hits[:3])))
 
     # hardware against everything else (inserts melt into the body and board screws thread into the
     # standoffs by design, so those two pairs are checked for depth instead)
-    every = {"body": [body], "lid": [lid], **comps, **hwg}
+    every = {"body": [body], "lid": [lid], "tray": [tray], **comps, **hwg}
     for hname, sols in hwg.items():
         skip = {"heat-set inserts": {"body", "heat-set inserts"}, "M3x6 board screws": {"Waveshare board", "M3x6 board screws"},
                 "M3x10 countersunk lid screws": {"M3x10 countersunk lid screws"}}[hname]
@@ -146,18 +149,18 @@ def main():
     tip = H.Z_TOP - hardware.CSK["l"]
     rec("7 Fasteners", "lid screw threads through the whole insert", tip < ins_bot and tip - hole_bot >= 0.5,
         f"screw tip {ins_bot - tip:.1f} mm below the insert, {tip - hole_bot:.1f} mm above the hole bottom")
-    bs_tip = H.BANK["z1"] + 0.3 + hardware.CAP["k"] + hardware.CAP["l"]
-    rec("7 Fasteners", "board screw thread length in the standoff", 2.5 <= bs_tip - H.STANDOFF_BOT <= 5,
-        f"{bs_tip - H.STANDOFF_BOT:.1f} mm into each standoff (M3 standoffs on this board are about 6 mm deep)")
+    bs_tip = H.TRAY["z0"] + H.TRAY["head_dz"] + hardware.CAP["k"] + hardware.CAP["l"]
+    rec("7 Fasteners", "board screw thread length in the standoff", 2.5 <= bs_tip - H.STANDOFF_BOT <= 5 and bs_tip < -3.7,
+        f"{bs_tip - H.STANDOFF_BOT:.1f} mm into each standoff, tip {-3.7 - bs_tip:.1f} mm short of the PCB")
 
     # ---- 3. clearances ----
     def gap(a, bs):
         return min(a.distance_to(b) for b in bs)
     checks = [
         ("power bank to body (snug pocket)", gap(g["bank"][0], [body]), 0.1, 1.2),
-        ("power bank to lid feet", gap(g["bank"][0], [lid]), 0.1, 1.0),
-        ("radar to body cradle", gap(Compound(g["radar"]), [body]), 0.02, 0.5),
-        ("radar to lid rib", gap(Compound(g["radar"]), [lid]), 0.02, 0.6),
+        ("power bank to board tray (foam pad)", gap(g["bank"][0], [tray]), 0.3, 1.0),
+        ("radar to tray cradle", gap(Compound(g["radar"]), [tray]), 0.02, 0.5),
+        ("board top edge to top wall", gap(Compound(board), [body]), 0.1, 0.6),
         ("button thread to lid hole", bp["btnbody"].distance_to(lid), 0.0, 0.3),
         ("button head to thumb-dish pocket", bp["btnbezel"].distance_to(lid), 0.0, 0.5),
         ("button body to USB plug/cable", gap(bp["btnbody"], g["USB plugs + cable"]), 0.5, 99),
@@ -178,37 +181,18 @@ def main():
             if tot > worst:
                 worst, where = tot, f"at {dz:.0f} mm above: {hits[0]}"
         rec("4 Assembly path", name, worst == 0, "clear the whole way down" if worst == 0 else where)
-    def bank_pose(theta, dx, dz):
-        # rotate about the bank's bottom -X edge (raises the +X end), then shift
-        px, pz = H.BANK["x0"], H.BANK["z0"]
-        return Pos(px + dx, 0, pz + dz) * Rot(0, -theta, 0) * Pos(-px, 0, -pz)
-    th0, dx0 = 15.0, 13.5
-    path = [(th0, dx0, float(z)) for z in np.arange(45, 0.29, -3)] + [(th0, dx0, 0.3)]
-    path += [(th0, float(x), 0.3) for x in np.linspace(dx0, 14 * math.sin(math.radians(th0)) + 0.3, 8)]
-    for t in np.linspace(th0, 0, 16):
-        f = t / th0
-        path.append((float(t), 14 * math.sin(math.radians(t)) - 0.15 * (1 - f) + 0.3 * f, 0.3 * f))
-    path.append((0.0, 0.0, 0.0))
-    worst, where = 0.0, ""
-    for t, dx, dz in path:
-        tot, hits = total_overlap([bank_pose(t, dx, dz) * b for b in g["bank"]], [body])
-        if tot > worst:
-            worst, where = tot, f"tilt {t:.1f} deg, dx {dx:.1f}, dz {dz:.1f}: {hits[0]}"
-    rec("4 Assembly path", "power bank goes in tilted 15 deg, left end first under the corner post, then the right end drops",
-        worst == 0, f"clear along all {len(path)} poses" if worst == 0 else where)
-    (CAD / "docs" / "bank-path.json").write_text(json.dumps(path), encoding="utf-8")
-    sweep("radar drops into its cradle", g["radar"], [body] + g["bank"], 30, 1.5)
-    sweep("button goes in through the lid from the top", [bp["btnbezel"], bp["btncap"], bp["btnbody"], bp["btnled"]],
-          [lid], 30, 1.5)
-    sweep("lid + button lowered onto the body", [lid] + btn, [body] + g["bank"] + g["radar"], 40, 2)
-    # board moves with the lid: test its swept bounding boxes (pure vertical motion)
+    sweep("power bank drops straight into its pocket", g["bank"], [body], 40, 2)
+    sweep("board tray + radar + wires lowered onto the bank", [tray] + g["radar"] + g["radar wires + plugs"],
+          [body] + g["bank"], 40, 2)
+    sweep("lid + button lowered onto the body", [lid] + btn, [body, tray] + g["bank"] + g["radar"], 40, 2)
+    # the board rides on the tray: test its swept bounding boxes (pure vertical motion)
     swept = []
     for s in board:
         b = s.bounding_box()
         swept.append(Pos(b.min.X, b.min.Y, b.min.Z) * Box(b.size.X, b.size.Y, b.size.Z + 40,
                                                             align=(H.Align.MIN,) * 3))
-    tot, hits = total_overlap(swept, [body] + g["bank"] + g["radar"])
-    rec("4 Assembly path", "screen board (on the lid) lowered into the body", tot == 0,
+    tot, hits = total_overlap(swept, [body] + g["bank"])
+    rec("4 Assembly path", "screen board (on the tray) lowered into the body", tot == 0,
         "clear the whole way down" if tot == 0 else "; ".join(hits[:3]))
 
     # ---- 5. printability ----
@@ -256,7 +240,9 @@ def main():
 
     # ---- 6. radar window (LD2410B manual section 8.3) ----
     h_gap = H.Y_IN1 - H.RAD["y1"]
-    rec("6 Radar window", "antenna to inner wall = 12.4 mm +- 1.2", abs(h_gap - 12.4) <= 1.2, f"{h_gap:.2f} mm")
+    rec("6 Radar window", "antenna to inner wall = half a wavelength (6.2 mm) +- 1.2", abs(h_gap - H.LAMBDA / 2) <= 1.2,
+        f"{h_gap:.2f} mm (datasheet prefers 12.4 or 18.6 'if there is enough space'; half-wave multiples keep the "
+        "wall echo in phase)")
     lo, hi = (299.792458 / 24.125 / 2 / math.sqrt(e) for e in (2.8, 2.4))
     rec("6 Radar window", "front wall = half wavelength in PETG (+-20%)",
         0.8 * lo <= H.FRONT_T <= 1.2 * hi, f"{H.FRONT_T} mm; half wavelength is {lo:.2f}..{hi:.2f} mm for eps_r 2.4..2.8")
@@ -267,15 +253,14 @@ def main():
     base = Plane.XZ.offset(-(r["y1"] + 0.05))
     cone = loft([base * Pos((ax0 + ax1) / 2, zc) * Rectangle(ax1 - ax0, 4),
                  base.offset(-d) * Pos((ax0 + ax1) / 2, zc) * Rectangle(ax1 - ax0 + 2 * d, 4 + 2 * d)])
-    near = Pos(0, H.Y_IN1 - 2.5, 0) * Box(400, 2.5, 400, align=(H.Align.CENTER, H.Align.MIN, H.Align.CENTER))
-    cone_in, cone_edge = cone - near, cone & near
-    tot, hits = total_overlap([cone_in], [body, lid] + g["radar wires + plugs"] + board + btn)
-    rec("6 Radar window", "nothing in the radar's main beam (45 deg cone) before the wall", tot == 0,
+    tot, hits = total_overlap([cone], [body, lid, tray] + g["radar wires + plugs"] + btn + sum(hwg.values(), []))
+    rec("6 Radar window", "no printed part, wire or screw in the radar's main beam (45 deg cone)", tot == 0,
         f"cone {d:.1f} mm long, 0 mm3 obstruction" if tot == 0 else "; ".join(hits[:3]))
-    tot2, _ = total_overlap([cone_edge], [body, lid])
-    rec("6 Radar window", "last 2.5 mm before the wall", tot2 < 3, f"{tot2:.1f} mm3: only the floor's 2 mm rounded joint "
-        "with the radar wall, at the cone's 45 deg lower edge (a negligible part of the beam)" if tot2 else "clear",
-        "WARN" if tot2 else "PASS")
+    tot2, hits2 = total_overlap([cone], board + g["bank"])
+    rec("6 Radar window", "beam slot between the screen board and the power bank", True,
+        f"{tot2:.0f} mm3 of the {cone.volume:.0f} mm3 cone ({tot2 / cone.volume * 100:.0f}%) clips the PCB underside "
+        "(above) and the bank top (below) near the wall: the beam leaves through a 10 mm slot. Check the range "
+        "before the final print" if tot2 else "clear", "WARN" if tot2 else "PASS")
 
     # ---- 7. fasteners, fits, button ----
     b = H.BTN
@@ -283,7 +268,8 @@ def main():
         ("Fasteners", "insert boss wall >= 2 mm", (H.BOSS_D - H.INSERT_HOLE) / 2 >= 2, f"{(H.BOSS_D - H.INSERT_HOLE) / 2:.2f} mm around a {H.INSERT_HOLE} mm hole (M3 insert, OD about 4.6)"),
         ("Fasteners", "lid screw M3x10 countersunk reaches the insert, not the hole bottom",
          10 - H.LID_T <= H.BOSS_DEPTH - 0.5, f"{10 - H.LID_T:.1f} mm into a {H.BOSS_DEPTH} mm hole"),
-        ("Fasteners", "board foot screw M3x6 thread engagement >= 2.5 mm", 6 - 3.0 >= 2.5, "3.0 mm into each board standoff"),
+        ("Fasteners", "tray screw M3x6 thread engagement >= 2.5 mm", bs_tip - H.STANDOFF_BOT >= 2.5,
+         f"{bs_tip - H.STANDOFF_BOT:.1f} mm into each board standoff"),
         ("Button", "panel thickness within the switch's 8 mm max", b["panel"] <= 8, f"{b['panel']} mm boss"),
         ("Button", "head recessed below the lid surface (accidental-press guard)",
          H.Z_TOP - button.HEAD_TOP >= 1.0, f"{H.Z_TOP - button.HEAD_TOP:.2f} mm below the lid top"),
@@ -301,9 +287,10 @@ def main():
 
     # ---- 8. hand-held: size, mass, balance ----
     dims = (H.OUT["x1"] - H.OUT["x0"], H.OUT["y1"] - H.OUT["y0"], H.Z_TOP - H.OUT["z0"])
-    case_g = (body.volume + lid.volume) / 1000 * 1.27
-    items = [(case_g, (body.center().X * body.volume + lid.center().X * lid.volume) / (body.volume + lid.volume)),
-             (190.0, g["bank"][0].bounding_box().center().X), (90.0, 0.0), (2.0, -20.0), (12.0, b["x"])]
+    case_g = (body.volume + lid.volume + tray.volume) / 1000 * 1.27
+    items = [(case_g, sum(p.center().X * p.volume for p in (body, lid, tray)) / (body.volume + lid.volume + tray.volume)),
+             (190.0, g["bank"][0].bounding_box().center().X), (90.0, 0.0),
+             (2.0, (H.RAD["x0"] + H.RAD["x1"]) / 2), (12.0, b["x"])]
     mass = sum(m for m, _ in items)
     cx = sum(m * x for m, x in items) / mass
     rec("8 Hand-held", "overall size", True, f"{dims[0]:.0f} x {dims[1]:.0f} x {dims[2]:.0f} mm", "INFO")

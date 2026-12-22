@@ -1,31 +1,43 @@
 {
- "date": "2026-12-21 20:27",
- "seconds": 356,
+ "date": "2026-12-21 21:37",
+ "seconds": 594,
  "fails": 0,
  "results": [
   {
    "group": "1 Geometry",
    "test": "body is one valid solid",
    "result": "PASS",
-   "detail": "valid=True, solids=1, volume=96.5 cm3"
+   "detail": "valid=True, solids=1, volume=83.7 cm3"
   },
   {
    "group": "1 Geometry",
    "test": "body STL is watertight (printable mesh)",
    "result": "PASS",
-   "detail": "watertight=True, winding ok=True, 6878 triangles"
+   "detail": "watertight=True, winding ok=True, 7836 triangles"
   },
   {
    "group": "1 Geometry",
    "test": "lid is one valid solid",
    "result": "PASS",
-   "detail": "valid=True, solids=1, volume=42.6 cm3"
+   "detail": "valid=True, solids=1, volume=22.7 cm3"
   },
   {
    "group": "1 Geometry",
    "test": "lid STL is watertight (printable mesh)",
    "result": "PASS",
-   "detail": "watertight=True, winding ok=True, 8102 triangles"
+   "detail": "watertight=True, winding ok=True, 6320 triangles"
+  },
+  {
+   "group": "1 Geometry",
+   "test": "tray is one valid solid",
+   "result": "PASS",
+   "detail": "valid=True, solids=1, volume=3.5 cm3"
+  },
+  {
+   "group": "1 Geometry",
+   "test": "tray STL is watertight (printable mesh)",
+   "result": "PASS",
+   "detail": "watertight=True, winding ok=True, 3176 triangles"
   },
   {
    "group": "2 Interference",
@@ -48,12 +60,6 @@
   {
    "group": "2 Interference",
    "test": "body vs USB plugs + cable",
-   "result": "PASS",
-   "detail": "0 mm3 overlap"
-  },
-  {
-   "group": "2 Interference",
-   "test": "body vs USB-A plug keep-out",
    "result": "PASS",
    "detail": "0 mm3 overlap"
   },
@@ -107,12 +113,6 @@
   },
   {
    "group": "2 Interference",
-   "test": "lid vs USB-A plug keep-out",
-   "result": "PASS",
-   "detail": "0 mm3 overlap"
-  },
-  {
-   "group": "2 Interference",
    "test": "lid vs button wires",
    "result": "PASS",
    "detail": "0 mm3 overlap"
@@ -137,9 +137,69 @@
   },
   {
    "group": "2 Interference",
+   "test": "tray vs bank",
+   "result": "PASS",
+   "detail": "0 mm3 overlap"
+  },
+  {
+   "group": "2 Interference",
+   "test": "tray vs radar",
+   "result": "PASS",
+   "detail": "0 mm3 overlap"
+  },
+  {
+   "group": "2 Interference",
+   "test": "tray vs radar wires + plugs",
+   "result": "PASS",
+   "detail": "0 mm3 overlap"
+  },
+  {
+   "group": "2 Interference",
+   "test": "tray vs USB plugs + cable",
+   "result": "PASS",
+   "detail": "0 mm3 overlap"
+  },
+  {
+   "group": "2 Interference",
+   "test": "tray vs button wires",
+   "result": "PASS",
+   "detail": "0 mm3 overlap"
+  },
+  {
+   "group": "2 Interference",
+   "test": "tray vs Waveshare board",
+   "result": "PASS",
+   "detail": "0 mm3 overlap"
+  },
+  {
+   "group": "2 Interference",
+   "test": "tray vs on/off button",
+   "result": "PASS",
+   "detail": "0 mm3 overlap"
+  },
+  {
+   "group": "2 Interference",
+   "test": "tray vs button wire space",
+   "result": "PASS",
+   "detail": "0 mm3 overlap"
+  },
+  {
+   "group": "2 Interference",
    "test": "body vs lid",
    "result": "PASS",
    "detail": "0 mm3 (lid lip sits inside the walls)"
+  },
+  {
+   "group": "2 Interference",
+   "test": "body vs tray",
+   "result": "PASS",
+   "detail": "0 mm3 (tray floats on the bank)"
+  },
+  {
+   "group": "2 Interference",
+   "test": "lid vs tray",
+   "result": "PASS",
+   "detail": "0 mm3"
   },
   {
    "group": "2 Interference",
@@ -181,7 +241,7 @@
    "group": "2 Interference",
    "test": "button wires vs on/off button",
    "result": "PASS",
-   "detail": "wire ends meet the pins (0.49 mm3, soldered joint, expected)"
+   "detail": "wire ends meet (0.01 mm3, soldered joint, expected)"
   },
   {
    "group": "2 Interference",
@@ -191,9 +251,9 @@
   },
   {
    "group": "2 Interference",
-   "test": "button wires vs USB-A plug keep-out",
+   "test": "button wires vs USB plugs + cable",
    "result": "PASS",
-   "detail": "0 mm3"
+   "detail": "wire ends meet (0.01 mm3, soldered joint, expected)"
   },
   {
    "group": "2 Interference",
@@ -229,7 +289,7 @@
    "group": "7 Fasteners",
    "test": "board screw thread length in the standoff",
    "result": "PASS",
-   "detail": "3.0 mm into each standoff (M3 standoffs on this board are about 6 mm deep)"
+   "detail": "3.4 mm into each standoff, tip 0.6 mm short of the PCB"
   },
   {
    "group": "3 Clearance",
@@ -239,21 +299,21 @@
   },
   {
    "group": "3 Clearance",
-   "test": "power bank to lid feet",
+   "test": "power bank to board tray (foam pad)",
    "result": "PASS",
-   "detail": "0.20 mm (target 0.1..1.0)"
+   "detail": "0.50 mm (target 0.3..1.0)"
   },
   {
    "group": "3 Clearance",
-   "test": "radar to body cradle",
+   "test": "radar to tray cradle",
    "result": "PASS",
    "detail": "0.05 mm (target 0.02..0.5)"
   },
   {
    "group": "3 Clearance",
-   "test": "radar to lid rib",
+   "test": "board top edge to top wall",
    "result": "PASS",
-   "detail": "0.05 mm (target 0.02..0.6)"
+   "detail": "0.22 mm (target 0.1..0.6)"
   },
   {
    "group": "3 Clearance",
@@ -271,7 +331,7 @@
    "group": "3 Clearance",
    "test": "button body to USB plug/cable",
    "result": "PASS",
-   "detail": "5.41 mm (target 0.5..any)"
+   "detail": "5.95 mm (target 0.5..any)"
   },
   {
    "group": "3 Clearance",
@@ -289,23 +349,17 @@
    "group": "3 Clearance",
    "test": "radar wires to bank",
    "result": "PASS",
-   "detail": "0.84 mm (target 0.2..any)"
+   "detail": "2.41 mm (target 0.2..any)"
   },
   {
    "group": "4 Assembly path",
-   "test": "power bank goes in tilted 15 deg, left end first under the corner post, then the right end drops",
-   "result": "PASS",
-   "detail": "clear along all 41 poses"
-  },
-  {
-   "group": "4 Assembly path",
-   "test": "radar drops into its cradle",
+   "test": "power bank drops straight into its pocket",
    "result": "PASS",
    "detail": "clear the whole way down"
   },
   {
    "group": "4 Assembly path",
-   "test": "button goes in through the lid from the top",
+   "test": "board tray + radar + wires lowered onto the bank",
    "result": "PASS",
    "detail": "clear the whole way down"
   },
@@ -317,7 +371,7 @@
   },
   {
    "group": "4 Assembly path",
-   "test": "screen board (on the lid) lowered into the body",
+   "test": "screen board (on the tray) lowered into the body",
    "result": "PASS",
    "detail": "clear the whole way down"
   },
@@ -325,55 +379,79 @@
    "group": "5 Printability",
    "test": "body fits Bambu A1/P1/X1 (256x256)",
    "result": "PASS",
-   "detail": "200 x 91 x 35 mm (floor down)"
+   "detail": "205 x 75 x 36 mm (floor down)"
   },
   {
    "group": "5 Printability",
    "test": "body fits Ender-3 class (220x220)",
    "result": "PASS",
-   "detail": "200 x 91 x 35 mm (floor down)"
+   "detail": "205 x 75 x 36 mm (floor down)"
   },
   {
    "group": "5 Printability",
    "test": "body overhangs (>45 deg, off the bed)",
    "result": "INFO",
-   "detail": "sloped 777 mm2, flat/bridges 1234 mm2; biggest: 761 mm2 at x1 y6 h1, 652 mm2 at x78 y2 h4, 580 mm2 at x80 y2 h13"
+   "detail": "sloped 678 mm2, flat/bridges 575 mm2; biggest: 678 mm2 at x-0 y-1 h1, 310 mm2 at x93 y4 h13, 265 mm2 at x92 y2 h4"
   },
   {
    "group": "5 Printability",
    "test": "body no walls thinner than 0.8 mm (2 lines of a 0.4 nozzle)",
    "result": "PASS",
-   "detail": "min 1.05 mm, 1st pct 1.20 mm, 0 samples < 0.8 mm"
+   "detail": "min 1.20 mm, 1st pct 1.20 mm, 0 samples < 0.8 mm"
   },
   {
    "group": "5 Printability",
    "test": "lid fits Bambu A1/P1/X1 (256x256)",
    "result": "PASS",
-   "detail": "200 x 91 x 22 mm (lid printed face-down)"
+   "detail": "205 x 75 x 7 mm (lid printed face-down)"
   },
   {
    "group": "5 Printability",
    "test": "lid fits Ender-3 class (220x220)",
    "result": "PASS",
-   "detail": "200 x 91 x 22 mm (lid printed face-down)"
+   "detail": "205 x 75 x 7 mm (lid printed face-down)"
   },
   {
    "group": "5 Printability",
    "test": "lid overhangs (>45 deg, off the bed)",
    "result": "INFO",
-   "detail": "sloped 656 mm2, flat/bridges 634 mm2; biggest: 466 mm2 at x-75 y-17 h1, 299 mm2 at x75 y-16 h1, 165 mm2 at x1 y-6 h0, 76 mm2 at x-49 y32 h16, 76 mm2 at x49 y32 h16"
+   "detail": "sloped 544 mm2, flat/bridges 331 mm2; biggest: 475 mm2 at x-86 y-16 h1, 302 mm2 at x84 y-16 h1, 50 mm2 at x81 y-16 h3, 10 mm2 at x-24 y38 h0, 10 mm2 at x24 y-35 h0"
   },
   {
    "group": "5 Printability",
    "test": "lid no walls thinner than 0.8 mm (2 lines of a 0.4 nozzle)",
    "result": "PASS",
-   "detail": "min 0.85 mm, 1st pct 1.20 mm, 0 samples < 0.8 mm"
+   "detail": "min 1.17 mm, 1st pct 1.20 mm, 0 samples < 0.8 mm"
+  },
+  {
+   "group": "5 Printability",
+   "test": "tray fits Bambu A1/P1/X1 (256x256)",
+   "result": "PASS",
+   "detail": "107 x 68 x 8 mm (floor down)"
+  },
+  {
+   "group": "5 Printability",
+   "test": "tray fits Ender-3 class (220x220)",
+   "result": "PASS",
+   "detail": "107 x 68 x 8 mm (floor down)"
+  },
+  {
+   "group": "5 Printability",
+   "test": "tray overhangs (>45 deg, off the bed)",
+   "result": "INFO",
+   "detail": "sloped 0 mm2, flat/bridges 69 mm2; biggest: 17 mm2 at x-49 y-32 h4, 17 mm2 at x49 y-32 h4, 17 mm2 at x-49 y28 h4, 17 mm2 at x49 y28 h4"
+  },
+  {
+   "group": "5 Printability",
+   "test": "tray no walls thinner than 0.8 mm (2 lines of a 0.4 nozzle)",
+   "result": "PASS",
+   "detail": "min 1.05 mm, 1st pct 1.05 mm, 0 samples < 0.8 mm"
   },
   {
    "group": "6 Radar window",
-   "test": "antenna to inner wall = 12.4 mm +- 1.2",
+   "test": "antenna to inner wall = half a wavelength (6.2 mm) +- 1.2",
    "result": "PASS",
-   "detail": "12.40 mm"
+   "detail": "6.21 mm (datasheet prefers 12.4 or 18.6 'if there is enough space'; half-wave multiples keep the wall echo in phase)"
   },
   {
    "group": "6 Radar window",
@@ -383,15 +461,15 @@
   },
   {
    "group": "6 Radar window",
-   "test": "nothing in the radar's main beam (45 deg cone) before the wall",
+   "test": "no printed part, wire or screw in the radar's main beam (45 deg cone)",
    "result": "PASS",
-   "detail": "cone 12.3 mm long, 0 mm3 obstruction"
+   "detail": "cone 6.1 mm long, 0 mm3 obstruction"
   },
   {
    "group": "6 Radar window",
-   "test": "last 2.5 mm before the wall",
+   "test": "beam slot between the screen board and the power bank",
    "result": "WARN",
-   "detail": "20.4 mm3: only the floor's 2 mm rounded joint with the radar wall, at the cone's 45 deg lower edge (a negligible part of the beam)"
+   "detail": "67 mm3 of the 1874 mm3 cone (4%) clips the PCB underside (above) and the bank top (below) near the wall: the beam leaves through a 10 mm slot. Check the range before the final print"
   },
   {
    "group": "7 Fasteners",
@@ -407,9 +485,9 @@
   },
   {
    "group": "7 Fasteners",
-   "test": "board foot screw M3x6 thread engagement >= 2.5 mm",
+   "test": "tray screw M3x6 thread engagement >= 2.5 mm",
    "result": "PASS",
-   "detail": "3.0 mm into each board standoff"
+   "detail": "3.4 mm into each board standoff"
   },
   {
    "group": "7 Button",
@@ -445,7 +523,7 @@
    "group": "7 Button",
    "test": "within thumb reach: 20..32 mm from the grip edge",
    "result": "PASS",
-   "detail": "26 mm from the right edge, 61% up from the near edge"
+   "detail": "22 mm from the right edge, 73% up from the near edge"
   },
   {
    "group": "7 Button",
@@ -457,13 +535,13 @@
    "group": "8 Hand-held",
    "test": "overall size",
    "result": "INFO",
-   "detail": "200 x 91 x 38 mm"
+   "detail": "205 x 75 x 39 mm"
   },
   {
    "group": "8 Hand-held",
    "test": "estimated mass and balance",
    "result": "PASS",
-   "detail": "about 471 g (case 177 g solid PETG, bank 190 g est., board 90 g est.); centre of mass -6 mm from the middle (toward the left grip)"
+   "detail": "about 434 g (case 140 g solid PETG, bank 190 g est., board 90 g est.); centre of mass +2 mm from the middle (toward the right grip)"
   }
  ]
 }

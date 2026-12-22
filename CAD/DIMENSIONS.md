@@ -51,3 +51,29 @@ C:/Users/ymima/tools/cadvenv/Scripts/python.exe scripts/make_models.py
 - Bank pocket 0.2 clearance; insert the bank tilted 15 deg, left end first, under the corner post.
 - Print: PETG, body floor-down at 100% infill; lid top-down, 4 walls, 20%; no supports.
 - Checks: housing/test_housing.py (writes docs/test-report.json); guide: docs/guide.html.
+
+## Housing v3 (housing/housing.py; full-height screen, console grips; replaces v2)
+- Outside 205 x 74.6 x 38.8 mm with the lid (body z -31.0..4.8, lid 3); 205 x 75 footprint fits a 220 mm bed.
+  Plan corners R32, bottom edge R4, lid edge R1.5.
+- Cavity x -100.5..100.5, y -36.7..32.01; floor top -29.0; body rim 4.8 (= glass top); lid top 7.8.
+  Walls 2.0, floor 2.0, lid 3.0; top (radar) wall 3.85 = half a wavelength in PETG.
+- Window 102.4 x 64.1 centred at (0, -2.4): a 1.5 mm lip on the 105.42 x 67.07 glass, with a 1.5 mm 45 deg
+  bevel. Bezels about 6.2 at the top and 4.3 at the bottom. Lid lip only at |x| > 58.
+- Power bank centred: x -74.5..74.5, y -36.47..31.53, z -28.8..-14.8 (0.2 pocket clearance), drops straight in.
+- Board tray (3rd printed part): plate z -14.3..-13.1 on a 1 mm foam pad on the bank, cut away in front
+  of the radar so it stays out of the beam; 4 posts dia 9 up to
+  the standoffs at z -7.7, clipped 0.25 from the walls; M3x6 cap screws (DIN 912) from below, heads in
+  5.8 pockets with the head 1.0 up inside the post; 3.4 mm into each standoff, tip 0.6 short of the PCB.
+- Radar PCB x -44..-9, y 24.8..25.8, z -12.8..-5.8, antennas facing +Y (a board part at x -36.8..-20.7
+  hangs to -5.6, just above it); antenna face to inner wall 6.21
+  (half a wavelength in air). It sits in the tray's slotted rail (1.3 slot, chamfered front edge) and two
+  slotted posts; hot glue on top.
+- Lid screws: 4 x M3x10 countersunk (DIN 7991) at (-94, 14), (-94, -18), (96, 12), (96.5, -4);
+  countersink 6.9; heat-set inserts M3 4.6 x 5.7 in 4.0 x 8.5 deep holes, 9 mm posts tied to the end walls.
+- Button YJ-GQ12BF-10EZ at (81, 16), 55 mm (73%) up from the bottom edge: hole 12.2, head pocket 14.6, thumb dish 28 dia x 2 deep,
+  boss 20 dia x 3.5 under the lid, head 1.4 below the lid top. Thumb rest at (-81, 16).
+- Charging tunnel: 13.5 x 8 opening at y 1.53, z -21.8 through the +X wall, guide from x 79.5.
+- USB: 90-degree USB-A plug in the bank (overmold x 75.5..87.5, cable up at x 81.5) to the straight USB-C
+  at the board's +X edge; button wires spliced into it near (89.5, -12, -9.5).
+- Print: PETG. Body floor down; lid top down; tray plate down; no supports.
+- Checks: housing/test_housing.py (docs/test-report.json); sections: docs/section-x-26/x49/x81.svg.

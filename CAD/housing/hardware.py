@@ -2,7 +2,7 @@
 
   insert    4 x M3 heat-set insert, 4.6 OD x 5.7 long (Ruthex-type; hole in the body is 4.0)
   lidscrew  4 x M3x10 countersunk socket screw, DIN 7991 / ISO 10642 (lid -> inserts), heads flush
-  bscrew    4 x M3x6 socket head cap screw, DIN 912 / ISO 4762 (lid feet -> board standoffs)
+  bscrew    4 x M3x6 socket head cap screw, DIN 912 / ISO 4762 (tray posts -> board standoffs)
 
 Run directly to write housing/hardware/*.step.
 """
@@ -38,7 +38,7 @@ def lid_screw(x, y):
 
 
 def board_screw(x, y):
-    zb = H.BANK["z1"] + 0.3                            # head bottom, 0.3 inside the foot's counterbore
+    zb = H.TRAY["z0"] + H.TRAY["head_dz"]               # head bottom, up inside the tray post pocket
     head = Pos(x, y, zb) * Cylinder(CAP["dk"] / 2, CAP["k"], align=UP)
     shank = Pos(x, y, zb + CAP["k"] - 0.01) * Cylinder(CAP["d"] / 2, CAP["l"] + 0.01, align=UP)
     recess = Pos(x, y, zb - 0.01) * extrude(RegularPolygon(HEX["cap"] / 3 ** 0.5, 6), 2.0)   # key from below
@@ -47,7 +47,7 @@ def board_screw(x, y):
 
 def parts():
     out = {}
-    for i, (x, y, _) in enumerate(H.BOSSES):
+    for i, (x, y) in enumerate(H.BOSSES):
         out[f"insert{i}"] = insert(x, y)
         out[f"lidscrew{i}"] = lid_screw(x, y)
     for i, (x, y) in enumerate(H.STANDOFFS):
