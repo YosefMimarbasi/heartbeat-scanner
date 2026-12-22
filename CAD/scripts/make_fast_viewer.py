@@ -16,7 +16,9 @@ from make_viewer import board_colored
 OUT = Path(__file__).resolve().parent.parent / "viewer" / "fast"
 TOL, ANG = 0.15, 0.6     # tessellation: chord error (mm) and angle (rad)
 HOUSING = {"body": (0.16, 0.18, 0.21), "lid": (0.30, 0.33, 0.38)}
-SWITCH_RGB = (0.8, 0.8, 0.82)
+BUTTON = {"btnbezel": (0.78, 0.79, 0.82), "btncap": (0.86, 0.87, 0.9), "btnled": (0.1, 0.9, 0.4),
+          "btnbody": (0.6, 0.62, 0.66), "btnnut": (0.7, 0.71, 0.74)}
+HARDWARE = {"insert": (0.80, 0.62, 0.25), "lidscrew": (0.55, 0.57, 0.6), "bscrew": (0.45, 0.47, 0.5)}
 MIN_DIAG = 1.6           # drop solids smaller than this bounding-box diagonal (0402/0603 passives)
 
 
@@ -25,6 +27,8 @@ def tag_of(name):
     n = name.lower()
     if n.startswith(("ph2.0", "wire")):
         return "radarwires"
+    if n.startswith("usb_switch"):
+        return "btnwires"
     if n.startswith("usb"):
         return "usbcable"
     return {"hlk-ld2410b": "radar", "anker313": "bank"}.get(n, n)
@@ -50,10 +54,11 @@ def main():
     hous = Path(__file__).resolve().parent.parent / "housing"
     for nm, rgb in HOUSING.items():
         asm.add(cq.importers.importStep(str(hous / f"{nm}.step")), name=nm, color=cq.Color(*rgb))
-    # 12 mm latching push button (body behind the +X wall, cap outside)
-    sw = (cq.Workplane("YZ").workplane(offset=71.0).center(20.0, -9.0).circle(6.0).extrude(30.0)
-          .faces(">X").workplane().circle(8.0).extrude(1.5).faces(">X").workplane().circle(5.0).extrude(1.0))
-    asm.add(sw, name="switch", color=cq.Color(*SWITCH_RGB))
+    # YJ-GQ12BF-10EZ latching button (separate parts so the viewer can animate the press + LED)
+    for nm, rgb in BUTTON.items():
+        asm.add(cq.importers.importStep(str(hous / "button" / f"{nm}.step")), name=nm, color=cq.Color(*rgb))
+    for nm, rgb in HARDWARE.items():
+        asm.add(cq.importers.importStep(str(hous / "hardware" / f"{nm}.step")), name=nm, color=cq.Color(*rgb))
     items = []
     collect(asm, items)
 

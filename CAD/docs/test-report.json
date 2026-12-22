@@ -1,0 +1,469 @@
+{
+ "date": "2026-12-21 20:27",
+ "seconds": 356,
+ "fails": 0,
+ "results": [
+  {
+   "group": "1 Geometry",
+   "test": "body is one valid solid",
+   "result": "PASS",
+   "detail": "valid=True, solids=1, volume=96.5 cm3"
+  },
+  {
+   "group": "1 Geometry",
+   "test": "body STL is watertight (printable mesh)",
+   "result": "PASS",
+   "detail": "watertight=True, winding ok=True, 6878 triangles"
+  },
+  {
+   "group": "1 Geometry",
+   "test": "lid is one valid solid",
+   "result": "PASS",
+   "detail": "valid=True, solids=1, volume=42.6 cm3"
+  },
+  {
+   "group": "1 Geometry",
+   "test": "lid STL is watertight (printable mesh)",
+   "result": "PASS",
+   "detail": "watertight=True, winding ok=True, 8102 triangles"
+  },
+  {
+   "group": "2 Interference",
+   "test": "body vs bank",
+   "result": "PASS",
+   "detail": "0 mm3 overlap"
+  },
+  {
+   "group": "2 Interference",
+   "test": "body vs radar",
+   "result": "PASS",
+   "detail": "0 mm3 overlap"
+  },
+  {
+   "group": "2 Interference",
+   "test": "body vs radar wires + plugs",
+   "result": "PASS",
+   "detail": "0 mm3 overlap"
+  },
+  {
+   "group": "2 Interference",
+   "test": "body vs USB plugs + cable",
+   "result": "PASS",
+   "detail": "0 mm3 overlap"
+  },
+  {
+   "group": "2 Interference",
+   "test": "body vs USB-A plug keep-out",
+   "result": "PASS",
+   "detail": "0 mm3 overlap"
+  },
+  {
+   "group": "2 Interference",
+   "test": "body vs button wires",
+   "result": "PASS",
+   "detail": "0 mm3 overlap"
+  },
+  {
+   "group": "2 Interference",
+   "test": "body vs Waveshare board",
+   "result": "PASS",
+   "detail": "0 mm3 overlap"
+  },
+  {
+   "group": "2 Interference",
+   "test": "body vs on/off button",
+   "result": "PASS",
+   "detail": "0 mm3 overlap"
+  },
+  {
+   "group": "2 Interference",
+   "test": "body vs button wire space",
+   "result": "PASS",
+   "detail": "0 mm3 overlap"
+  },
+  {
+   "group": "2 Interference",
+   "test": "lid vs bank",
+   "result": "PASS",
+   "detail": "0 mm3 overlap"
+  },
+  {
+   "group": "2 Interference",
+   "test": "lid vs radar",
+   "result": "PASS",
+   "detail": "0 mm3 overlap"
+  },
+  {
+   "group": "2 Interference",
+   "test": "lid vs radar wires + plugs",
+   "result": "PASS",
+   "detail": "0 mm3 overlap"
+  },
+  {
+   "group": "2 Interference",
+   "test": "lid vs USB plugs + cable",
+   "result": "PASS",
+   "detail": "0 mm3 overlap"
+  },
+  {
+   "group": "2 Interference",
+   "test": "lid vs USB-A plug keep-out",
+   "result": "PASS",
+   "detail": "0 mm3 overlap"
+  },
+  {
+   "group": "2 Interference",
+   "test": "lid vs button wires",
+   "result": "PASS",
+   "detail": "0 mm3 overlap"
+  },
+  {
+   "group": "2 Interference",
+   "test": "lid vs Waveshare board",
+   "result": "PASS",
+   "detail": "0 mm3 overlap"
+  },
+  {
+   "group": "2 Interference",
+   "test": "lid vs on/off button",
+   "result": "PASS",
+   "detail": "0 mm3 overlap"
+  },
+  {
+   "group": "2 Interference",
+   "test": "lid vs button wire space",
+   "result": "PASS",
+   "detail": "0 mm3 overlap"
+  },
+  {
+   "group": "2 Interference",
+   "test": "body vs lid",
+   "result": "PASS",
+   "detail": "0 mm3 (lid lip sits inside the walls)"
+  },
+  {
+   "group": "2 Interference",
+   "test": "on/off button vs USB plugs + cable",
+   "result": "PASS",
+   "detail": "0 mm3"
+  },
+  {
+   "group": "2 Interference",
+   "test": "on/off button vs Waveshare board",
+   "result": "PASS",
+   "detail": "0 mm3"
+  },
+  {
+   "group": "2 Interference",
+   "test": "radar vs Waveshare board",
+   "result": "PASS",
+   "detail": "0 mm3"
+  },
+  {
+   "group": "2 Interference",
+   "test": "radar vs bank",
+   "result": "PASS",
+   "detail": "0 mm3"
+  },
+  {
+   "group": "2 Interference",
+   "test": "radar wires + plugs vs bank",
+   "result": "PASS",
+   "detail": "0 mm3"
+  },
+  {
+   "group": "2 Interference",
+   "test": "radar wires + plugs vs radar",
+   "result": "PASS",
+   "detail": "0 mm3"
+  },
+  {
+   "group": "2 Interference",
+   "test": "button wires vs on/off button",
+   "result": "PASS",
+   "detail": "wire ends meet the pins (0.49 mm3, soldered joint, expected)"
+  },
+  {
+   "group": "2 Interference",
+   "test": "button wires vs bank",
+   "result": "PASS",
+   "detail": "0 mm3"
+  },
+  {
+   "group": "2 Interference",
+   "test": "button wires vs USB-A plug keep-out",
+   "result": "PASS",
+   "detail": "0 mm3"
+  },
+  {
+   "group": "2 Interference",
+   "test": "heat-set inserts vs every other part",
+   "result": "PASS",
+   "detail": "0 mm3 against 12 part groups"
+  },
+  {
+   "group": "2 Interference",
+   "test": "M3x10 countersunk lid screws vs every other part",
+   "result": "PASS",
+   "detail": "0 mm3 against 13 part groups"
+  },
+  {
+   "group": "2 Interference",
+   "test": "M3x6 board screws vs every other part",
+   "result": "PASS",
+   "detail": "0 mm3 against 12 part groups"
+  },
+  {
+   "group": "7 Fasteners",
+   "test": "inserts seat fully in their holes",
+   "result": "PASS",
+   "detail": "insert bottom 2.8 mm above the hole bottom (room for melted plastic)"
+  },
+  {
+   "group": "7 Fasteners",
+   "test": "lid screw threads through the whole insert",
+   "result": "PASS",
+   "detail": "screw tip 1.3 mm below the insert, 1.5 mm above the hole bottom"
+  },
+  {
+   "group": "7 Fasteners",
+   "test": "board screw thread length in the standoff",
+   "result": "PASS",
+   "detail": "3.0 mm into each standoff (M3 standoffs on this board are about 6 mm deep)"
+  },
+  {
+   "group": "3 Clearance",
+   "test": "power bank to body (snug pocket)",
+   "result": "PASS",
+   "detail": "0.20 mm (target 0.1..1.2)"
+  },
+  {
+   "group": "3 Clearance",
+   "test": "power bank to lid feet",
+   "result": "PASS",
+   "detail": "0.20 mm (target 0.1..1.0)"
+  },
+  {
+   "group": "3 Clearance",
+   "test": "radar to body cradle",
+   "result": "PASS",
+   "detail": "0.05 mm (target 0.02..0.5)"
+  },
+  {
+   "group": "3 Clearance",
+   "test": "radar to lid rib",
+   "result": "PASS",
+   "detail": "0.05 mm (target 0.02..0.6)"
+  },
+  {
+   "group": "3 Clearance",
+   "test": "button thread to lid hole",
+   "result": "PASS",
+   "detail": "0.10 mm (target 0.0..0.3)"
+  },
+  {
+   "group": "3 Clearance",
+   "test": "button head to thumb-dish pocket",
+   "result": "PASS",
+   "detail": "0.00 mm (target 0.0..0.5)"
+  },
+  {
+   "group": "3 Clearance",
+   "test": "button body to USB plug/cable",
+   "result": "PASS",
+   "detail": "5.41 mm (target 0.5..any)"
+  },
+  {
+   "group": "3 Clearance",
+   "test": "button nut to USB plug/cable",
+   "result": "PASS",
+   "detail": "3.54 mm (target 0.5..any)"
+  },
+  {
+   "group": "3 Clearance",
+   "test": "button wire space to body (charge tunnel)",
+   "result": "PASS",
+   "detail": "0.52 mm (target 0.3..any)"
+  },
+  {
+   "group": "3 Clearance",
+   "test": "radar wires to bank",
+   "result": "PASS",
+   "detail": "0.84 mm (target 0.2..any)"
+  },
+  {
+   "group": "4 Assembly path",
+   "test": "power bank goes in tilted 15 deg, left end first under the corner post, then the right end drops",
+   "result": "PASS",
+   "detail": "clear along all 41 poses"
+  },
+  {
+   "group": "4 Assembly path",
+   "test": "radar drops into its cradle",
+   "result": "PASS",
+   "detail": "clear the whole way down"
+  },
+  {
+   "group": "4 Assembly path",
+   "test": "button goes in through the lid from the top",
+   "result": "PASS",
+   "detail": "clear the whole way down"
+  },
+  {
+   "group": "4 Assembly path",
+   "test": "lid + button lowered onto the body",
+   "result": "PASS",
+   "detail": "clear the whole way down"
+  },
+  {
+   "group": "4 Assembly path",
+   "test": "screen board (on the lid) lowered into the body",
+   "result": "PASS",
+   "detail": "clear the whole way down"
+  },
+  {
+   "group": "5 Printability",
+   "test": "body fits Bambu A1/P1/X1 (256x256)",
+   "result": "PASS",
+   "detail": "200 x 91 x 35 mm (floor down)"
+  },
+  {
+   "group": "5 Printability",
+   "test": "body fits Ender-3 class (220x220)",
+   "result": "PASS",
+   "detail": "200 x 91 x 35 mm (floor down)"
+  },
+  {
+   "group": "5 Printability",
+   "test": "body overhangs (>45 deg, off the bed)",
+   "result": "INFO",
+   "detail": "sloped 777 mm2, flat/bridges 1234 mm2; biggest: 761 mm2 at x1 y6 h1, 652 mm2 at x78 y2 h4, 580 mm2 at x80 y2 h13"
+  },
+  {
+   "group": "5 Printability",
+   "test": "body no walls thinner than 0.8 mm (2 lines of a 0.4 nozzle)",
+   "result": "PASS",
+   "detail": "min 1.05 mm, 1st pct 1.20 mm, 0 samples < 0.8 mm"
+  },
+  {
+   "group": "5 Printability",
+   "test": "lid fits Bambu A1/P1/X1 (256x256)",
+   "result": "PASS",
+   "detail": "200 x 91 x 22 mm (lid printed face-down)"
+  },
+  {
+   "group": "5 Printability",
+   "test": "lid fits Ender-3 class (220x220)",
+   "result": "PASS",
+   "detail": "200 x 91 x 22 mm (lid printed face-down)"
+  },
+  {
+   "group": "5 Printability",
+   "test": "lid overhangs (>45 deg, off the bed)",
+   "result": "INFO",
+   "detail": "sloped 656 mm2, flat/bridges 634 mm2; biggest: 466 mm2 at x-75 y-17 h1, 299 mm2 at x75 y-16 h1, 165 mm2 at x1 y-6 h0, 76 mm2 at x-49 y32 h16, 76 mm2 at x49 y32 h16"
+  },
+  {
+   "group": "5 Printability",
+   "test": "lid no walls thinner than 0.8 mm (2 lines of a 0.4 nozzle)",
+   "result": "PASS",
+   "detail": "min 0.85 mm, 1st pct 1.20 mm, 0 samples < 0.8 mm"
+  },
+  {
+   "group": "6 Radar window",
+   "test": "antenna to inner wall = 12.4 mm +- 1.2",
+   "result": "PASS",
+   "detail": "12.40 mm"
+  },
+  {
+   "group": "6 Radar window",
+   "test": "front wall = half wavelength in PETG (+-20%)",
+   "result": "PASS",
+   "detail": "3.85 mm; half wavelength is 3.71..4.01 mm for eps_r 2.4..2.8"
+  },
+  {
+   "group": "6 Radar window",
+   "test": "nothing in the radar's main beam (45 deg cone) before the wall",
+   "result": "PASS",
+   "detail": "cone 12.3 mm long, 0 mm3 obstruction"
+  },
+  {
+   "group": "6 Radar window",
+   "test": "last 2.5 mm before the wall",
+   "result": "WARN",
+   "detail": "20.4 mm3: only the floor's 2 mm rounded joint with the radar wall, at the cone's 45 deg lower edge (a negligible part of the beam)"
+  },
+  {
+   "group": "7 Fasteners",
+   "test": "insert boss wall >= 2 mm",
+   "result": "PASS",
+   "detail": "2.50 mm around a 4.0 mm hole (M3 insert, OD about 4.6)"
+  },
+  {
+   "group": "7 Fasteners",
+   "test": "lid screw M3x10 countersunk reaches the insert, not the hole bottom",
+   "result": "PASS",
+   "detail": "7.0 mm into a 8.5 mm hole"
+  },
+  {
+   "group": "7 Fasteners",
+   "test": "board foot screw M3x6 thread engagement >= 2.5 mm",
+   "result": "PASS",
+   "detail": "3.0 mm into each board standoff"
+  },
+  {
+   "group": "7 Button",
+   "test": "panel thickness within the switch's 8 mm max",
+   "result": "PASS",
+   "detail": "3.5 mm boss"
+  },
+  {
+   "group": "7 Button",
+   "test": "head recessed below the lid surface (accidental-press guard)",
+   "result": "PASS",
+   "detail": "1.40 mm below the lid top"
+  },
+  {
+   "group": "7 Button",
+   "test": "thumb target >= 19 mm (MIL-STD-1472G thumb button)",
+   "result": "PASS",
+   "detail": "28.0 mm thumb dish"
+  },
+  {
+   "group": "7 Button",
+   "test": "press force within 2.8..23 N (thumb)",
+   "result": "PASS",
+   "detail": "about 5 N (datasheet)"
+  },
+  {
+   "group": "7 Button",
+   "test": "travel >= 2 mm",
+   "result": "PASS",
+   "detail": "2.3 mm (thumb guideline is about 3 mm, fingertip 2 mm)"
+  },
+  {
+   "group": "7 Button",
+   "test": "within thumb reach: 20..32 mm from the grip edge",
+   "result": "PASS",
+   "detail": "26 mm from the right edge, 61% up from the near edge"
+  },
+  {
+   "group": "7 Button",
+   "test": "switch current rating vs load",
+   "result": "WARN",
+   "detail": "contacts 0.5 A DC (resistive) vs about 0.35-0.45 A load: inside the rating, small margin"
+  },
+  {
+   "group": "8 Hand-held",
+   "test": "overall size",
+   "result": "INFO",
+   "detail": "200 x 91 x 38 mm"
+  },
+  {
+   "group": "8 Hand-held",
+   "test": "estimated mass and balance",
+   "result": "PASS",
+   "detail": "about 471 g (case 177 g solid PETG, bank 190 g est., board 90 g est.); centre of mass -6 mm from the middle (toward the left grip)"
+  }
+ ]
+}

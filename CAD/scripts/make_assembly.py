@@ -66,7 +66,7 @@ def build(board="none"):
 
     # radar on the top edge, antenna side facing +Y (forward when held screen-up)
     radar = cq.importers.importStep(str(CAD / "hlk-ld2410b" / "HLK-LD2410B.step"))
-    radar_pos = (-20.0, 40.0, -7.0)
+    radar_pos = (-20.0, 34.0, -14.0)   # housing v2: PCB y 34..35, 12.4 mm from the front wall
     a.add(radar, name="HLK-LD2410B", loc=cq.Location(cq.Vector(*radar_pos), cq.Vector(1, 0, 0), -90),
           color=cq.Color("blue3"))
     pad_x = radar_pos[0] - 35.0 / 2 + 0.98   # pin-hole column
@@ -83,20 +83,23 @@ def build(board="none"):
     a.add(ph20_plug(4).translate((px, I2C_Y, HEADER_Z)), name="PH2.0_4P_plug_I2C", color=cq.Color("white"))
     a.add(ph20_plug(3).translate((px, SENSOR_Y, HEADER_Z)), name="PH2.0_3P_plug_SensorAD", color=cq.Color("white"))
 
-    # wires: plug back -> out -X -> up to the top edge -> along to the radar pin holes
+    # wires: plug back -> out -X -> forward past the bank -> down beside the bank -> along to the pin holes
+    # radar pins (top to bottom): 1 OUT, 2 TX, 3 RX, 4 GND, 5 VCC, 1.27 mm apart, centred on the PCB width
+    pin_z = {k: radar_pos[2] + 2.54 - (k - 1) * 1.27 for k in range(1, 6)}
     exit_x = px - 3.0
     route_x = exit_x - 4.0
-    top_y = 36.0
+    lane_y = 32.9                      # between the bank's +Y face (31.5) and the radar's back (32.4)
     wires = {
-        "wire_5V_red": (I2C_Y + 3.0, 0.0, "red"),          # I2C header VCC (H8 jumper on 5V)
-        "wire_GND_black": (I2C_Y + 1.0, 1.27, "black"),     # I2C header GND
-        "wire_TX_to_GPIO6_yellow": (SENSOR_Y - 2.0, 2.54, "yellow"),  # Sensor AD pin
+        "wire_5V_red": (I2C_Y + 3.0, 0.0, "red", 5),             # I2C header VCC (H8 jumper on 5V) -> pin 5
+        "wire_GND_black": (I2C_Y + 1.0, 1.27, "black", 4),        # I2C header GND -> pin 4
+        "wire_TX_to_GPIO6_yellow": (SENSOR_Y - 2.0, 2.54, "yellow", 2),  # Sensor AD (GPIO6) -> pin 2 TX
     }
-    for name, (y0, dz, col) in wires.items():
+    for name, (y0, dz, col, pin) in wires.items():
         z = HEADER_Z + 1.2 - dz
+        zp = pin_z[pin]
         pts = [
-            (exit_x, y0, z), (route_x, y0, z), (route_x, top_y, z),
-            (pad_x, top_y, z), (pad_x, pad_y - 1.5, radar_pos[2] + (dz - 1.27) * 0.5),
+            (exit_x, y0, z), (route_x, y0, z), (route_x, lane_y - dz * 0.0, z),
+            (route_x, lane_y, zp), (pad_x, lane_y, zp), (pad_x, pad_y - 0.5, zp),
         ]
         a.add(wire(pts), name=name, color=cq.Color(col))
 
@@ -109,6 +112,23 @@ def build(board="none"):
     pts = [(ux + 24.6, uy, uz), (loop_x, uy, uz), (loop_x, bank_port[1], bank_port[2]),
            (bank_port[0] + 37.0, bank_port[1], bank_port[2])]
     a.add(wire(pts, USB_D), name="USB_cable_loop", color=cq.Color("gray30"))
+
+    # on/off button wiring (button YJ-GQ12BF-10EZ on the lid at x 75, y 16; pins end at z -18.4).
+    # C and NO go to the two ends of the cut red 5 V wire; LED- goes to the cable's GND; LED+ is
+    # jumpered to the NO pin (switched 5 V) so the ring lights when the device is on.
+    bx, by, pz = 75.0, 16.0, -18.4 - 0.8      # wire ends just under the pins (solder joints)
+    splice = (93.6, -6.0, -9.25)               # on the cable's run down to the bank
+    sw = {
+        "USB_switch_wire_C_red": ((bx - 3.8, by, pz), "red", -1.4),
+        "USB_switch_wire_NO_red": ((bx + 3.8, by, pz), "red", 0.0),
+        "USB_switch_wire_LEDminus_black": ((bx, by - 3.45, pz), "black", 1.4),
+    }
+    for name, (p0, col, dz) in sw.items():
+        pts = [p0, (p0[0], p0[1], pz - 2.0), (88.0, by, -14.0 + dz), (88.0, 0.0, -10.5 + dz),
+               (splice[0], splice[1], splice[2] + dz)]
+        a.add(wire(pts, 1.3), name=name, color=cq.Color(col))
+    a.add(wire([(bx, by + 3.45, pz), (bx, by + 3.45, pz - 1.2), (bx + 3.8, by + 1.0, pz - 1.2),
+                (bx + 3.8, by, pz - 1.0)], 0.8), name="USB_switch_jumper_LEDplus", color=cq.Color("red"))
     return a
 
 

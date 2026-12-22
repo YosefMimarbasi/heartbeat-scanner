@@ -1,0 +1,291 @@
+// Heartbeat scanner 3D: explore (explode / cut / press the button) + one assembly timeline that drives
+// both the step-by-step guide and the full "coming together" film. three.js r170.
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+
+const V = (x, y, z) => new THREE.Vector3(x, z, -y);            // CAD (x, y, z) -> viewer
+const STROKE = 2.3, LATCH = 1.0, LID_UP = 70;
+const GROUP = s => ['btnbezel', 'btncap', 'btnled', 'btnbody'].includes(s) ? 'button' : s;
+const INFO = {
+  lid: ['Lid / bezel', 'Holds the screen board (4 screws through its feet), the on/off button and the radar clamp rib.'],
+  body: ['Body', 'Holds the power bank, the radar cradle and the charging slot. The front wall is 3.85 mm (half a radar wavelength).'],
+  board: ['Waveshare ESP32-S3 4.3" board', 'Reads the radar and draws the sweep. Hangs from the lid on its 4 corner standoffs.'],
+  bank: ['Anker 313 power bank', '10 000 mAh. Goes in tilted, left end first under the corner post.'],
+  radar: ['HLK-LD2410B radar', '24 GHz radar. Antennas face the front wall from exactly 12.4 mm away.'],
+  radarwires: ['Radar wires + PH2.0 plugs', 'Red 5 V and black GND to the I2C header, yellow TX to Sensor AD (GPIO6).'],
+  usbcable: ['USB cable', 'Bank USB-A to board USB-C. Its red 5 V wire runs through the button.'],
+  btnwires: ['Button wires', 'C and NO to the two ends of the cut red 5 V wire, LED− to GND, LED+ jumpered to NO.'],
+  button: ['On/off button (YJ-GQ12BF-10EZ)', '12 mm metal latching button with a ring LED. Click it or press P.'],
+  btnnut: ['Button nut', 'M12 × 0.75 nut, tightened under the 3.5 mm boss.'],
+  insert: ['M3 heat-set inserts (×4)', '4.6 mm OD × 5.7 mm, melted into the corner posts with a soldering iron.'],
+  lidscrew: ['M3×10 countersunk screws (×4)', 'DIN 7991 / ISO 10642. Hold the lid to the inserts; heads end up flush.'],
+  bscrew: ['M3×6 socket cap screws (×4)', 'DIN 912. Hold the board standoffs to the lid feet.'],
+};
+
+// ---------------- assembly timeline (seconds; CAD offsets dx, dy, dz in mm; tilt in degrees) ----------------
+const K = (t, dz) => ({t, d: [0, 0, dz], r: 0});
+const TL = {
+  body: [K(0, 0)],
+  insert: [K(0.6, 28), K(2.4, 0)],
+  bank: [{t: 3, d: [13.5, 0, 45], r: 15}, {t: 5, d: [13.5, 0, 0.3], r: 15}, {t: 6.2, d: [3.92, 0, 0.3], r: 15},
+         {t: 6.9, d: [1.83, 0, 0.15], r: 7.5}, {t: 7.6, d: [0, 0, 0], r: 0}],
+  radar: [K(8.4, 36), K(10.2, 0)], radarwires: [K(8.4, 36), K(10.2, 0)],
+  usbcable: [K(10.8, 24), K(12.4, 0)],
+  lid: [K(13.0, LID_UP)],
+  button: [K(13.6, LID_UP + 30), K(15.2, LID_UP)],
+  btnnut: [K(15.4, LID_UP - 22), K(16.8, LID_UP)],
+  board: [K(17.2, LID_UP - 45), K(19.2, LID_UP)],
+  bscrew: [K(19.4, LID_UP - 18), K(20.8, LID_UP)],
+  btnwires: [K(21.0, LID_UP)],
+  lidscrew: [K(25.4, 26), K(27.0, 0)],
+};
+for (const g of ['lid', 'button', 'btnnut', 'board', 'bscrew', 'btnwires']) TL[g].push(K(22.2, LID_UP), K(25.0, 0));
+const T_END = 31, T_POWER = 27.8;
+const CAPTIONS = [
+  [0, '1 · The printed body (PETG, 100% infill)'], [0.6, '2 · Melt 4 M3 heat-set inserts into the corner posts'],
+  [3, '3 · Power bank: tilt it, left end first, under the corner post'], [6.2, '3 · …then lower the right end'],
+  [8.4, '4 · Radar (wires on pins 2, 4, 5) drops into its cradle'], [10.8, '5 · USB cable into the bank'],
+  [13, '6 · Lid (upside down in real life): push the button in from the top'], [15.4, '6 · …and tighten its nut underneath'],
+  [17.2, '7 · Screen board into the lid'], [19.4, '7 · 4 × M3×6 screws through the lid feet'],
+  [21, '8 · Button wires spliced into the red 5 V wire; plug in the board'], [22.2, '9 · Lower the lid onto the body'],
+  [25.4, '10 · 4 × M3×10 countersunk screws'], [T_POWER, '11 · Thumb on the button: ON'],
+];
+const SHOTS = [[0, [-0.55, 0.75, 0.9], [0, 5, -8], 1.0], [2.8, [-0.75, 0.6, 0.75], [-35, 0, -12], 0.85],
+               [8.2, [-0.35, 0.8, -0.9], [-20, 30, -12], 0.8], [12.8, [-0.6, 0.55, 0.95], [0, 5, 35], 1.35],
+               [22.0, [-0.55, 0.75, 0.9], [0, 5, 0], 1.05], [27.4, [0.15, 0.95, 0.7], [0, 0, 0], 0.95]];
+const ease = x => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+function poseAt(g, t) {
+  const k = TL[g]; if (!k) return {d: [0, 0, 0], r: 0, a: 1};
+  if (t < k[0].t) return {d: k[0].d, r: k[0].r, a: 0};
+  const a = Math.min(1, (t - k[0].t) / 0.35);
+  for (let i = 0; i < k.length - 1; i++) if (t < k[i + 1].t) {
+    const u = ease((t - k[i].t) / (k[i + 1].t - k[i].t));
+    return {d: k[i].d.map((v, j) => v + (k[i + 1].d[j] - v) * u), r: k[i].r + (k[i + 1].r - k[i].r) * u, a};
+  }
+  const l = k[k.length - 1]; return {d: l.d, r: l.r, a};
+}
+
+// ---------------- renderer ----------------
+const stage = document.getElementById('stage');
+const r = new THREE.WebGLRenderer({antialias: true, powerPreference: 'high-performance'});
+r.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+r.toneMapping = THREE.ACESFilmicToneMapping; r.localClippingEnabled = true;
+stage.appendChild(r.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x15171c);
+scene.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.7;
+const cam = new THREE.PerspectiveCamera(36, 1, 1, 6000);
+const key = new THREE.DirectionalLight(0xffffff, 1.7); key.position.set(120, 260, 180); scene.add(key);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x30343c, 0.5));
+const fill = new THREE.DirectionalLight(0xbfd4ff, 0.5); fill.position.set(-200, 80, -150); scene.add(fill);
+const ctl = new OrbitControls(cam, r.domElement); ctl.enableDamping = true;
+let dirty = true; ctl.addEventListener('change', () => dirty = true);
+const resize = () => { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;
+  r.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); dirty = true; };
+addEventListener('resize', resize); new ResizeObserver(resize).observe(stage);
+const clip = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 1e4);
+const groups = {}, subs = {};
+let R = 250, center = new THREE.Vector3();
+
+// ---------------- extras: live screen, beam, thumb zones ----------------
+const sc = document.createElement('canvas'); sc.width = 800; sc.height = 480;
+const sctx = sc.getContext('2d'), stex = new THREE.CanvasTexture(sc); stex.colorSpace = THREE.SRGBColorSpace;
+const screen = new THREE.Mesh(new THREE.PlaneGeometry(95.0, 54.0),
+  new THREE.MeshBasicMaterial({map: stex, toneMapped: false}));
+screen.rotation.x = -Math.PI / 2; scene.add(screen);
+function drawScreen(t, lvl = 1) {
+  const g = sctx, cx = 400, cy = 460;
+  if (lvl < 0.02) { g.fillStyle = '#07090c'; g.fillRect(0, 0, 800, 480); stex.needsUpdate = true; return; }
+  g.globalAlpha = lvl;
+  g.fillStyle = '#020a04'; g.fillRect(0, 0, 800, 480); g.strokeStyle = 'rgba(60,255,120,.35)'; g.lineWidth = 2;
+  for (const k of [0.25, 0.5, 0.75, 1]) { g.beginPath(); g.arc(cx, cy, 440 * k, Math.PI, 2 * Math.PI); g.stroke(); }
+  for (const a of [-60, -30, 0, 30, 60]) { const q = (a - 90) * Math.PI / 180;
+    g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + 440 * Math.cos(q), cy + 440 * Math.sin(q)); g.stroke(); }
+  const sw = ((t / 1600) % 1) * 2 - 1, q = (sw * 60 - 90) * Math.PI / 180;
+  g.strokeStyle = 'rgba(90,255,150,.95)'; g.lineWidth = 5; g.beginPath(); g.moveTo(cx, cy);
+  g.lineTo(cx + 440 * Math.cos(q), cy + 440 * Math.sin(q)); g.stroke();
+  for (const [d, a] of [[0.35, -0.25], [0.62, 0.18]]) {
+    const ang = (a * 60 - 90) * Math.PI / 180, al = Math.max(0, 1 - (((sw - a + 2) % 2) / 2) * 2.2);
+    g.fillStyle = `rgba(255,60,60,${0.25 + 0.75 * al})`;
+    g.beginPath(); g.arc(cx + 440 * d * Math.cos(ang), cy + 440 * d * Math.sin(ang), 14 + 8 * al, 0, 7); g.fill();
+  }
+  g.fillStyle = 'rgba(120,255,160,.9)'; g.font = 'bold 26px monospace'; g.fillText('HEARTBEAT', 24, 42);
+  g.font = '20px monospace'; g.fillText('2 targets  1.4 m / 3.1 m', 24, 72); g.globalAlpha = 1; stex.needsUpdate = true;
+}
+const beam = new THREE.Mesh(new THREE.ConeGeometry(Math.tan(Math.PI / 3) * 120, 120, 48, 1, true),
+  new THREE.MeshBasicMaterial({color: 0x3aa0ff, transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false}));
+beam.geometry.translate(0, -60, 0); beam.rotation.x = -Math.PI / 2; beam.position.copy(V(-20, 35, -14));
+beam.visible = false; scene.add(beam);
+const zc = document.createElement('canvas'); zc.width = 1024; zc.height = 512; {
+  const g = zc.getContext('2d'), sx = X => (X + 101) * 1024 / 202, sy = Y => (52 - Y) * 512 / 92, k = 1024 / 202;
+  for (const s of [-1, 1]) {
+    g.fillStyle = 'rgba(255,200,40,.22)'; g.beginPath(); g.arc(sx(s * 75), sy(16), 34 * k, 0, 7); g.fill();
+    g.fillStyle = 'rgba(60,230,120,.38)'; g.beginPath(); g.arc(sx(s * 75), sy(16), 20 * k, 0, 7); g.fill();
+  }
+}
+const zones = new THREE.Mesh(new THREE.PlaneGeometry(202, 92), new THREE.MeshBasicMaterial({
+  map: new THREE.CanvasTexture(zc), transparent: true, depthWrite: false, toneMapped: false}));
+zones.rotation.x = -Math.PI / 2; zones.visible = false; scene.add(zones);
+
+// ---------------- state ----------------
+let mode = 'explore', tl = T_END, playing = false, playTo = T_END, speed = 1, ghost = [], onTime = () => {};
+let power = false, capPos = 0, capTgt = 0, ledI = 0, scrO = 0, explode = 0, xray = false, lastShot = -1;
+const hidden = {}, eoff = {}, eop = {};
+const EXPLODE = {lid: [0, 95, 0], button: [0, 95, 0], btnnut: [0, 78, 0], lidscrew: [0, 130, 0], board: [0, 58, 0],
+                 bscrew: [0, 42, 0], btnwires: [0, 58, 0], radar: [0, 34, -12], radarwires: [0, 34, -12],
+                 usbcable: [0, 22, 0], bank: [0, 14, 0], insert: [0, 24, 0], body: [0, 0, 0]};
+function setPower(on) {
+  power = on; capTgt = -STROKE; setTimeout(() => { capTgt = on ? -LATCH : 0; }, 160);
+  document.querySelectorAll('[data-power]').forEach(b => { b.classList.toggle('on', on); b.textContent = on ? 'Power: ON' : 'Power: OFF'; });
+}
+addEventListener('keydown', e => { if ((e.key === 'p' || e.key === 'P') && e.target.tagName !== 'INPUT') setPower(!power); });
+const PIVOT = V(-96, 0, -28), ZAX = new THREE.Vector3(0, 0, 1), tq = new THREE.Quaternion(), tv = new THREE.Vector3();
+function apply(g, off, rotDeg, a) {
+  tq.setFromAxisAngle(ZAX, rotDeg * Math.PI / 180);
+  tv.copy(PIVOT).applyQuaternion(tq).negate().add(PIVOT).add(off);
+  for (const m of groups[g]) {
+    m.position.copy(tv); m.quaternion.copy(tq);
+    if (m.userData.sub === 'btncap') m.position.y += capPos;
+    m.visible = a > 0.01; const tr = a < 0.99;
+    if (m.material.transparent !== tr) { m.material.transparent = tr; m.material.needsUpdate = true; }
+    m.material.opacity = a; m.material.depthWrite = !tr;
+  }
+  groups[g].off = off.clone(); groups[g].a = a;
+}
+
+// ---------------- public API (used by guide.html) ----------------
+window.G3D = {
+  setPower, togglePower: () => setPower(!power), get power() { return power; }, T_END, CAPTIONS, INFO,
+  setExplode(v) { explode = v; dirty = true; }, setXray(v) { xray = v; dirty = true; },
+  setHidden(k, v) { hidden[k] = v; dirty = true; },
+  setBeam(v) { beam.visible = v; dirty = true; }, setZones(v) { zones.visible = v; dirty = true; },
+  setClip(axis, v) {                               // keeps everything with CAD coordinate <= the returned value
+    if (axis === 'none') { clip.constant = 1e4; dirty = true; return 0; }
+    const b = new THREE.Box3(); Object.values(groups).flat().forEach(m => b.expandByObject(m));
+    clip.normal.set(...{x: [-1, 0, 0], y: [0, 0, 1], z: [0, -1, 0]}[axis]);
+    const lo = {x: b.min.x, y: -b.max.z, z: b.min.y}[axis], hi = {x: b.max.x, y: -b.min.z, z: b.max.y}[axis];
+    const val = lo + (hi - lo) * v; clip.constant = val; dirty = true; return val;
+  },
+  explore() { mode = 'explore'; playing = false; dirty = true; },
+  segment(t0, t1, opt = {}) {                      // build step: play t0 -> t1, ghost some groups, frame the focus
+    mode = 'build'; ghost = opt.ghost || []; tl = t0; playTo = t1; playing = t1 > t0; speed = 1;
+    if (!!opt.power !== power) setTimeout(() => setPower(!!opt.power), opt.power ? 900 : 0);
+    frame(opt.focus || [], t1, opt.cam || [-0.55, 0.75, 0.9]); dirty = true;
+  },
+  film(t) { mode = 'film'; ghost = []; lastShot = -1; if (power) setPower(false); tl = t ?? 0; playTo = T_END; playing = true; dirty = true; },
+  pause() { playing = false; },
+  resume() { if (mode === 'explore') return; if (tl >= playTo - 0.01) { tl = 0; lastShot = -1; if (power) setPower(false); } playing = true; },
+  seek(t) { tl = t; lastShot = -1; if (t < T_POWER && power) setPower(false); dirty = true; onTime(tl, playing); },
+  setSpeed(s) { speed = s; }, onTime(f) { onTime = f; }, get time() { return tl; }, get playing() { return playing; },
+  view: k => setView(k),
+};
+function fitDist(rad) { return rad * 0.5 / Math.tan(cam.fov * Math.PI / 360) / Math.min(1, cam.aspect / 1.3); }
+function setView(k, instant) {
+  const dirs = {iso: [-0.55, 0.72, 0.9], top: [0, 1, 0.02], front: [0, 0.35, -1], hand: [0, 0.95, 0.8], right: [1, 0.45, 0.3], under: [-0.4, -0.8, 0.6]};
+  go(center.clone().add(new THREE.Vector3(...dirs[k]).normalize().multiplyScalar(fitDist(R))), center.clone(), instant ? 0 : 850);
+}
+function frame(list, t, dir) {
+  const fb = new THREE.Box3();
+  for (const g of list) if (groups[g]) { const p = poseAt(g, t); fb.union(groups[g].box.clone().translate(V(...p.d))); }
+  if (fb.isEmpty()) fb.setFromCenterAndSize(center, new THREE.Vector3(R, R, R).multiplyScalar(0.6));
+  const fc = fb.getCenter(new THREE.Vector3()), fr = Math.max(fb.getSize(new THREE.Vector3()).length(), 110);
+  go(fc.clone().add(new THREE.Vector3(...dir).normalize().multiplyScalar(fitDist(fr) * 1.05)), fc, 900);
+}
+let anim = null;
+function go(pos, tgt, ms) {
+  if (!ms) { cam.position.copy(pos); ctl.target.copy(tgt); ctl.update(); dirty = true; return; }
+  anim = {t0: performance.now(), ms, p0: cam.position.clone(), p1: pos, q0: ctl.target.clone(), q1: tgt};
+}
+
+// ---------------- model ----------------
+new GLTFLoader().load('../viewer/fast/device.glb', gl => {
+  gl.scene.traverse(o => { if (!o.isMesh) return;
+    const sub = (o.name.match(/^[a-z]+/) || ['other'])[0], grp = GROUP(sub), metal = /^(btn(?!led|wires)|lidscrew|bscrew|insert)/.test(sub);
+    const m = new THREE.MeshStandardMaterial({color: o.material.color.clone().convertSRGBToLinear(), metalness: metal ? 0.85 : 0.08,
+      roughness: metal ? 0.32 : 0.55, side: THREE.DoubleSide, clippingPlanes: [clip]});
+    if (sub === 'btnled') { m.emissive = new THREE.Color(0x22ff77); m.emissiveIntensity = 0; m.color.set(0x335544); }
+    o.material = m; o.userData = {grp, sub}; (groups[grp] ||= []).push(o); (subs[sub] ||= []).push(o);
+  });
+  scene.add(gl.scene);
+  const b = new THREE.Box3().setFromObject(gl.scene); center = b.getCenter(new THREE.Vector3()); R = b.getSize(new THREE.Vector3()).length();
+  for (const k in groups) { const bx = new THREE.Box3(); groups[k].forEach(m => bx.expandByObject(m)); groups[k].box = bx; }
+  document.getElementById('loading')?.remove();
+  setView('iso', true); drawScreen(0, 0); dispatchEvent(new Event('model-ready'));
+  const qt = new URLSearchParams(location.search).get('t');
+  if (qt !== null) { window.G3D.film(+qt); playing = false; lastShot = -1; const s = SHOTS.reduce((a, x, i) => x[0] <= +qt ? i : a, 0);
+    const [, dir, tgt, kk] = SHOTS[s]; go(V(...tgt).add(new THREE.Vector3(...dir).normalize().multiplyScalar(fitDist(R) * kk)), V(...tgt), 0);
+    if (+qt >= T_POWER) setPower(true); onTime(+qt, false); }
+});
+
+// ---------------- picking ----------------
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(), tip = document.getElementById('tip');
+let downAt = null;
+r.domElement.addEventListener('pointerdown', e => downAt = [e.clientX, e.clientY]);
+function pick(e) {
+  const rc = r.domElement.getBoundingClientRect();
+  mouse.set(((e.clientX - rc.left) / rc.width) * 2 - 1, -((e.clientY - rc.top) / rc.height) * 2 + 1);
+  ray.setFromCamera(mouse, cam);
+  return ray.intersectObjects(Object.values(groups).flat().filter(m => m.visible && m.material.opacity > 0.5), false)
+    .filter(h => clip.distanceToPoint(h.point) >= 0)[0];
+}
+r.domElement.addEventListener('pointermove', e => {
+  const h = pick(e); if (!h) { tip.style.display = 'none'; r.domElement.style.cursor = ''; return; }
+  const g = h.object.userData.grp, inf = INFO[g] || [g];
+  tip.innerHTML = `<b>${inf[0]}</b>${g === 'button' ? '<br><i>click to press</i>' : ''}`;
+  tip.style.display = 'block'; tip.style.left = e.clientX + 14 + 'px'; tip.style.top = e.clientY + 12 + 'px';
+  r.domElement.style.cursor = g === 'button' ? 'pointer' : '';
+});
+r.domElement.addEventListener('pointerleave', () => tip.style.display = 'none');
+r.domElement.addEventListener('pointerup', e => {
+  if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 4) return;
+  const h = pick(e); if (!h) return; const g = h.object.userData.grp;
+  if (g === 'button') setPower(!power);
+  const card = document.getElementById('card'); if (card && INFO[g]) card.innerHTML = `<h3>${INFO[g][0]}</h3><p>${INFO[g][1]}</p>`;
+});
+
+// ---------------- loop ----------------
+let last = performance.now();
+(function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (!groups.body) return;
+  let moving = false;
+  if (playing) {
+    tl = Math.min(playTo, tl + dt * speed); moving = true;
+    if (tl >= playTo) playing = false;
+    if (mode === 'film') {
+      const s = SHOTS.reduce((a, x, i) => x[0] <= tl ? i : a, 0);
+      if (s !== lastShot) { lastShot = s; const [, dir, tgt, kk] = SHOTS[s];
+        go(V(...tgt).add(new THREE.Vector3(...dir).normalize().multiplyScalar(fitDist(R) * kk)), V(...tgt), 1600); }
+      if (tl >= T_POWER && !power) setPower(true);
+    }
+    onTime(tl, playing);
+  }
+  const k = 1 - Math.exp(-dt * 9);
+  for (const g in groups) {
+    if (mode === 'explore') {
+      const to = new THREE.Vector3(...(EXPLODE[g] || [0, 0, 0])).multiplyScalar(explode);
+      const ta = hidden[g] ? 0 : (xray && (g === 'lid' || g === 'body')) ? 0.22 : 1;
+      eoff[g] ||= groups[g].off?.clone() || new THREE.Vector3(); eop[g] ??= groups[g].a ?? 1;
+      if (eoff[g].distanceTo(to) > 0.02 || Math.abs(eop[g] - ta) > 0.004) { eoff[g].lerp(to, k); eop[g] += (ta - eop[g]) * k; moving = true; }
+      apply(g, eoff[g], 0, eop[g]);
+    } else {
+      const p = poseAt(g, tl); delete eoff[g]; delete eop[g];
+      apply(g, V(...p.d), p.r, p.a * (ghost.includes(g) ? 0.18 : 1));
+    }
+  }
+  if (Math.abs(capPos - capTgt) > 0.005) { capPos += (capTgt - capPos) * (1 - Math.exp(-dt * 30)); moving = true; }
+  const li = power ? 1.6 : 0;
+  if (Math.abs(ledI - li) > 0.01) { ledI += (li - ledI) * k; moving = true; (subs.btnled || []).forEach(m => m.material.emissiveIntensity = ledI); }
+  const so = power ? 1 : 0;
+  if (Math.abs(scrO - so) > 0.005) { scrO += (so - scrO) * (1 - Math.exp(-dt * 4)); moving = true; if (scrO < 0.02) drawScreen(now, 0); }
+  screen.position.copy(V(0, -2.4, 4.86)).add(groups.board.off || new THREE.Vector3());
+  screen.visible = (groups.board.a ?? 1) > 0.5;
+  zones.position.copy(V(0, 6, 8.1)).add(groups.lid.off || new THREE.Vector3());
+  if (scrO > 0.02) { drawScreen(now, scrO); moving = true; }
+  if (anim) { const t = Math.min(1, (now - anim.t0) / anim.ms), e = ease(t);
+    cam.position.lerpVectors(anim.p0, anim.p1, e); ctl.target.lerpVectors(anim.q0, anim.q1, e); moving = true; if (t >= 1) anim = null; }
+  if (ctl.update() || moving) dirty = true;
+  if (dirty && stage.clientWidth) { r.render(scene, cam); dirty = false; }
+})(performance.now());

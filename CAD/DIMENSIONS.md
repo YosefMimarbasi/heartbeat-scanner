@@ -39,3 +39,15 @@ C:/Users/ymima/tools/cadvenv/Scripts/python.exe scripts/make_models.py
 - Layout is a starting point: radar on the top (+Y) edge facing forward, power bank under the board,
   USB cable looping around the +X end. Wires are 1.1 mm; USB cable 3.8 mm.
 - Regenerate: C:/Users/ymima/tools/cadvenv/Scripts/python.exe scripts/make_assembly.py
+
+## Housing v2 (housing/housing.py; every value is a named constant at the top of that file)
+- Outside 200 x 90.8 x 38 mm (body 35 + lid top); 200 x 91 footprint fits a 220 mm bed.
+- Walls 2.0, floor 2.0, lid 3.0; radar front wall 3.85 (half wavelength, PETG); antenna to wall 12.4.
+- Button YJ-GQ12BF-10EZ at (75, 16): hole 12.2, head pocket 14.6, thumb dish 28 dia x 2 deep,
+  mounting boss 30 dia x 3.5 under the lid, head 1.4 below the lid top. Thumb rest at (-75, 16).
+- Lid screws: 4 x M3x10 countersunk (DIN 7991) at (-91.5, -32), (-91.5, 41.9), (93.5, -32), (93.5, 41.9);
+  countersink 6.9 dia; heat-set inserts M3 4.6 x 5.7 in 4.0 x 8.5 deep holes, 9 mm bosses.
+- Board screws: 4 x M3x6 cap (DIN 912) up through the lid feet into the standoffs; 6.2 counterbores.
+- Bank pocket 0.2 clearance; insert the bank tilted 15 deg, left end first, under the corner post.
+- Print: PETG, body floor-down at 100% infill; lid top-down, 4 walls, 20%; no supports.
+- Checks: housing/test_housing.py (writes docs/test-report.json); guide: docs/guide.html.
