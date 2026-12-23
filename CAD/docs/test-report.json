@@ -1,43 +1,55 @@
 {
- "date": "2026-12-21 21:37",
- "seconds": 594,
+ "date": "2026-12-22 19:56",
+ "seconds": 1089,
  "fails": 0,
  "results": [
   {
    "group": "1 Geometry",
    "test": "body is one valid solid",
    "result": "PASS",
-   "detail": "valid=True, solids=1, volume=83.7 cm3"
+   "detail": "valid=True, solids=1, volume=76.2 cm3"
   },
   {
    "group": "1 Geometry",
    "test": "body STL is watertight (printable mesh)",
    "result": "PASS",
-   "detail": "watertight=True, winding ok=True, 7836 triangles"
+   "detail": "watertight=True, winding ok=True, 8004 triangles"
   },
   {
    "group": "1 Geometry",
    "test": "lid is one valid solid",
    "result": "PASS",
-   "detail": "valid=True, solids=1, volume=22.7 cm3"
+   "detail": "valid=True, solids=1, volume=24.1 cm3"
   },
   {
    "group": "1 Geometry",
    "test": "lid STL is watertight (printable mesh)",
    "result": "PASS",
-   "detail": "watertight=True, winding ok=True, 6320 triangles"
+   "detail": "watertight=True, winding ok=True, 7718 triangles"
   },
   {
    "group": "1 Geometry",
    "test": "tray is one valid solid",
    "result": "PASS",
-   "detail": "valid=True, solids=1, volume=3.5 cm3"
+   "detail": "valid=True, solids=1, volume=3.4 cm3"
   },
   {
    "group": "1 Geometry",
    "test": "tray STL is watertight (printable mesh)",
    "result": "PASS",
-   "detail": "watertight=True, winding ok=True, 3176 triangles"
+   "detail": "watertight=True, winding ok=True, 3056 triangles"
+  },
+  {
+   "group": "1 Geometry",
+   "test": "head is one valid solid",
+   "result": "PASS",
+   "detail": "valid=True, solids=1, volume=15.8 cm3"
+  },
+  {
+   "group": "1 Geometry",
+   "test": "head STL is watertight (printable mesh)",
+   "result": "PASS",
+   "detail": "watertight=True, winding ok=True, 504 triangles"
   },
   {
    "group": "2 Interference",
@@ -185,6 +197,54 @@
   },
   {
    "group": "2 Interference",
+   "test": "head vs bank",
+   "result": "PASS",
+   "detail": "0 mm3 overlap"
+  },
+  {
+   "group": "2 Interference",
+   "test": "head vs radar",
+   "result": "PASS",
+   "detail": "0 mm3 overlap"
+  },
+  {
+   "group": "2 Interference",
+   "test": "head vs radar wires + plugs",
+   "result": "PASS",
+   "detail": "0 mm3 overlap"
+  },
+  {
+   "group": "2 Interference",
+   "test": "head vs USB plugs + cable",
+   "result": "PASS",
+   "detail": "0 mm3 overlap"
+  },
+  {
+   "group": "2 Interference",
+   "test": "head vs button wires",
+   "result": "PASS",
+   "detail": "0 mm3 overlap"
+  },
+  {
+   "group": "2 Interference",
+   "test": "head vs Waveshare board",
+   "result": "PASS",
+   "detail": "0 mm3 overlap"
+  },
+  {
+   "group": "2 Interference",
+   "test": "head vs on/off button",
+   "result": "PASS",
+   "detail": "0 mm3 overlap"
+  },
+  {
+   "group": "2 Interference",
+   "test": "head vs button wire space",
+   "result": "PASS",
+   "detail": "0 mm3 overlap"
+  },
+  {
+   "group": "2 Interference",
    "test": "body vs lid",
    "result": "PASS",
    "detail": "0 mm3 (lid lip sits inside the walls)"
@@ -198,6 +258,24 @@
   {
    "group": "2 Interference",
    "test": "lid vs tray",
+   "result": "PASS",
+   "detail": "0 mm3"
+  },
+  {
+   "group": "2 Interference",
+   "test": "head vs body",
+   "result": "PASS",
+   "detail": "0 mm3 (0.2 mm round the notch and flange pockets)"
+  },
+  {
+   "group": "2 Interference",
+   "test": "head vs lid",
+   "result": "PASS",
+   "detail": "0 mm3 (the lid tab clamps the head)"
+  },
+  {
+   "group": "2 Interference",
+   "test": "head vs tray",
    "result": "PASS",
    "detail": "0 mm3"
   },
@@ -259,19 +337,19 @@
    "group": "2 Interference",
    "test": "heat-set inserts vs every other part",
    "result": "PASS",
-   "detail": "0 mm3 against 12 part groups"
+   "detail": "0 mm3 against 13 part groups"
   },
   {
    "group": "2 Interference",
    "test": "M3x10 countersunk lid screws vs every other part",
    "result": "PASS",
-   "detail": "0 mm3 against 13 part groups"
+   "detail": "0 mm3 against 14 part groups"
   },
   {
    "group": "2 Interference",
    "test": "M3x6 board screws vs every other part",
    "result": "PASS",
-   "detail": "0 mm3 against 12 part groups"
+   "detail": "0 mm3 against 13 part groups"
   },
   {
    "group": "7 Fasteners",
@@ -305,13 +383,19 @@
   },
   {
    "group": "3 Clearance",
-   "test": "radar to tray cradle",
+   "test": "radar to head cradle (slots and post bases)",
    "result": "PASS",
-   "detail": "0.05 mm (target 0.02..0.5)"
+   "detail": "0.04 mm (target 0.02..0.5)"
   },
   {
    "group": "3 Clearance",
-   "test": "board top edge to top wall",
+   "test": "radar top to lid (lid keeps it in the slots)",
+   "result": "PASS",
+   "detail": "0.50 mm (target 0.2..1.0)"
+  },
+  {
+   "group": "3 Clearance",
+   "test": "board top edge to top wall and head",
    "result": "PASS",
    "detail": "0.22 mm (target 0.1..0.6)"
   },
@@ -349,29 +433,41 @@
    "group": "3 Clearance",
    "test": "radar wires to bank",
    "result": "PASS",
-   "detail": "2.41 mm (target 0.2..any)"
+   "detail": "0.72 mm (target 0.2..any)"
   },
   {
    "group": "4 Assembly path",
-   "test": "power bank drops straight into its pocket",
+   "test": "1. radar head lowered into the body's notch",
    "result": "PASS",
    "detail": "clear the whole way down"
   },
   {
    "group": "4 Assembly path",
-   "test": "board tray + radar + wires lowered onto the bank",
+   "test": "2. radar + ZH1.5 plug slid down into the head's slots",
    "result": "PASS",
    "detail": "clear the whole way down"
   },
   {
    "group": "4 Assembly path",
-   "test": "lid + button lowered onto the body",
+   "test": "3. power bank drops into its pocket (onto the head's shelf)",
    "result": "PASS",
    "detail": "clear the whole way down"
   },
   {
    "group": "4 Assembly path",
-   "test": "screen board (on the tray) lowered into the body",
+   "test": "4. board tray lowered onto the bank",
+   "result": "PASS",
+   "detail": "clear the whole way down"
+  },
+  {
+   "group": "4 Assembly path",
+   "test": "6. lid + button lowered onto the body (optional LD2410B fitted)",
+   "result": "PASS",
+   "detail": "clear the whole way down"
+  },
+  {
+   "group": "4 Assembly path",
+   "test": "5. screen board lowered onto the tray, over the laid radar wires",
    "result": "PASS",
    "detail": "clear the whole way down"
   },
@@ -391,31 +487,31 @@
    "group": "5 Printability",
    "test": "body overhangs (>45 deg, off the bed)",
    "result": "INFO",
-   "detail": "sloped 678 mm2, flat/bridges 575 mm2; biggest: 678 mm2 at x-0 y-1 h1, 310 mm2 at x93 y4 h13, 265 mm2 at x92 y2 h4"
+   "detail": "sloped 608 mm2, flat/bridges 575 mm2; biggest: 608 mm2 at x0 y-1 h1, 310 mm2 at x93 y4 h13, 265 mm2 at x92 y2 h4"
   },
   {
    "group": "5 Printability",
    "test": "body no walls thinner than 0.8 mm (2 lines of a 0.4 nozzle)",
    "result": "PASS",
-   "detail": "min 1.20 mm, 1st pct 1.20 mm, 0 samples < 0.8 mm"
+   "detail": "min 1.00 mm, 1st pct 1.20 mm, 0 samples < 0.8 mm"
   },
   {
    "group": "5 Printability",
    "test": "lid fits Bambu A1/P1/X1 (256x256)",
    "result": "PASS",
-   "detail": "205 x 75 x 7 mm (lid printed face-down)"
+   "detail": "205 x 83 x 10 mm (lid printed face-down)"
   },
   {
    "group": "5 Printability",
    "test": "lid fits Ender-3 class (220x220)",
    "result": "PASS",
-   "detail": "205 x 75 x 7 mm (lid printed face-down)"
+   "detail": "205 x 83 x 10 mm (lid printed face-down)"
   },
   {
    "group": "5 Printability",
    "test": "lid overhangs (>45 deg, off the bed)",
    "result": "INFO",
-   "detail": "sloped 544 mm2, flat/bridges 331 mm2; biggest: 475 mm2 at x-86 y-16 h1, 302 mm2 at x84 y-16 h1, 50 mm2 at x81 y-16 h3, 10 mm2 at x-24 y38 h0, 10 mm2 at x24 y-35 h0"
+   "detail": "sloped 538 mm2, flat/bridges 331 mm2; biggest: 475 mm2 at x-86 y-16 h1, 302 mm2 at x84 y-16 h1, 50 mm2 at x81 y-16 h3, 10 mm2 at x-24 y38 h0"
   },
   {
    "group": "5 Printability",
@@ -427,13 +523,13 @@
    "group": "5 Printability",
    "test": "tray fits Bambu A1/P1/X1 (256x256)",
    "result": "PASS",
-   "detail": "107 x 68 x 8 mm (floor down)"
+   "detail": "107 x 68 x 7 mm (floor down)"
   },
   {
    "group": "5 Printability",
    "test": "tray fits Ender-3 class (220x220)",
    "result": "PASS",
-   "detail": "107 x 68 x 8 mm (floor down)"
+   "detail": "107 x 68 x 7 mm (floor down)"
   },
   {
    "group": "5 Printability",
@@ -445,13 +541,37 @@
    "group": "5 Printability",
    "test": "tray no walls thinner than 0.8 mm (2 lines of a 0.4 nozzle)",
    "result": "PASS",
-   "detail": "min 1.05 mm, 1st pct 1.05 mm, 0 samples < 0.8 mm"
+   "detail": "min 1.08 mm, 1st pct 1.20 mm, 0 samples < 0.8 mm"
+  },
+  {
+   "group": "5 Printability",
+   "test": "head fits Bambu A1/P1/X1 (256x256)",
+   "result": "PASS",
+   "detail": "58 x 19 x 50 mm (head printed upright, chin down)"
+  },
+  {
+   "group": "5 Printability",
+   "test": "head fits Ender-3 class (220x220)",
+   "result": "PASS",
+   "detail": "58 x 19 x 50 mm (head printed upright, chin down)"
+  },
+  {
+   "group": "5 Printability",
+   "test": "head overhangs (>45 deg, off the bed)",
+   "result": "INFO",
+   "detail": "sloped 0 mm2, flat/bridges 145 mm2; biggest: 106 mm2 at x-1 y30 h14, 13 mm2 at x27 y30 h14, 9 mm2 at x24 y33 h41, 8 mm2 at x-14 y33 h41"
+  },
+  {
+   "group": "5 Printability",
+   "test": "head no walls thinner than 0.8 mm (2 lines of a 0.4 nozzle)",
+   "result": "PASS",
+   "detail": "min 0.90 mm, 1st pct 1.00 mm, 0 samples < 0.8 mm"
   },
   {
    "group": "6 Radar window",
-   "test": "antenna to inner wall = half a wavelength (6.2 mm) +- 1.2",
+   "test": "antenna face to inner wall = half a wavelength (6.2 mm) +- 1.2",
    "result": "PASS",
-   "detail": "6.21 mm (datasheet prefers 12.4 or 18.6 'if there is enough space'; half-wave multiples keep the wall echo in phase)"
+   "detail": "6.21 mm (LD2450 manual section 9: integer multiples of half a wavelength)"
   },
   {
    "group": "6 Radar window",
@@ -461,15 +581,177 @@
   },
   {
    "group": "6 Radar window",
-   "test": "no printed part, wire or screw in the radar's main beam (45 deg cone)",
+   "test": "+-60 x +-35 deg beam from the antennas to the wall touches nothing",
    "result": "PASS",
-   "detail": "cone 6.1 mm long, 0 mm3 obstruction"
+   "detail": "6.1 mm long, 4821 mm3, 0 mm3 obstruction (printed parts, board, bank, radar wires, button, screws)"
   },
   {
    "group": "6 Radar window",
-   "test": "beam slot between the screen board and the power bank",
-   "result": "WARN",
-   "detail": "67 mm3 of the 1874 mm3 cone (4%) clips the PCB underside (above) and the bank top (below) near the wall: the beam leaves through a 10 mm slot. Check the range before the final print"
+   "test": "beam crosses only the 3.85 mm front wall (refracted to +-32.5 x +-20.8 deg)",
+   "result": "PASS",
+   "detail": "100.0% of the beam's path through the wall is solid wall; exit footprint x -17.8..17.8, z -42.3..3.8 (head face x -18.3..29.3 flat, lid from z 4.8)"
+  },
+  {
+   "group": "6 Radar window",
+   "test": "beam in front of the head is clear for 40 mm (no case edge in the +-60 deg fan)",
+   "result": "PASS",
+   "detail": "0 mm3"
+  },
+  {
+   "group": "6 Radar mount + wires",
+   "test": "module stands on the cradle's post bases",
+   "result": "PASS",
+   "detail": "PCB end at z -39.7, post bases at -39.75 (0.05 mm), PCB edges 0.8 mm deep in 1.5 mm slots; the lid stops it rising"
+  },
+  {
+   "group": "6 Radar mount + wires",
+   "test": "no load on the ZH1.5 connector (plug clear of every printed part)",
+   "result": "PASS",
+   "detail": "plug 2.07 mm from the head/body; it hangs from the socket only"
+  },
+  {
+   "group": "6 Radar mount + wires",
+   "test": "4 radar wires routed head -> headers",
+   "result": "PASS",
+   "detail": "4 wires found"
+  },
+  {
+   "group": "6 Radar mount + wires",
+   "test": "each wire ends on its own header pin",
+   "result": "PASS",
+   "detail": "I2C VCC (5 V via H8) y 2.26, I2C GND y 0.26, Sensor AD (GPIO6) y 13.13, Sensor 3V3 (through the 10k) y 17.13"
+  },
+  {
+   "group": "6 Radar mount + wires",
+   "test": "wires never touch each other (each runs at its own height)",
+   "result": "PASS",
+   "detail": "closest pair 0.10 mm apart"
+  },
+  {
+   "group": "6 Radar mount + wires",
+   "test": "wires clear of the head and body walls",
+   "result": "PASS",
+   "detail": "0.24 mm closest"
+  },
+  {
+   "group": "6 Radar mount + wires",
+   "test": "wires clear of the screen board",
+   "result": "PASS",
+   "detail": "0.72 mm closest"
+  },
+  {
+   "group": "6 Radar mount + wires",
+   "test": "10k pull-up sits inline on the radar RX -> 3V3 wire",
+   "result": "PASS",
+   "detail": "12 mm heat-shrink on the RX lane, under the board's top edge, clear of the header"
+  },
+  {
+   "group": "9 Optional LD2410B",
+   "test": "optional set found (module, adapter, 4 stubs, 4 wires)",
+   "result": "PASS",
+   "detail": "6 module solids, 1 adapter, 4 stubs, 4 wires"
+  },
+  {
+   "group": "9 Optional LD2410B",
+   "test": "optional set vs the case and every other part",
+   "result": "PASS",
+   "detail": "0 mm3 against 16 groups (SDA/SCL ends 1.14 mm3 inside the I2C plug: crimped, expected)"
+  },
+  {
+   "group": "9 Optional LD2410B",
+   "test": "module, adapter and wires clear of each other",
+   "result": "PASS",
+   "detail": "0 mm3 (the 4 stubs end 0.05 mm short of the module's back and the adapter's face)"
+  },
+  {
+   "group": "9 Optional LD2410B",
+   "test": "LD2410B stands on its post bases, antenna face in the LD2450's plane",
+   "result": "PASS",
+   "detail": "PCB end at z -37.6, bases at -37.65; PCB edges 0.8 mm in front of and 0.3 mm behind (rear relief for its back parts) in 1.2 mm slots; face y 34.6 like the LD2450"
+  },
+  {
+   "group": "9 Optional LD2410B",
+   "test": "LD2410B to cradle (slots, bases)",
+   "result": "PASS",
+   "detail": "0.05 mm (target 0.02..0.5)"
+  },
+  {
+   "group": "9 Optional LD2410B",
+   "test": "LD2410B top to the lid's keeper rib",
+   "result": "PASS",
+   "detail": "0.51 mm (target 0.2..1.0)"
+  },
+  {
+   "group": "9 Optional LD2410B",
+   "test": "LD2410B: antenna face to inner wall = half a wavelength (6.2 mm) +- 1.2",
+   "result": "PASS",
+   "detail": "6.21 mm, same 3.85 mm wall as the LD2450"
+  },
+  {
+   "group": "9 Optional LD2410B",
+   "test": "LD2410B: +-60 x +-60 deg beam from the antennas to the wall touches nothing",
+   "result": "PASS",
+   "detail": "3165 mm3, 0 mm3 obstruction (case, LD2450, posts, adapter, wires)"
+  },
+  {
+   "group": "9 Optional LD2410B",
+   "test": "LD2410B: beam crosses only the front wall (refracted to +-32.5 x +-32.5 deg)",
+   "result": "PASS",
+   "detail": "99.7% of its path through the wall is solid wall; exit x -1.5..28.5, z -44.6..4.4 (head face x -18.3..29.3 flat)"
+  },
+  {
+   "group": "9 Optional LD2410B",
+   "test": "LD2410B: beam in front of the head is clear for 40 mm",
+   "result": "PASS",
+   "detail": "0 mm3"
+  },
+  {
+   "group": "9 Optional LD2410B",
+   "test": "LD2410B and its adapter/wires sit outside the LD2450's +-60 x +-35 deg beam",
+   "result": "PASS",
+   "detail": "0 mm3 (the LD2410B's nearest front part is 3.8 mm outside the LD2450's beam edge)"
+  },
+  {
+   "group": "9 Optional LD2410B",
+   "test": "LD2450 sits outside the LD2410B's beam",
+   "result": "PASS",
+   "detail": "0 mm3"
+  },
+  {
+   "group": "9 Optional LD2410B",
+   "test": "I2C-to-UART adapter (15 x 12 x 3) fits its chin pocket",
+   "result": "PASS",
+   "detail": "0.20 mm to the head, 0.62 mm under the power bank; reached through a gap in the shelf"
+  },
+  {
+   "group": "9 Optional LD2410B",
+   "test": "adapter wires end on the I2C header (SDA, SCL) and at the red/black splices (VCC, GND)",
+   "result": "PASS",
+   "detail": "SDA y -1.74, SCL y -3.74, VCC splice y 3.46, GND splice y 0.26"
+  },
+  {
+   "group": "9 Optional LD2410B",
+   "test": "adapter wires never touch each other or the radar wires",
+   "result": "PASS",
+   "detail": "closest pair 0.10 mm apart (each at its own height or lane)"
+  },
+  {
+   "group": "9 Optional LD2410B",
+   "test": "adapter wires clear of the head, body and screen board",
+   "result": "PASS",
+   "detail": "0.24 mm to the case, 0.10 mm to the board"
+  },
+  {
+   "group": "9 Optional LD2410B",
+   "test": "LD2410B + adapter slid down into the head (on the bench)",
+   "result": "PASS",
+   "detail": "clear the whole way down"
+  },
+  {
+   "group": "9 Optional LD2410B",
+   "test": "head with the LD2410B set lowered into the body",
+   "result": "PASS",
+   "detail": "clear the whole way down"
   },
   {
    "group": "7 Fasteners",
@@ -529,19 +811,25 @@
    "group": "7 Button",
    "test": "switch current rating vs load",
    "result": "WARN",
-   "detail": "contacts 0.5 A DC (resistive) vs about 0.35-0.45 A load: inside the rating, small margin"
+   "detail": "contacts 0.5 A DC (resistive) vs about 0.4-0.5 A load (board + backlight 0.3-0.35 A, HLK-LD2450 0.12 A average): at the rating, no margin. If the switch runs warm, let it drive a P-MOSFET instead"
   },
   {
    "group": "8 Hand-held",
    "test": "overall size",
    "result": "INFO",
-   "detail": "205 x 75 x 39 mm"
+   "detail": "205 x 83.4 x 38.8 mm (53.1 mm deep at the radar head, which juts 8.8 mm out of the top edge and 14.3 mm below the back)"
+  },
+  {
+   "group": "8 Hand-held",
+   "test": "sits stably on its back on a desk",
+   "result": "INFO",
+   "detail": "rests on the head's chin and the back's bottom edge (y -35.5, z -30.9 to y 29.1, z -45.3); screen tilted 12.6 deg toward the user, centre of mass 32 mm inside the support"
   },
   {
    "group": "8 Hand-held",
    "test": "estimated mass and balance",
    "result": "PASS",
-   "detail": "about 434 g (case 140 g solid PETG, bank 190 g est., board 90 g est.); centre of mass +2 mm from the middle (toward the right grip)"
+   "detail": "about 447 g (case 152 g solid PETG, bank 190 g est., board 90 g est.); centre of mass +2 mm from the middle (toward the right grip)"
   }
  ]
 }

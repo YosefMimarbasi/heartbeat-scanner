@@ -1,20 +1,24 @@
-# Housing v3: design prompt (full-height screen, console grips)
+# Housing v4: design prompt (full-height screen, console grips, HLK-LD2450 radar head)
 
 Design a 3D-printable housing (FDM, PETG) for the radar heartbeat scanner, held in two hands like a
 handheld console. The screen must fill the face from the top edge to the bottom edge, with only thin
 bezels. The on/off button sits under the right thumb. Output STL + STEP per printed part. Model every
-bought part (button, inserts, screws, wires) in place. Test everything against the real component
-models, then show it in an interactive 3D guide with an assembly animation.
+bought part (button, inserts, screws, wires, resistor) in place. Test everything against the real
+component models, then show it in an interactive 3D guide with an assembly animation.
 
 ## Parts to hold (Waveshare STEP frame, mm; +Z = screen side, +Y = top edge / radar side)
 - Waveshare ESP32-S3-Touch-LCD-4.3 (official STEP). Glass 105.42 x 67.07, top at z 4.8; PCB
   z -3.7..-2.1, board y -36.48..31.78; back parts to z -12.1. M3 standoffs at (+-49, -32.47) and
   (+-49, 27.53), bottoms at z -7.7.
-- HLK-LD2410B radar, 35 x 7 PCB, standing on its long edge under the board's top edge:
-  x -44..-9, y 24.8..25.8, z -12.8..-5.8, antennas facing +Y. A board part (x -36.8..-20.7,
-  y 14..29) hangs to z -5.6, just over it.
+- HLK-LD2450 radar (Hi-Link manual V1.00 + Hi-Link's own 3D model; hlk-ld2450/HLK-LD2450.step).
+  PCB 44 x 15 x 1.3, two diagonal corners R2, the other two with R1.1 notches, no mounting holes.
+  Overall 6.1 thick. Antennas: 2 TX + 2x2 RX patches; the +-60 deg azimuth plane contains the PCB's
+  SHORT axis, the +-35 deg pitch plane its long axis. Back: ZH1.5 4-pin side-entry socket at the RX
+  end, mouth facing the board end (pins 5V, RX, TX, GND). V1.0 boards also have a 2x4 2.0 mm header
+  on the back, which must be removed.
 - Anker 313 power bank, 149 x 68 x 14, centred: x -74.5..74.5, y -36.47..31.53, z -28.8..-14.8, ports at +X.
-- Harness: PH2.0 plugs + 3 radar wires (pins 5 VCC, 4 GND, 2 TX), a USB cable with a 90-degree USB-A
+- Harness: PH2.0 plugs + a ZH1.5 4-pin plug + 4 radar wires (5V -> I2C VCC with H8 on 5 V, GND ->
+  I2C GND, TX -> Sensor AD = GPIO6, RX -> 10 kOhm -> Sensor 3V3), a USB cable with a 90-degree USB-A
   plug (cable leaves upward) to the board's USB-C, and the button wires spliced into that cable.
 - On/off button: YIJIA YJ-GQ12BF-10EZ, 12 mm metal latching, flat head, ring LED (6 V LED version),
   M12 x 0.75, panel 8 mm max.
@@ -22,60 +26,87 @@ models, then show it in an interactive 3D guide with an assembly animation.
   cap screws for the board (DIN 912), a 1 mm foam pad (squeezes to about 0.5) between bank and tray.
 
 ## Requirements
-1. Three printed parts.
-   - BODY: shell, bank pocket, charging tunnel, 4 insert posts at the grip ends.
-   - TRAY: carries the board (4 posts, M3x6 up into the standoffs) and the radar cradle; it rests on
-     the bank through the foam pad.
-   - LID: the bezel. It clamps the glass edge and carries the button and the thumb rest.
-2. Full-height screen. The cavity is only as tall as the board: y -36.7..32.01, so the case is
-   74.6 mm top to bottom (38.8 mm thick with the lid). Window 102.4 x 64.1 (1.5 mm lip on the glass all round) with a 1.5 mm
-   45 deg bevel. The lid lip runs only at the grip ends (|x| > 58), clear of the glass.
+1. Four printed parts.
+   - BODY: shell, bank pocket, charging tunnel, 4 insert posts at the grip ends, and a notch in the
+     top wall (x -19.7..30.7) and floor for the radar head, with sloped 45 deg rim pockets.
+   - HEAD: the radar bay. Outer x -19.5..30.5 (the right 11 mm is the optional LD2410B bay), y 25.25..44.66, z -45.3..4.8: it juts 8.8 mm out of the top
+     edge and has a chin 14.3 mm below the back. Its shelf (z -31..-29) fills the floor notch and
+     carries the bank's edge; two 45 deg wedge flanges rest in the rim pockets.
+   - TRAY: carries the board (4 posts, M3x6 up into the standoffs); a plain frame with a centre rib,
+     resting on the bank through the foam pad.
+   - LID: the bezel. It clamps the glass edge and carries the button and the thumb rest; a front tab
+     (x -19.5..30.5 to y 44.66) closes the top of the head and keeps the radar in its slots; a keeper rib
+     behind the optional LD2410B keeps it in its slots too.
+2. Full-height screen. The cavity is only as tall as the board: y -36.7..32.01, so the case body is
+   74.6 mm top to bottom (38.8 mm thick with the lid). Window 102.4 x 64.1 (1.5 mm lip on the glass all
+   round) with a 1.5 mm 45 deg bevel. The lid lip runs only at the grip ends (|x| > 58), clear of the glass.
 3. Console grips: the bank is centred and the cavity runs to x +-100.5, so each end is free.
-   - Plan corners R32 (stadium-like ends).
-   - R4 bottom edge, R1.5 lid edge, 2 mm walls with a concentric inner fillet.
-   - Flush countersunk lid screws.
-   - The bank fills the full cavity height and the print bed is flat, so the grips are round in
-     plan, not in section.
-4. Button on the lid at (81, 16): 21.5 mm from the right edge, 73% of the height up.
-   - 28 mm spherical thumb dish, 2 mm deep.
-   - Head pocket 14.6 mm; the head sits 1.4 mm below the lid surface as a guard against accidental presses.
-   - A 3.5 mm x 20 mm boss under the lid is the mounting panel.
-   - The same dish at (-81, 16) is a thumb rest.
-5. Radar window (LD2410B manual section 8.3). Antenna to inner wall 6.2 mm, half a wavelength in air:
-   12.4 or 18.6 is preferred "if there is enough space", but with a full-height screen there isn't.
-   Half-wave multiples keep the wall echo in phase. The top wall is 3.85 mm, half a wavelength in
-   PETG (eps_r 2.6). No printed part, wire or screw is allowed in the 45 deg beam cone. The beam
-   leaves through the 11 mm slot between the PCB and the bank (WARN: check the range). The tray
-   plate is cut away in front of the radar so it stays out of the beam.
-6. Radar cradle on the tray: a rail with a 1.3 mm slot under the radar's bottom edge, with its front
-   edge chamfered clear of the beam, and two slotted posts. The pin end (-X) stays free for the
-   wires. Add a dab of hot glue on top.
-7. Assembly order:
-   1. Bank drops straight into its 0.2 mm pocket.
-   2. Plug in the USB-A.
-   3. Lower the tray (board, radar and wires already on it) onto the foam pad.
-   4. Plug in the USB-C.
-   5. Lower the lid with the button and screw it down.
-   Every path must be collision-free.
-8. Charging: 13.5 x 8 opening with a guide tunnel to the bank's USB-C input (wall at +X, y 1.53, z -21.8).
-9. Prints without supports. No walls under 0.8 mm. Watertight meshes. Every part fits a 220 mm bed.
+   Plan corners R32, R4 bottom edge, R1.5 lid edge, 2 mm walls with a concentric inner fillet, flush
+   countersunk lid screws.
+4. Button on the lid at (81, 16): 28 mm spherical thumb dish 2 mm deep, head pocket 14.6 (head 1.4 below
+   the lid surface), 3.5 mm x 20 mm boss under the lid as the mounting panel; the same dish at (-81, 16).
+5. Radar orientation. Held flat, screen up, top edge forward, the horizontal plane is the device XY
+   plane. For a true left/right +-60 deg fan the module stands upright (long side along Z) at the
+   top-edge centre: PCB x -6.9..8.1, y 33.3..34.6, z -39.7..4.3, antenna face +Y, TX end up, socket end
+   down. This is the manual's wall-mount picture turned 180 deg about the boresight, so the firmware
+   flips the sign of x (confirm with a walk test).
+6. Radar window (LD2450 manual section 9). Antenna face to inner wall 6.21 mm (half a wavelength in
+   air; whole multiples of half a wavelength, +-1.2). Front wall 3.85 mm = half a wavelength in PETG
+   (eps_r 2.6). Nothing printed, no wire and no screw in the +-60 x +-35 deg beam from the antenna area
+   (x -4.8..4.75, z -36.6..-1.9) to the wall; the refracted beam (+-32.5 x +-20.8 deg) must cross only
+   the front wall; the air in front of the head must be clear.
+7. Radar cradle in the head: two posts with 1.5 mm slots that take the PCB's long edges 0.8 mm deep
+   (0.2 short of the slot bottom). The module stands on the post bases, so the ZH1.5 plug under it
+   carries no load; the lid tab is 0.5 above its top. Front lips only outside the beam; top webs tie the
+   posts to the side walls. No crossbar, so the module slides down from the top with its plug on.
+8. Wires: from the plug along the chin floor (-X), up beside the left post, back (-Y) under the board,
+   along a lane under the board's top edge, down beside the headers and into the PH2.0 plug backs. Each
+   wire at its own height so none cross. The 10 kOhm resistor sits inline on the RX wire under 12 mm of
+   heat-shrink, on its lane. Room is left for a later RX wire from a free GPIO.
+9. Chin: printable with no supports (prints upright, chin down), 3.8 mm 45 deg chamfer on its rear
+   edge (kept 2 mm thick inside), 2 mm chamfer on the front edge. On a desk the device lies on its back
+   on the chin and the back's rear edge: report the tilt.
+10. Assembly order, every path collision-free:
+    1. Head straight down into the notch.
+    2. Radar with plug and wires straight down into the slots.
+    3. Bank straight down into its pocket (onto the head's shelf).
+    4. Plug in the USB-A.
+    5. Board on the tray (bench), screws from below; plug the radar wires into the headers.
+    6. Lower the tray + board onto the foam pad, wires into their lane.
+    7. USB-C; flash; bench check: 2 people show 2 dots.
+    8. Lower the lid with the button and screw it down.
+11. Charging: 13.5 x 8 opening with a guide tunnel to the bank's USB-C input (wall at +X, y 1.53, z -21.8).
+12. Prints without supports. No walls under 0.8 mm. Watertight meshes. Every part fits a 220 mm bed.
+13. Optional second radar (approved later): room in the head, right of the LD2450, for an HLK-LD2410B
+    (PCB 35 x 7 x 1.0) standing upright at x 10..17, y 33.6..34.6, z -37.6..-2.6, facing out through the
+    same window: antenna face y 34.6 (6.21 to the wall, same 3.85 wall). Its +-60 x +-60 deg beam from the
+    antennas (x 11.5..15.5, z -31.6..-8.6) must be clear, and it and its parts must stay out of the
+    LD2450's +-60 x +-35 beam. A pocket in the chin (x 10.5..25.5, y 28.95..31.95, z -41.4..-29.4) for a
+    15 x 12 x 3 I2C-to-UART adapter, reached through a gap in the shelf; 4 wires from it to the I2C
+    header (SDA/SCL into the plug, 5 V/GND spliced onto red/black). Keep the chin as compact as possible.
+    Shown see-through (optional) in the guide and viewer.
 
 ## Print orientation
-- Body: floor down.
-- Lid: top face down (the window bevel and the dishes face the bed).
-- Tray: plate down.
+- Head: upright, chin down, 100% infill (the front wall is the radar window).
+- Body: floor down. Lid: top face down. Tray: plate down.
 - PETG, 4 walls. No supports.
 
-## BOM changes from v2
-- New: a USB cable with a 90-degree USB-A plug (cable leaving upward) and a straight USB-C.
-- New: a 1 mm foam pad, about 100 x 60, between the bank and the tray.
-- New: hot glue for the radar.
-- The 4 M3x6 board screws now go up through the tray posts, not the lid feet.
+## Changes from v3
+- Radar HLK-LD2410B -> HLK-LD2450, in the new printed head instead of the tray cradle.
+- Body: notch in the top wall and floor, sloped rim pockets. Tray: radar rail, slotted posts and beam
+  cut-out removed. Lid: front tab.
+- Harness: ZH1.5 4-pin plug, 4 wires instead of 3, inline 10 kOhm pull-up on RX.
 
 ## Checks before calling it done (housing/test_housing.py)
 - One valid solid per part; watertight, consistently wound STL.
 - Zero interference between the printed parts, every component, the button and all the hardware.
-- Clearances in range. Collision-free assembly paths: bank drop, tray + radar + wires, button,
-  lid + button.
-- Bed fit, overhang report, wall thickness, radar window (H = 6.2, half-wave wall, clear beam cone),
-  fasteners, button ergonomics, mass and balance.
+- Clearances in range. Collision-free assembly paths: head, radar + plug, bank, tray, board, lid + button.
+- Bed fit, overhang report, wall thickness.
+- Radar window: H = 6.2, half-wave wall, beam clear across +-60 x +-35, refracted beam inside the front
+  wall, air in front clear.
+- Radar mount and wires: module on the post bases, no load on the ZH1.5, exactly 4 wires on the right
+  pins, wires not touching each other, the walls or the board, the resistor on the RX wire.
+- Fasteners, button ergonomics, mass and balance, desk tilt.
+- Optional LD2410B (group 9): fit on its post bases and to the lid rib, half-wave gap, its beam clear and
+  inside the front wall, no overlap with the LD2450's beam either way, adapter in its pocket, 4 adapter
+  wires on the right pins and clear of everything, insertion paths.

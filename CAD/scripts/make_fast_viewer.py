@@ -10,12 +10,13 @@ from pathlib import Path
 
 import numpy as np
 
-from make_assembly import build
+from make_assembly import build, build_optional
 from make_viewer import board_colored
 
 OUT = Path(__file__).resolve().parent.parent / "viewer" / "fast"
 TOL, ANG = 0.15, 0.6     # tessellation: chord error (mm) and angle (rad)
-HOUSING = {"body": (0.16, 0.18, 0.21), "lid": (0.30, 0.33, 0.38), "tray": (0.93, 0.55, 0.18)}
+HOUSING = {"body": (0.16, 0.18, 0.21), "lid": (0.30, 0.33, 0.38), "tray": (0.93, 0.55, 0.18),
+           "head": (0.22, 0.24, 0.28)}   # radar head: same PETG as the body, a shade lighter to tell them apart
 BUTTON = {"btnbezel": (0.78, 0.79, 0.82), "btncap": (0.86, 0.87, 0.9), "btnled": (0.1, 0.9, 0.4),
           "btnbody": (0.6, 0.62, 0.66), "btnnut": (0.7, 0.71, 0.74)}
 HARDWARE = {"insert": (0.80, 0.62, 0.25), "lidscrew": (0.55, 0.57, 0.6), "bscrew": (0.45, 0.47, 0.5)}
@@ -25,13 +26,17 @@ MIN_DIAG = 1.6           # drop solids smaller than this bounding-box diagonal (
 def tag_of(name):
     """Top-level assembly name -> part group used by the viewer and assembly guide."""
     n = name.lower()
-    if n.startswith(("ph2.0", "wire")):
+    if n.startswith("opt"):
+        return "opt"                        # optional LD2410B set, drawn see-through
+    if n.startswith("zh1.5"):
+        return "radar"                      # the ZH1.5 plug goes in with the radar
+    if n.startswith(("ph2.0", "wire", "rx_pullup")):
         return "radarwires"
     if n.startswith("usb_switch"):
         return "btnwires"
     if n.startswith("usb"):
         return "usbcable"
-    return {"hlk-ld2410b": "radar", "anker313": "bank"}.get(n, n)
+    return {"hlk-ld2450": "radar", "anker313": "bank"}.get(n, n)
 
 
 def collect(asm, out, loc=None, col=None, tag=None):
@@ -51,6 +56,7 @@ def main():
     import cadquery as cq
     asm = build()
     asm.add(board_colored(), name="board")
+    asm.add(build_optional(), name="opt")
     hous = Path(__file__).resolve().parent.parent / "housing"
     for nm, rgb in HOUSING.items():
         asm.add(cq.importers.importStep(str(hous / f"{nm}.step")), name=nm, color=cq.Color(*rgb))
@@ -114,8 +120,11 @@ def main():
             {"bufferView": iv, "componentType": 5125, "count": len(idx), "type": "SCALAR"},
         ]
         a = len(accessors)
-        materials.append({"pbrMetallicRoughness": {"baseColorFactor": [*rgb, 1.0], "metallicFactor": 0.1,
-                                                   "roughnessFactor": 0.6}})
+        mat = {"pbrMetallicRoughness": {"baseColorFactor": [*rgb, 0.35 if tag == "opt" else 1.0],
+                                        "metallicFactor": 0.1, "roughnessFactor": 0.6}}
+        if tag == "opt":
+            mat["alphaMode"] = "BLEND"
+        materials.append(mat)
         meshes.append({"primitives": [{"attributes": {"POSITION": a - 3, "NORMAL": a - 2},
                                        "indices": a - 1, "material": i}]})
         tris_total += len(T)

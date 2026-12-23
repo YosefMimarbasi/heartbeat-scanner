@@ -8,10 +8,10 @@ i{display:inline-block;width:11px;height:11px;margin-right:6px;border-radius:2px
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head><body>
 <div id="k"><b>Drag</b> rotate · <b>Scroll</b> zoom · <b>Right-drag</b> pan<br>
-<i style="background:#4d5461"></i>Lid &nbsp;<i style="background:#292e36"></i>Body &nbsp;<i style="background:#ccc"></i>On/off button<br><i style="background:#0d4099"></i>Screen board &nbsp;<i style="background:#0000cd"></i>LD2410B radar &nbsp;<i style="background:#333"></i>Power bank<br>
+<i style="background:#4d5461"></i>Lid &nbsp;<i style="background:#292e36"></i>Body &nbsp;<i style="background:#383d47"></i>Radar head &nbsp;<i style="background:#ccc"></i>On/off button<br><i style="background:#0d4099"></i>Screen board &nbsp;<i style="background:#0000cd"></i>HLK-LD2450 radar &nbsp;<i style="background:#333"></i>Power bank<br><i style="background:#0000cd;opacity:.4"></i>Optional HLK-LD2410B + <i style="background:#a020f0;opacity:.4"></i>I2C-UART adapter (see-through)<br>
 <i style="background:#eee"></i>PH2.0 plugs &nbsp;<i style="background:#4d4d4d"></i>USB cable &nbsp;<i style="background:red"></i>5V
-<i style="background:#000;border:1px solid #888"></i>GND <i style="background:yellow"></i>TX→GPIO6</div>
-<div id="t"><button id="bLid" class="on">Lid</button><button id="bBody" class="on">Body</button><button id="bX">See-through</button><button id="bIn" class="on">Electronics</button></div>
+<i style="background:#000;border:1px solid #888"></i>GND <i style="background:yellow"></i>TX→GPIO6 <i style="background:#0a0"></i>RX→10k→3V3</div>
+<div id="t"><button id="bLid" class="on">Lid</button><button id="bBody" class="on">Body</button><button id="bX">See-through</button><button id="bIn" class="on">Electronics</button><button id="bOpt" class="on">Optional LD2410B</button></div>
 <div id="s">loading…</div>
 <script type="module">
 import * as THREE from 'three';
@@ -33,13 +33,14 @@ new GLTFLoader().load('device.glb', g => {
   const R = b.getSize(new THREE.Vector3()).length();
   c.target.copy(ctr); cam.position.copy(ctr).add(new THREE.Vector3(-0.55, 0.75, 0.85).multiplyScalar(R*0.8));
   c.update(); dirty = true;
-  const grp = o => (o.name.match(/^[a-z]+/) || [''])[0], shell = ['lid','body'];
+  const grp = o => (o.name.match(/^[a-z]+/) || [''])[0], shell = ['lid','body','head'];
   const meshes = []; g.scene.traverse(o => { if (o.isMesh) meshes.push(o); });
   const of = n => meshes.filter(o => grp(o) === n), inner = meshes.filter(o => !shell.includes(grp(o)));
   const tog = (id, f) => { const b = document.getElementById(id); b.onclick = () => { b.classList.toggle('on'); f(b.classList.contains('on')); dirty = true; }; };
   tog('bLid', on => of('lid').forEach(o => o.visible = on));
-  tog('bBody', on => of('body').forEach(o => o.visible = on));
+  tog('bBody', on => [...of('body'), ...of('head')].forEach(o => o.visible = on));
   tog('bIn', on => inner.forEach(o => o.visible = on));
+  tog('bOpt', on => of('opt').forEach(o => o.visible = on));
   tog('bX', on => shell.forEach(n => of(n).forEach(o => { o.material.transparent = on; o.material.opacity = on ? 0.25 : 1; o.material.depthWrite = !on; })));
   let tri = 0; g.scene.traverse(o => { if (o.isMesh) tri += o.geometry.index.count/3; });
   document.getElementById('s').textContent = `${Math.round(tri/1000)}k triangles`;

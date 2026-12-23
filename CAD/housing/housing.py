@@ -1,19 +1,30 @@
-"""Housing v3 (see PROMPT.md). build123d, units mm, Waveshare STEP frame (+Z = screen side, +Y = top edge).
+"""Housing v4 (see PROMPT.md). build123d, units mm, Waveshare STEP frame (+Z = screen side, +Y = top edge).
 
-v3: the screen fills the face. The case is only as tall as the board (74.5 mm), with about 3 mm bezels.
-The board screws onto a printed TRAY (also the radar cradle) that rests on the power bank; the lid clamps
-the glass from above. The radar stands under the board's top edge, 6.2 mm (half a wavelength) behind a
-3.85 mm half-wave top wall. The power bank is centred, so both ends are free for round, console-style
-grips. The on/off button sits under the right thumb, with a matching thumb rest on the left.
+v4: the radar is now the HLK-LD2450 (44 x 15). Its +-60 deg azimuth plane contains the PCB's short
+axis, so the module stands upright (long side along Z) to give a left/right fan when the device is held
+flat with the top edge pointing forward. 44 mm does not fit the 33.8 mm interior, so the radar lives in
+a separate printed HEAD at the top-edge centre: a bay with a chin below the back. The head drops into a
+notch in the body's top wall and floor, its wedge flanges rest on sloped pockets in the rim, and the lid
+(with a front tab) clamps it. The antenna face sits 6.2 mm (half a wavelength) behind the head's 3.85 mm
+half-wave front wall, and nothing printed sits in the +-60 x +-35 deg beam.
+
+Optional second sensor: the head's right side has a bay for an HLK-LD2410B (35 x 7), upright beside the
+LD2450, antennas in the same plane (6.2 mm behind the same wall), outside the LD2450's beam and with its own
++-60 x +-60 deg beam clear. A thumbnail I2C-to-UART adapter (15 x 12 x 3) sits in a pocket in the chin
+behind it; its 4 wires follow the radar wires to the board's I2C header.
+
+The screen still fills the face: the case is only as tall as the board, with about 3 mm bezels. The board
+screws onto a printed TRAY that rests on the power bank; the lid clamps the glass from above. Both ends
+are free for round, console-style grips. The on/off button sits under the right thumb.
 
 Run: C:/Users/ymima/tools/b3dvenv/Scripts/python.exe housing.py
-Writes body, lid and tray .stl/.step next to this file.
+Writes body, lid, tray and head .stl/.step next to this file.
 """
 
 from pathlib import Path
 
-from build123d import (Align, Axis, Box, Cone, Cylinder, Pos, Rectangle, RectangleRounded, Rot, Sphere,
-                       export_step, export_stl, extrude, fillet)
+from build123d import (Align, Axis, Box, Cone, Cylinder, Plane, Polygon, Pos, Rectangle, RectangleRounded, Rot,
+                       Sphere, export_step, export_stl, extrude, fillet)
 
 HERE = Path(__file__).resolve().parent
 MIN = (Align.MIN, Align.MIN, Align.MIN)
@@ -30,27 +41,55 @@ BANK = dict(x0=-74.5, x1=74.5, y0=-2.47 - 34.0, y1=-2.47 + 34.0, z0=-28.8, z1=-1
 STANDOFFS = [(sx * 49.0, sy) for sx in (-1, 1) for sy in (-32.47, 27.53)]
 STANDOFF_BOT = -7.7
 
-# radar PCB (1.0 thick) standing under the board's top edge, antennas facing +Y; front parts to yfront,
-# back parts to yback; it sits between the board (a part over it ends at z -5.6) and the bank (top -14.8)
-RAD = dict(x0=-44.0, x1=-9.0, y0=24.8, y1=25.8, yfront=26.7, yback=23.2, z0=-12.8, z1=-5.8)
+# HLK-LD2450 PCB (1.3 thick) standing upright in the head: antenna face +Y, TX end up, RX end (ZH1.5
+# socket, plug entering from below) down. Front parts to yfront, back parts (socket) to yback.
+RAD = dict(x0=-6.9, x1=8.1, y0=33.3, y1=34.6, yfront=35.65, yback=29.55, z0=-39.7, z1=4.3)
+RAD_XC, RAD_ZC = (RAD["x0"] + RAD["x1"]) / 2, (RAD["z0"] + RAD["z1"]) / 2      # 0.6, -17.7
+APERTURE = dict(x0=-4.8, x1=4.75, z0=-36.6, z1=-1.9, y=RAD["y1"] + 0.05)     # TX + RX patch area
+BEAM_AZ, BEAM_EL = 60.0, 35.0       # manual: azimuth +-60 (across the PCB), pitch +-35 (along it)
 # board tray: rests on a 0.5 mm foam pad on the bank, posts up to the board's standoffs (M3x6 from below)
 TRAY = dict(x0=-52.5, x1=52.5, y0=-36.2, y1=31.5, z0=BANK["z1"] + 0.5, z1=BANK["z1"] + 1.7, rim=6.0, post_d=9.0,
             head_dz=1.0)   # screw head bottom sits 1.0 above the tray bottom
-ANTENNAS_X = (RAD["x0"] + 8.5, RAD["x0"] + 26.5)   # patch centres (model: +-9 mm about the PCB centre)
 LAMBDA = 299.792458 / 24.125                        # 12.43 mm in air
-RADOME_H = round(LAMBDA / 2, 2)     # 6.21: half a wavelength. Datasheet 8.3 prefers 1 or 1.5 wavelengths
-                                    # "if there is enough space"; half-wave multiples keep the wall echo in phase
+RADOME_H = round(LAMBDA / 2, 2)     # 6.21: half a wavelength (LD2450 manual section 9: integer multiples
+                                    # of half a wavelength, +-1.2 mm)
 EPS_R = 2.6                         # PETG relative permittivity (estimate; confirm with the supplier)
 FRONT_T = round(LAMBDA / 2 / EPS_R ** 0.5, 2)       # half wavelength in PETG = 3.85
 
 # cavity (inner) extents
 X_IN0, X_IN1 = -100.5, 100.5        # bank centred; grips at both ends
 Y_IN0 = -36.7                       # bank -36.47, board -36.48
-Y_IN1 = round(RAD["y1"] + RADOME_H, 2)   # 32.01; board top edge 31.78
+Y_IN1 = 32.01                       # board top edge 31.78
 Z_FLOOR = BANK["z0"] - CLR          # floor top
 Z_RIM = GLASS_TOP                   # body rim = glass top; lid sits on it
 Z_TOP = Z_RIM + LID_T               # lid top surface
 R_IN = R_V - WALL
+
+Y_WIN = round(RAD["y1"] + RADOME_H, 2)      # 40.81: inside of the head's front wall
+Y_FRONT = round(Y_WIN + FRONT_T, 2)         # 44.66: outside of it
+# optional HLK-LD2410B (PCB 35 x 7 x 1.0) upright beside the LD2450: PCB x 10..17, antenna face at the same
+# y 34.6, pin end (5 holes, 1.27 pitch) down. Model -> device: x = 13.5 + my, y = 33.6 + mz, z = -20.1 + mx.
+OPT = dict(x0=10.0, x1=17.0, y0=33.6, y1=34.6, z0=-37.6, z1=-2.6, xc=13.5, zc=-20.1, pin_z=-36.62,
+           yfront=35.5, yback=32.0)
+OPT_APERTURE = dict(x0=11.5, x1=15.5, z0=-31.6, z1=-8.6, y=OPT["y1"] + 0.05)   # its two patch antennas
+OPT_BEAM = 60.0                     # LD2410B manual: detection angle +-60 (taken as +-60 in both planes)
+# I2C-to-UART adapter (about 15 x 12 x 3) standing in a pocket in the chin, behind the LD2410B
+ADAPTER = dict(x0=10.5, x1=25.5, y0=28.95, y1=31.95, z0=-41.4, z1=-29.4)
+# radar head: outer x -19.5..30.5 (2 mm side walls; the right side holds the optional LD2410B), chin to
+# z -45.3, rear chin wall y 25.25..27.25, shelf z -31..-29 that fills the body's floor notch (the bank rests on it)
+HEAD = dict(x0=-19.5, x1=30.5, xi0=-17.5, xi1=28.5, y_back=25.25, y_main=Y_IN1, z0=-45.3, z_in=-43.3,
+            shelf0=-31.0, shelf1=Z_FLOOR, n0=-19.7, n1=30.7, fl_y0=32.21, fl_y1=34.66, fl_z=0.8, edge_r=1.2,
+            chin_c=3.8, front_c=2.0)
+HEAD_XC = (HEAD["x0"] + HEAD["x1"]) / 2
+# cradle posts: the PCB edges sit in slots, 0.2 mm short of the slot bottom. The middle post holds the
+# LD2450's right edge and the LD2410B's left edge.
+POST_Y = dict(back=32.2, slot0=33.2, slot1=34.7, front=35.6, opt_slot0=33.5)
+POST_BASE = RAD["z0"] - 0.05                         # the LD2450 rests on the post bases
+OPT_BASE = OPT["z0"] - 0.05                          # the LD2410B rests on its post bases
+LIPS_Z = ((POST_BASE, -37.6), (-0.9, RAD["z1"]))     # front lips only outside the LD2450 beam
+OPT_LIPS_Z = ((OPT_BASE, -33.5), (-6.7, RAD["z1"]))  # outside the LD2410B beam
+SHELF_SLOT = (-4.4, 5.5, RAD["yback"] - 0.2, Y_IN1 + 0.01)   # x0, x1, y0, y1: socket x -4.0..5.1 + plug
+SHELF_POCKET = (ADAPTER["x0"] - 0.2, ADAPTER["x1"] + 0.2, HEAD["y_back"] + 2.0 - 0.01, Y_IN1 + 0.01)
 
 # on/off button: YJ-GQ12BF-10EZ (12 mm flat-head latching, ring LED); see button.py
 BTN = dict(x=81.0, y=16.0, hole=12.2, head_d=13.9, head_h=1.6, pocket=14.6, panel=3.5, boss_d=20.0)
@@ -67,6 +106,19 @@ def box(x0, x1, y0, y1, z0, z1):
     return Pos(x0, y0, z0) * Box(x1 - x0, y1 - y0, z1 - z0, align=MIN)
 
 
+def prism_yz(pts, x0, x1):
+    """(y, z) outline extruded from x0 to x1 (placed by its bounding box, as prism_xz)."""
+    s = extrude(Plane.YZ * Polygon(*pts, align=None), x1 - x0)
+    return Pos(x0 - s.bounding_box().min.X, 0, 0) * s
+
+
+def prism_xz(pts, y0, y1):
+    """(x, z) outline extruded from y0 to y1 (the face normal, and so the extrude direction, follows the
+    outline's winding, so place the result by its bounding box)."""
+    s = extrude(Plane.XZ * Polygon(*pts, align=None), y1 - y0)
+    return Pos(0, y0 - s.bounding_box().min.Y, 0) * s
+
+
 OUT = dict(x0=X_IN0 - WALL, x1=X_IN1 + WALL, y0=Y_IN0 - WALL, y1=Y_IN1 + FRONT_T,
            z0=Z_FLOOR - FLOOR, z1=Z_RIM)
 
@@ -81,6 +133,17 @@ def outer_solid(z0, z1):
 
 def cavity(z0, z1, inset=0.0, r=R_IN):
     return rounded_slab(X_IN0 + inset, X_IN1 - inset, Y_IN0 + inset, Y_IN1 - inset, r - inset, z0, z1)
+
+
+def flange(s, grow=0.0, top=Z_RIM):
+    """Wedge flange on the head's side (s = -1 left, +1 right): 45 deg underside, top flush with the rim.
+    grow > 0 gives the matching rim pocket in the body (that much clearance)."""
+    h = HEAD
+    xw = -h["x0"] if s < 0 else h["x1"]               # this side's wall
+    off = xw - h["fl_z"] + grow * 2 ** 0.5            # underside: z = |x| - off (45 deg), 0.8 at the wall
+    x_in = xw - 0.2 - 0.3 * (grow > 0)                # overlaps the head wall / the notch
+    pts = [(x_in, x_in - off), (top + off, top), (x_in, top)]
+    return prism_xz([(s * x, z) for x, z in pts], h["fl_y0"] - grow, h["fl_y1"] + grow)
 
 
 def make_body():
@@ -117,7 +180,77 @@ def make_body():
                 c["z"] - c["h"] / 2, c["z"] + c["h"] / 2)
     for x, y in BOSSES:
         body -= Pos(x, y, OUT["z1"] - BOSS_DEPTH) * Cylinder(INSERT_HOLE / 2, BOSS_DEPTH + 1, align=UP)
+
+    # radar head notch: through the top wall, and through the floor where the head's shelf goes
+    n0, n1 = HEAD["n0"], HEAD["n1"]
+    body -= box(n0, n1, Y_IN1 - 0.01, OUT["y1"] + 1, OUT["z0"] - 1, Z_RIM + 1)
+    body -= box(n0, n1, HEAD["y_back"] - 0.2, Y_IN1 + 0.01, OUT["z0"] - 1, Z_FLOOR + R_B - FLOOR + 0.1)  # + inner fillet
+    for s in (-1, 1):                                                    # sloped rim pockets for the flanges
+        body -= flange(s, grow=0.2, top=Z_RIM + 0.5)
     return body
+
+
+def make_head():
+    """Radar head: a bay with 2 mm side walls, a 3.85 mm half-wave front wall 6.21 mm in front of the
+    antennas, and a chin below the back. The chin's rear edge has a 3.8 mm 45 deg chamfer and its front edge
+    a 2 mm one; its shelf (z -31..-29) fills the body's floor notch. Two slotted posts hold the module's
+    long edges; the module rests on the post bases, so the ZH1.5 plug under it carries no load. The top
+    is open: the module (plug and wires attached) slides down into the slots, and the lid tab closes it.
+    The right side is the optional LD2410B bay (middle post with a second slot, a right post, a pocket in
+    the chin for the I2C-to-UART adapter, reached through a gap in the shelf).
+    Prints upright, chin down, no supports (45 deg flanges and chamfers, short bridges only)."""
+    h = HEAD
+    c, fc = h["chin_c"], h["front_c"]
+    yb, ym, z0 = h["y_back"], h["y_main"], h["z0"]
+    outer = prism_yz([(yb, h["shelf1"]), (yb, z0 + c), (yb + c, z0), (Y_FRONT - fc, z0), (Y_FRONT, z0 + fc),
+                      (Y_FRONT, Z_RIM), (ym, Z_RIM), (ym, h["shelf1"])], h["x0"], h["x1"])
+    front = [e for e in outer.edges().filter_by(Axis.Z) if abs(e.center().Y - Y_FRONT) < 0.01]
+    outer = fillet(front, h["edge_r"])
+    # hollow: the rear chamfer is kept 2 mm thick (inner line offset by 2 * sqrt 2 along the 45 deg normal)
+    t = 2.0
+    k = c + t * 2 ** 0.5 - 2 * t                     # inner chamfer leg, 3.83
+    zi = h["z_in"]
+    yi = yb + t
+    hollow = prism_yz([(yi, h["shelf0"]), (yi, zi + k), (yi + k, zi), (Y_WIN, zi), (Y_WIN, Z_RIM + 1),
+                       (ym - 0.5, Z_RIM + 1), (ym - 0.5, h["shelf1"]), (ym, h["shelf1"]), (ym, h["shelf0"])],
+                      h["xi0"], h["xi1"])
+    head = outer - hollow
+    # slot in the shelf: the radar's ZH1.5 socket and plug pass down through it when the module goes in
+    head -= box(*SHELF_SLOT, h["shelf0"] - 0.1, h["shelf1"] + 0.1)
+    head -= box(*SHELF_POCKET, h["shelf0"] - 0.1, h["shelf1"] + 0.1)      # adapter goes down through here
+    for s in (-1, 1):
+        head += flange(s)
+
+    # cradle: slotted posts from the floor; webs tie the outer posts to the side walls at the top
+    p = POST_Y
+    lo = zi - 0.1
+
+    def lips(x0, x1, zs):
+        return [box(x0, x1, p["slot1"] - 0.01, p["front"], lo if za in (POST_BASE, OPT_BASE) else za, zb)
+                for za, zb in zs]
+    # left post: LD2450 left edge
+    post = box(-9.6, -6.1, p["back"], p["slot1"], lo, RAD["z1"])
+    for l in lips(-9.6, -6.1, LIPS_Z):
+        post += l
+    post -= box(-7.1, -6.0, p["slot0"], p["slot1"], POST_BASE, RAD["z1"] + 1)
+    head += post + box(h["xi0"] - 0.1, -9.59, p["back"], p["slot0"], -4.0, RAD["z1"])
+    # middle post: LD2450 right edge (slot x 7.2..8.3) and LD2410B left edge (slot x 9.8..10.9, with a
+    # rear relief so the LD2410B's back parts pass); lips outside both beams
+    post = box(7.3, 10.8, p["back"], p["slot1"], lo, RAD["z1"])
+    for l in lips(7.3, 10.8, LIPS_Z) + lips(9.0, 10.8, OPT_LIPS_Z):
+        post += l
+    post -= box(7.2, 8.3, p["slot0"], p["slot1"], POST_BASE, RAD["z1"] + 1)
+    post -= box(9.8, 10.9, p["opt_slot0"], p["slot1"], OPT_BASE, RAD["z1"] + 1)
+    post -= box(10.3, 10.9, p["back"] - 0.1, p["opt_slot0"] + 0.01, OPT_BASE, RAD["z1"] + 1)
+    head += post
+    # right post: LD2410B right edge, tied to the right wall at the top
+    post = box(16.2, 19.7, p["back"], p["slot1"], lo, RAD["z1"])
+    for l in lips(16.2, 19.7, OPT_LIPS_Z):
+        post += l
+    post -= box(16.1, 17.2, p["opt_slot0"], p["slot1"], OPT_BASE, RAD["z1"] + 1)
+    post -= box(16.1, 16.7, p["back"] - 0.1, p["opt_slot0"] + 0.01, OPT_BASE, RAD["z1"] + 1)
+    head += post + box(19.69, h["xi1"] + 0.1, p["back"], p["slot0"], -4.0, RAD["z1"])
+    return head
 
 
 def dish(x, y, d, depth):
@@ -126,31 +259,20 @@ def dish(x, y, d, depth):
 
 
 def make_tray():
-    """Board tray: a frame on the power bank (0.5 mm foam pad between), 4 posts up to the board's standoffs
-    (M3x6 cap screws from below, heads recessed), and the radar cradle under the board's top edge: a slotted
-    rail for the radar's bottom edge and two slotted posts (one just inside the pin end, one at the far end).
-    The board's lowest parts (z -12.1) clear the tray top (-13.1). Prints flat, no supports."""
-    t, r = TRAY, RAD
+    """Board tray: a frame on the power bank (0.5 mm foam pad between) and 4 posts up to the board's
+    standoffs (M3x6 cap screws from below, heads recessed). The radar now lives in the head, so the tray
+    is a plain frame with a centre rib. The board's lowest parts (z -12.1) clear the tray top (-13.1), and
+    the radar wires run between them. Prints flat, no supports."""
+    t = TRAY
     plate = box(t["x0"], t["x1"], t["y0"], t["y1"], t["z0"], t["z1"])
     w = t["rim"]
-    plate -= box(t["x0"] + w, t["x1"] - w, t["y0"] + w, r["y0"] - 4.0, t["z0"] - 1, t["z1"] + 1)   # lighten
-    plate -= box(r["x1"] + 6.0, t["x1"] - w, r["y0"] - 4.0 - 0.01, t["y1"] - w, t["z0"] - 1, t["z1"] + 1)
+    plate -= box(t["x0"] + w, t["x1"] - w, t["y0"] + w, t["y1"] - w, t["z0"] - 1, t["z1"] + 1)   # lighten
     plate += box(-1.5, 1.5, t["y0"], t["y1"], t["z0"], t["z1"])                                  # centre rib
-    reach = Y_IN1 - r["y1"]                                 # keep the plate out of the beam
-    plate -= box(ANTENNAS_X[0] - 2.5 - reach - 1, ANTENNAS_X[1] + 2.5 + reach + 1, r["y1"] + 1.2, t["y1"] + 1,
-                 t["z0"] - 1, t["z1"] + 1)
     tray = plate
     for x, y in STANDOFFS:
         post = Pos(x, y, t["z0"]) * Cylinder(t["post_d"] / 2, STANDOFF_BOT - t["z0"], align=UP)
         post &= box(x - 9, x + 9, Y_IN0 + 0.25, Y_IN1 - 0.25, t["z0"] - 1, STANDOFF_BOT + 1)   # clear of the walls
         tray += post
-    y0, y1 = r["y0"] - 1.2, r["y1"] + 1.2
-    rail = box(r["x0"] + 3.5, r["x1"] + 2.0, y0, y1, t["z1"] - 0.1, r["z0"] + 0.45)           # radar rail
-    rail -= Pos((r["x0"] + r["x1"]) / 2, y1, r["z0"] + 0.45) * Rot(45, 0, 0) * Box(r["x1"] - r["x0"] + 8, 1.0, 1.0)
-    tray += rail                                                     # (chamfered front edge clears the beam)
-    for xa, xb in ((r["x0"] + 1.7, r["x0"] + 3.0), (r["x1"] - 0.8, r["x1"] + 2.0)):
-        tray += box(xa, xb, y0, y1, t["z1"] - 0.1, r["z1"])                                     # slotted posts
-    tray -= box(r["x0"] - 1, r["x1"] + 0.15, r["y0"] - 0.15, r["y1"] + 0.15, r["z0"] - 0.05, r["z1"] + 1)
     for x, y in STANDOFFS:                                           # holes last, through post and plate
         tray -= Pos(x, y, t["z0"] - 1) * Cylinder(M3_CLR / 2, 12, align=UP)
         tray -= Pos(x, y, t["z0"] - 1) * Cylinder(5.8 / 2, 1 + t["head_dz"] + 3.0 + 0.2, align=UP)   # head pocket
@@ -160,6 +282,12 @@ def make_tray():
 def make_lid():
     lid = outer_solid(Z_RIM, Z_TOP)
     lid = fillet(lid.edges().group_by(Axis.Z)[-1], R_T)                 # rounded top edge
+    # front tab over the radar head (rounded front corners and top edges)
+    tab = rounded_slab(HEAD["x0"], HEAD["x1"], OUT["y1"] - 1.86, Y_FRONT, HEAD["edge_r"], Z_RIM, Z_TOP)
+    tab = fillet(tab.edges().group_by(Axis.Z)[-1], 1.0)
+    lid += tab
+    # keeper rib behind the optional LD2410B (behind its antenna plane, so out of both beams): stops it rising
+    lid += box(OPT["x0"] + 1.0, OPT["x1"] - 1.0, 32.3, OPT["y0"] - 0.1, OPT["z1"] + 0.5, Z_RIM + 0.01)
     w = WINDOW
     lid -= box(-w["w"] / 2, w["w"] / 2, w["cy"] - w["h"] / 2, w["cy"] + w["h"] / 2, Z_RIM - 1, Z_TOP + 1)
     lid -= Pos(0, w["cy"], Z_TOP - w["bevel"]) * extrude(Rectangle(w["w"], w["h"]), w["bevel"] + 0.01, taper=-44.9)
@@ -190,7 +318,7 @@ def make_lid():
 
 
 def build():
-    return {"body": make_body(), "lid": make_lid(), "tray": make_tray()}
+    return {"body": make_body(), "lid": make_lid(), "tray": make_tray(), "head": make_head()}
 
 
 if __name__ == "__main__":
@@ -199,5 +327,5 @@ if __name__ == "__main__":
         export_step(part, str(HERE / f"{name}.step"))
         bb = part.bounding_box()
         print(name, "valid" if part.is_valid else "INVALID", "solids", len(part.solids()),
-              "size", round(bb.size.X, 1), round(bb.size.Y, 1), round(bb.size.Z, 1),
+              "bbox", [round(v, 2) for v in (bb.min.X, bb.max.X, bb.min.Y, bb.max.Y, bb.min.Z, bb.max.Z)],
               "vol cm3", round(part.volume / 1000, 1))

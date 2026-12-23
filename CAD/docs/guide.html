@@ -51,7 +51,7 @@ code{background:#252a33;padding:1px 5px;border-radius:4px;font-size:12.5px}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head><body>
-<header><h1>Heartbeat scanner <span>v3</span></h1>
+<header><h1>Heartbeat scanner <span>v4</span></h1>
 <nav><button data-t="explore">Explore 3D</button><button data-t="film">Assembly film</button><button data-t="build">Build steps</button>
 <button data-t="how">How it works</button><button data-t="wire">Wiring</button><button data-t="inside">Inside</button>
 <button data-t="ergo">Ergonomics + button</button><button data-t="tests">Test report</button><button data-t="parts">Parts + files</button></nav></header>
@@ -64,7 +64,7 @@ code{background:#252a33;padding:1px 5px;border-radius:4px;font-size:12.5px}
 
 <template id="exploreT">
  <h2>Explore the device</h2>
- <p>Click the metal <b>on/off button</b> on the right of the lid, or press <kbd>P</kbd>. It goes down and latches, the ring lights up, and the screen starts sweeping.</p>
+ <p>Click the metal <b>on/off button</b> on the right of the lid, or press <kbd>P</kbd>. It goes down and latches, the ring lights up, and the screen comes on.</p>
  <button class="btn big" data-power onclick="G3D.togglePower()">Power: OFF</button>
  <div class="ctl"><h3>Views</h3><div class="row">
   <button class="btn" onclick="G3D.view('iso')">3/4 view</button><button class="btn" onclick="G3D.view('hand')">As you hold it</button>
@@ -74,31 +74,32 @@ code{background:#252a33;padding:1px 5px;border-radius:4px;font-size:12.5px}
   <label>Explode <input type="range" min="0" max="1" step="0.01" value="0" oninput="G3D.setExplode(+this.value)"></label>
   <label><input type="checkbox" onchange="G3D.setXray(this.checked)"> See-through case</label>
   <label><input type="checkbox" onchange="['lid','button','btnnut','lidscrew'].forEach(k=>G3D.setHidden(k,this.checked))"> Hide lid + button + screws</label>
-  <label><input type="checkbox" onchange="G3D.setHidden('board',this.checked)"> Hide screen board (see the tray + radar)</label>
-  <label><input type="checkbox" onchange="G3D.setHidden('body',this.checked)"> Hide body</label></div>
+  <label><input type="checkbox" onchange="G3D.setHidden('board',this.checked)"> Hide screen board (see the tray + radar wires)</label>
+  <label><input type="checkbox" onchange="['body','head'].forEach(k=>G3D.setHidden(k,this.checked))"> Hide body + radar head</label>
+  <label><input type="checkbox" onchange="G3D.setHidden('opt',this.checked)"> Hide optional LD2410B</label></div>
  <div class="ctl"><h3>Cut it open</h3>
   <label>Cut along <select id="clipAxis" onchange="clipUpd()"><option value="none">no cut</option><option value="x">length (x)</option><option value="y">depth (y)</option><option value="z">height (z)</option></select></label>
   <label>Position <input id="clipPos" type="range" min="0" max="1" step="0.005" value="0.5" oninput="clipUpd()"><span id="clipVal" style="width:60px"></span></label></div>
  <div class="ctl"><h3>Overlays</h3>
   <label><input type="checkbox" onchange="G3D.setZones(this.checked)"> Thumb zones (green = resting thumb, yellow = easy reach)</label>
-  <label><input type="checkbox" onchange="G3D.setBeam(this.checked)"> Radar beam (±60°)</label></div>
+  <label><input type="checkbox" onchange="G3D.setBeam(this.checked)"> Radar beam (±60° × ±35°)</label></div>
  <div class="card" id="card"><h3>Click any part</h3><p>Its name and job show up here.</p></div>
 </template>
 
 <template id="filmT">
  <h2>Assembly film</h2>
- <p>Every part, screw and wire comes together in build order, about 32 seconds. You can drag to look around while it plays.</p>
+ <p>Every part, screw and wire comes together in build order, about 36 seconds. You can drag to look around while it plays.</p>
  <div class="row"><button class="btn play" id="fplay" onclick="filmToggle()">❚❚ Pause</button>
   <select onchange="G3D.setSpeed(+this.value)"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
   <span id="ftime" style="font-variant-numeric:tabular-nums;color:#99a">0.0 s</span></div>
- <div class="ctl"><input id="fscrub" type="range" min="0" max="32.4" step="0.01" value="0" style="width:100%" oninput="G3D.pause();G3D.seek(+this.value);filmUi(+this.value,false)"></div>
+ <div class="ctl"><input id="fscrub" type="range" min="0" max="35.6" step="0.01" value="0" style="width:100%" oninput="G3D.pause();G3D.seek(+this.value);filmUi(+this.value,false)"></div>
  <h3>Chapters</h3><div id="chaps"></div>
 </template>
 
 <!-- ============ HOW IT WORKS ============ -->
 <section id="how">
 <h2>What the device does</h2>
-<p>A 24 GHz radar sends out radio waves and listens for the echoes that come back from people. From those it works out <b>how far away</b> someone is and whether they are <b>moving or still</b>, and it does this through the plastic case.
+<p>A 24 GHz radar sends out radio waves and listens for the echoes that come back from people. From those it works out <b>where</b> each person is (left/right and distance, up to 3 people at once) and <b>how fast</b> they move, and it does this through the plastic case.
 It sends those numbers to the ESP32 board many times a second. The board draws them on the 4.3" touchscreen as a radar sweep, with a blip for each person.</p>
 <div class="card"><svg class="dia" viewBox="0 0 1100 430" font-family="system-ui,sans-serif">
 <defs><marker id="arY" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#f5d000"/></marker>
@@ -106,8 +107,8 @@ It sends those numbers to the ESP32 board many times a second. The board draws t
 <g transform="translate(40,60)"><circle cx="40" cy="20" r="16" fill="#8fa6d8"/><rect x="22" y="40" width="36" height="62" rx="14" fill="#8fa6d8"/><text x="40" y="128" fill="#ccc" font-size="14" text-anchor="middle">Person</text></g>
 <g fill="none" stroke="#5aa0ff" stroke-width="3"><path d="M150,70 q22,40 0,80"/><path d="M180,55 q32,55 0,110"/><path d="M210,40 q42,70 0,140"/></g>
 <text x="185" y="205" fill="#5aa0ff" font-size="13" text-anchor="middle">24 GHz echo</text>
-<rect x="250" y="70" width="190" height="80" rx="8" fill="#2230c8"/><text x="345" y="102" fill="#fff" font-size="16" font-weight="600" text-anchor="middle">LD2410B radar</text>
-<text x="345" y="124" fill="#dde" font-size="12" text-anchor="middle">distance + moving / still</text>
+<rect x="250" y="70" width="190" height="80" rx="8" fill="#2230c8"/><text x="345" y="102" fill="#fff" font-size="16" font-weight="600" text-anchor="middle">HLK-LD2450 radar</text>
+<text x="345" y="124" fill="#dde" font-size="12" text-anchor="middle">x, y + speed of up to 3 people</text>
 <line x1="440" y1="110" x2="600" y2="110" stroke="#f5d000" stroke-width="4" marker-end="url(#arY)"/>
 <text x="520" y="98" fill="#f5d000" font-size="13" text-anchor="middle">data (UART, 256000 baud)</text><text x="520" y="130" fill="#aab" font-size="12" text-anchor="middle">radar TX → GPIO6</text>
 <text x="755" y="30" fill="#ccc" font-size="13" text-anchor="middle">Waveshare 4.3" touchscreen board</text>
@@ -124,27 +125,40 @@ It sends those numbers to the ESP32 board many times a second. The board draws t
 <path d="M640,190 L640,260 L345,260 L345,155" stroke="#e53935" stroke-width="3" fill="none" stroke-dasharray="7 4" marker-end="url(#arR)"/>
 <text x="490" y="252" fill="#e57373" font-size="12" text-anchor="middle">board passes 5 V + GND on to the radar</text>
 </svg></div>
-<div class="card note"><b>Power path:</b> bank → USB cable → on/off button → board → radar. Expect about 0.3 to 0.45 A, so roughly <b>12 to 18 hours</b> per charge.</div>
-<div class="card note"><b>Data path:</b> one wire, from the radar's TX pin to the board's GPIO6. The radar talks and the board listens.</div>
-<div class="card note"><b>Radar window:</b> the radar stands on its edge under the board's top edge, antennas facing forward, <b>6.2 mm</b> (half a wavelength at 24 GHz) behind a <b>3.85 mm</b> top wall. 3.85 mm is half a wavelength inside PETG, so the reflections from the wall's two faces cancel and the radar sees through it. The LD2410B manual prefers a 12.4 or 18.6 mm gap "if there is enough space"; the full-height screen leaves no room for that, and half-wave multiples keep the wall echo in phase.</div>
-<div class="card warn"><b>Check the range before the final print:</b> the beam leaves through a 10 mm slot between the board's underside and the top of the power bank, so their edges clip part of the ±60° cone near the wall. The test suite marks this as a WARN. Power it up in the first print and walk away from it: it should still pick up a person a few metres off.</div>
+<div class="card note"><b>Power path:</b> bank → USB cable → on/off button → board → radar. The LD2450 draws about 0.12 A on average, so expect about 0.4 to 0.5 A in all: roughly <b>12 to 15 hours</b> per charge.</div>
+<div class="card note"><b>Data path:</b> one wire, from the radar's TX pin to the board's GPIO6. The radar talks and the board listens. The radar's RX pin is held high through a <b>10 kΩ pull-up to 3V3</b>, so it idles like an unused serial line and a real wire can replace the resistor later.</div>
+<div class="card note"><b>Radar window:</b> the LD2450 stands <b>upright in a printed radar head</b> at the centre of the top edge, antennas facing forward, <b>6.2 mm</b> (half a wavelength at 24 GHz) behind the head's <b>3.85 mm</b> front wall. 3.85 mm is half a wavelength inside PETG, so the reflections from the wall's two faces cancel and the radar sees through it (LD2450 manual, section 9: gap a whole number of half wavelengths, wall half a wavelength in the material).</div>
+<div class="card note"><b>Why a head that sticks out:</b> the LD2450's wide <b>±60°</b> view runs across its short (15 mm) side and its narrow <b>±35°</b> view along its 44 mm length. Held flat with the top edge pointing forward, a left/right fan needs the module standing upright, and 44 mm doesn't fit in the 33.8 mm-thick case. So it lives in a head that juts 8.8 mm out of the top edge and has a chin 14.3 mm below the back. Nothing printed, no wire and no screw sits in the ±60° × ±35° beam (checked in the test report).</div>
+<div class="card note"><b>Optional second radar:</b> the head has a spare bay to the right of the LD2450 for an <b>HLK-LD2410B</b> (35 × 7 mm), shown see-through in the 3D views. It faces out through the same window at the same 6.2 mm gap, and its ±60° beam and the LD2450's ±60° × ±35° beam don't touch each other's module. A thumbnail-size <b>I2C-to-UART adapter</b> (about 15 × 12 × 3 mm) stands in a pocket in the chin behind it. You don't need either part to build the device; the firmware has to support the adapter before the LD2410B does anything.</div>
+<div class="card warn"><b>Check on the first print:</b><ul>
+<li><b>Two people, two dots.</b> Power it up with 2 people in view. If only one dot shows, the module started in single-target mode: free a GPIO, run a wire from it to the radar's RX in place of the 10 kΩ resistor, and let the firmware send the multi-target command at boot (the command builders are in <code>display/model/ld2450.h</code>).</li>
+<li><b>Left is left.</b> Walk across in front of it from left to right: the dot must move the same way on the screen. The module sits upside down compared with the manual's wall-mount picture (connector down), so if the dot moves the wrong way, flip the sign of x in the firmware.</li>
+<li><b>Range.</b> Walk away from it: it should still pick up a person a few metres off.</li></ul></div>
 </section>
 
 <!-- ============ WIRING ============ -->
 <section id="wire">
-<h2>Wiring: radar (3 wires) + on/off button (in the USB cable)</h2>
+<h2>Wiring: radar (4 wires, one through a 10 kΩ resistor) + on/off button (in the USB cable)</h2>
 <div class="card"><svg class="dia" viewBox="0 0 1100 650" font-family="system-ui,sans-serif">
-<rect x="40" y="60" width="200" height="300" rx="8" fill="#2230c8"/><text x="140" y="45" fill="#fff" font-size="15" font-weight="600" text-anchor="middle">LD2410B radar (pin end)</text>
-<g font-size="14" fill="#fff"><circle cx="215" cy="100" r="8" fill="#ddd"/><text x="60" y="105">1  OUT</text><text x="150" y="105" fill="#8a93c9" font-size="12">not used</text>
-<circle cx="215" cy="160" r="8" fill="#ddd"/><text x="60" y="165">2  TX</text><circle cx="215" cy="220" r="8" fill="#ddd"/><text x="60" y="225">3  RX</text><text x="150" y="225" fill="#8a93c9" font-size="12">not used</text>
-<circle cx="215" cy="280" r="8" fill="#ddd"/><text x="60" y="285">4  GND</text><circle cx="215" cy="340" r="8" fill="#ddd"/><text x="60" y="345">5  VCC</text></g>
+<rect x="40" y="60" width="200" height="300" rx="8" fill="#2230c8"/><text x="140" y="45" fill="#fff" font-size="15" font-weight="600" text-anchor="middle">HLK-LD2450 (ZH1.5 socket)</text>
+<g font-size="14" fill="#fff"><circle cx="215" cy="110" r="8" fill="#ddd"/><text x="60" y="115">5V</text>
+<circle cx="215" cy="180" r="8" fill="#ddd"/><text x="60" y="185">RX</text><circle cx="215" cy="250" r="8" fill="#ddd"/><text x="60" y="255">TX</text>
+<circle cx="215" cy="320" r="8" fill="#ddd"/><text x="60" y="325">GND</text><text x="60" y="350" fill="#8a93c9" font-size="11">order as on the module's silkscreen</text></g>
 <rect x="700" y="60" width="360" height="300" rx="8" fill="#0d4099"/><text x="880" y="45" fill="#fff" font-size="15" font-weight="600" text-anchor="middle">Waveshare board (PH2.0 headers, left edge)</text>
-<rect x="720" y="80" width="320" height="110" rx="6" fill="#0a2f70" stroke="#5aa0ff"/><text x="735" y="102" fill="#9fc3ff" font-size="13" font-weight="600">"Sensor AD" header (3-pin)</text>
-<circle cx="735" cy="160" r="8" fill="#eee"/><text x="752" y="165" fill="#fff" font-size="14">GPIO6 (AD pin)</text>
-<rect x="720" y="210" width="320" height="130" rx="6" fill="#0a2f70" stroke="#5aa0ff"/><text x="735" y="232" fill="#9fc3ff" font-size="13" font-weight="600">"I2C" header (4-pin)</text>
-<circle cx="735" cy="280" r="8" fill="#eee"/><text x="752" y="285" fill="#fff" font-size="14">GND</text><circle cx="735" cy="320" r="8" fill="#eee"/><text x="752" y="325" fill="#fff" font-size="14">VCC (jumper H8 → 5 V)</text>
-<path d="M223,160 L727,160" stroke="#f5d000" stroke-width="5"/><path d="M223,280 L727,280" stroke="#222" stroke-width="6"/><path d="M223,340 C450,340 500,320 727,320" stroke="#e53935" stroke-width="5" fill="none"/>
-<text x="475" y="150" fill="#f5d000" font-size="13" text-anchor="middle">yellow: TX → GPIO6</text><text x="475" y="270" fill="#aaa" font-size="13" text-anchor="middle">black: GND → GND</text><text x="475" y="350" fill="#e57373" font-size="13" text-anchor="middle">red: VCC → 5 V</text>
+<rect x="720" y="76" width="320" height="130" rx="6" fill="#0a2f70" stroke="#5aa0ff"/><text x="735" y="98" fill="#9fc3ff" font-size="13" font-weight="600">"Sensor AD" header (3-pin)</text>
+<circle cx="735" cy="180" r="8" fill="#eee"/><text x="752" y="185" fill="#fff" font-size="14">3V3</text><text x="800" y="185" fill="#9fc3ff" font-size="12">(GND pin not used)</text>
+<circle cx="735" cy="130" r="8" fill="#eee"/><text x="752" y="135" fill="#fff" font-size="14">GPIO6 (AD pin)</text>
+<rect x="720" y="220" width="320" height="125" rx="6" fill="#0a2f70" stroke="#5aa0ff"/><text x="735" y="242" fill="#9fc3ff" font-size="13" font-weight="600">"I2C" header (4-pin; SDA, SCL not used)</text>
+<circle cx="735" cy="280" r="8" fill="#eee"/><text x="752" y="285" fill="#fff" font-size="14">VCC (jumper H8 → 5 V)</text><circle cx="735" cy="320" r="8" fill="#eee"/><text x="752" y="325" fill="#fff" font-size="14">GND</text>
+<path d="M223,110 C450,110 500,280 727,280" stroke="#e53935" stroke-width="5" fill="none"/>
+<path d="M223,250 C450,250 520,130 727,130" stroke="#f5d000" stroke-width="5" fill="none"/>
+<path d="M223,320 L727,320" stroke="#222" stroke-width="6"/>
+<path d="M223,180 L610,180 l7,-12 l12,24 l12,-24 l12,24 l12,-24 l12,24 l7,-12 L727,180" stroke="#43a047" stroke-width="5" fill="none"/>
+<text x="330" y="172" fill="#8fd694" font-size="13" text-anchor="middle">green: RX → 10 kΩ → 3V3 (pull-up)</text><text x="655" y="208" fill="#8fd694" font-size="12" text-anchor="middle">10 kΩ</text>
+<text x="330" y="100" fill="#e57373" font-size="13" text-anchor="middle">red: 5V → VCC</text><text x="600" y="120" fill="#f5d000" font-size="13" text-anchor="middle">yellow: TX → GPIO6</text>
+<text x="475" y="342" fill="#aaa" font-size="13" text-anchor="middle">black: GND → GND</text>
+<text x="40" y="386" fill="#9aa0ad" font-size="12">The 10 kΩ resistor goes inline in the green wire, under 12 mm of heat-shrink. To send commands to the radar later, replace it with a wire from a free GPIO.</text>
+<text x="40" y="403" fill="#9aa0ad" font-size="12">Optional LD2410B: pins 2-5 to the I2C-UART adapter; adapter SDA/SCL into the I2C plug's free pins, its 5 V/GND spliced onto red/black.</text>
 <text x="40" y="420" fill="#fff" font-size="15" font-weight="600">USB cable with the on/off button spliced in (button pins: C, NO, LED+, LED−)</text>
 <rect x="40" y="450" width="110" height="60" rx="6" fill="#30343c"/><text x="95" y="486" fill="#ddd" font-size="13" text-anchor="middle">90° USB-A (bank)</text>
 <rect x="950" y="450" width="110" height="60" rx="6" fill="#30343c"/><text x="1005" y="486" fill="#ddd" font-size="13" text-anchor="middle">USB-C (board)</text>
@@ -160,7 +174,9 @@ It sends those numbers to the ESP32 board many times a second. The board draws t
 <text x="300" y="520" fill="#e57373" font-size="12" text-anchor="middle">red 5 V wire, cut here</text>
 </svg></div>
 <div class="card warn"><b>Before soldering:</b><ul>
-<li><b>Set jumper H8 to 5 V</b> (I2C header VCC); the radar needs 5 V.</li>
+<li><b>Set jumper H8 to 5 V</b> (I2C header VCC); the radar needs 5 V and over 200 mA of headroom.</li>
+<li><b>Go by the radar's silkscreen</b> (5V, RX, TX, GND), not by wire colours: ZH1.5 leads come in any colours.</li>
+<li>If your LD2450 has a <b>black 2×4 pin header on its back</b> (V1.0 boards), desolder it or clip its pins flush: the head has no room for it.</li>
 <li><b>Match pins by the board's silkscreen labels</b>, not by position in this drawing; check the pin order inside each PH2.0 plug with a multimeter.</li>
 <li>Find the USB cable's 5 V wire with a multimeter before cutting it: you should read about 5 V between it and black with the bank plugged in. Red is usual, but not on every cable.</li>
 <li>The button's LED has no polarity, per its datasheet. Buy the <b>6 V LED</b> version, which is fine on 5 V, or a 3 V version with a 220 Ω resistor in series.</li>
@@ -172,10 +188,11 @@ It sends those numbers to the ESP32 board many times a second. The board draws t
 <h2>Inside the case: true-scale cuts of the real 3D models</h2>
 <p>Each drawing shows the device cut in half, seen from the button end. You can also cut it live: <b>Explore 3D → Cut it open</b>.</p>
 <div class="secs">
-<div class="card"><b>A: through the radar (x = −26 mm)</b><img src="section-x-26.svg"><ol class="legend">
-<li>Lid / bezel (3 mm), its 1.5 mm lip clamps the glass</li><li>Screen glass + board</li><li>Board circuit board</li>
-<li><b>Radar</b> on its edge under the board's top edge, antennas facing right</li><li><b>6.2 mm air gap</b>: half a radar wavelength</li><li><b>Top wall 3.85 mm</b>: half a wavelength in PETG, so the radar "sees through" it</li>
-<li>Tray cradle: slotted rail under the radar's bottom edge (front edge chamfered, clear of the beam)</li><li>Board tray, on a foam pad</li><li>Power bank (0.2 mm play)</li><li>Body: 2 mm walls, rounded bottom edge</li></ol></div>
+<div class="card"><b>A: through the radar head (x = 0.6 mm)</b><img src="section-x0.svg"><ol class="legend">
+<li>Lid / bezel; its <b>front tab</b> closes the top of the radar head</li><li>Screen glass + board</li><li>Board circuit board</li>
+<li><b>HLK-LD2450</b> standing upright in the head's slots, antennas facing right</li><li><b>6.2 mm air gap</b>: half a radar wavelength</li><li><b>Head front wall 3.85 mm</b>: half a wavelength in PETG, so the radar "sees through" it</li>
+<li>ZH1.5 plug in the radar's socket. It carries no load: the module stands on the two post bases</li><li>Head shelf: fills the notch in the body floor, and the power bank's edge rests on it</li>
+<li>Radar wires along the chin floor, then up beside the left post and back under the board</li><li>Board tray, on a foam pad</li><li>Power bank (0.2 mm play)</li><li>Body: 2 mm walls, rounded bottom edge</li></ol></div>
 <div class="card"><b>B: through a tray post (x = +49 mm)</b><img src="section-x49.svg"><ol class="legend">
 <li>Lid</li><li>Board standoff (gold)</li><li>Tray post: M3×6 screw up into the standoff, head recessed</li><li>Same at the other corner (4 screws)</li><li>Foam pad between the tray and the bank</li><li>Power bank</li><li>Top wall</li></ol></div>
 <div class="card"><b>C: through the on/off button (x = +81 mm)</b><img src="section-x81.svg"><ol class="legend">
@@ -186,21 +203,22 @@ It sends those numbers to the ESP32 board many times a second. The board draws t
 <!-- ============ ERGONOMICS ============ -->
 <section id="ergo">
 <h2>Ergonomics: how it's held, and why the button is where it is</h2>
-<p>You hold it <b>like a handheld console</b>: both hands on the round ends, screen facing you, radar edge pointing forward. The screen now fills the face from top to bottom; the two ends beside it are the grips, and your thumbs land there naturally.</p>
+<p>You hold it <b>like a handheld console</b>: both hands on the round ends, screen facing you, radar edge pointing forward. The screen fills the face from top to bottom; the two ends beside it are the grips, and your thumbs land there naturally. The radar head in the middle of the far edge points its ±60° fan left and right in front of you, level with the device.</p>
 <div class="card"><svg class="dia" viewBox="0 0 700 320" font-family="system-ui,sans-serif">
 <defs><marker id="arB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5aa0ff"/></marker></defs>
 <ellipse cx="24" cy="200" rx="52" ry="88" fill="#8fa6d8" opacity=".28"/><ellipse cx="676" cy="200" rx="52" ry="88" fill="#8fa6d8" opacity=".28"/>
 <rect x="42.5" y="40" width="615" height="223.7" rx="96" fill="#3b4250" stroke="#9aa3b5" stroke-width="2"/>
 <rect x="196.4" y="58.7" width="307.3" height="192.2" rx="3" fill="#0b1220" stroke="#5aa0ff"/><text x="350" y="160" fill="#5aa0ff" font-size="15" text-anchor="middle">screen (full height)</text>
-<rect x="218" y="70.2" width="105" height="3" fill="#2230c8" stroke="#8fa6ff" stroke-dasharray="3 2"/><text x="270.5" y="88" fill="#8fa6ff" font-size="11" text-anchor="middle">radar, under the screen</text>
-<path d="M270.5,40 L270.5,8" stroke="#5aa0ff" stroke-width="3" marker-end="url(#arB)"/>
+<path d="M352,46 L271,0 L433,0 Z" fill="#5aa0ff" opacity=".16"/>
+<rect x="291.5" y="13.6" width="117" height="30" rx="3.6" fill="#3b4250" stroke="#9aa3b5" stroke-width="2"/>
+<rect x="329.5" y="43.8" width="45" height="3.9" fill="#2230c8" stroke="#8fa6ff"/><text x="470" y="30" fill="#8fa6ff" font-size="11">radar head: ±60° fan</text>
 <circle cx="593" cy="101.1" r="42" fill="#2a2f3a" stroke="#f2b628" stroke-width="2"/><circle cx="593" cy="101.1" r="21" fill="#c9ccd2"/><circle cx="593" cy="101.1" r="17" fill="none" stroke="#3ecf7a" stroke-width="3"/>
 <circle cx="107" cy="101.1" r="42" fill="#2a2f3a" stroke="#888" stroke-width="2"/><text x="107" y="105" fill="#aaa" font-size="12" text-anchor="middle">thumb rest</text>
 <path d="M692,270 Q650,210 612,125" stroke="#f2b628" stroke-width="16" stroke-linecap="round" fill="none" opacity=".55"/><path d="M8,270 Q50,210 88,125" stroke="#f2b628" stroke-width="16" stroke-linecap="round" fill="none" opacity=".35"/>
 <path d="M593,282 L657.5,282" stroke="#ddd"/><path d="M593,277 L593,287 M657.5,277 L657.5,287" stroke="#ddd"/><text x="625" y="300" fill="#ddd" font-size="12" text-anchor="middle">21.5 mm</text>
 <path d="M545,101.1 L545,263.7" stroke="#ddd"/><path d="M540,101.1 L550,101.1 M540,263.7 L550,263.7" stroke="#ddd"/><text x="537" y="190" fill="#ddd" font-size="12" text-anchor="end">54 mm</text>
 <text x="593" y="160" fill="#f2b628" font-size="13" text-anchor="middle">on/off button</text>
-<text x="350" y="314" fill="#aaa" font-size="12" text-anchor="middle">top view, to scale (205 × 74.6 mm, R32 ends); you are at the bottom edge</text>
+<text x="350" y="314" fill="#aaa" font-size="12" text-anchor="middle">top view, to scale (205 × 83.4 mm with the radar head, R32 ends); you are at the bottom edge</text>
 </svg></div>
 <h3>What the research says, and what the design does</h3>
 <table>
@@ -210,9 +228,10 @@ It sends those numbers to the ESP32 board many times a second. The board draws t
 <tr><td>Prevent accidental presses by recessing or guarding the control.</td><td><a href="https://www.denix.osd.mil/soh/denix-files/sites/21/2016/03/02_MIL-STD-1472F-Human-Engineering.pdf">MIL-STD-1472F</a></td><td>The head sits 1.4 mm below the lid inside the dish, so a deliberate thumb press works but brushing past or setting it face-down does not. It is also a latching switch, so it needs a full 2.3 mm press.</td></tr>
 <tr><td>The user should be able to tell the state.</td><td>general practice</td><td>Latching feel (the head rests 1 mm lower when ON), plus a ring LED that glows while powered.</td></tr>
 <tr><td>Rounded edges where the hand presses.</td><td><a href="https://patents.justia.com/patent/20250058213">Controller ergonomics patent</a>; <a href="https://www.techradar.com/news/the-ultimate-gaming-controllers-for-comfort-an-experts-guide">TechRadar</a></td><td>R32 round grip ends (console style), R4 bottom edge, R1.5 lid edge, and flush countersunk screws.</td></tr>
-<tr><td>Hands must stay out of the radar's view, because moving hands show up as targets.</td><td>LD2410B manual</td><td>The radar faces out of the far edge, under the screen. Your hands on the ends sit behind its antenna plane, well outside its ±60° view.</td></tr>
+<tr><td>Hands must stay out of the radar's view, because moving hands show up as targets.</td><td>HLK-LD2450 manual</td><td>The radar sits in the middle of the far edge and faces away from you. Your hands on the ends sit 14 mm behind its antenna plane, outside its ±60° view.</td></tr>
 </table>
-<div class="card good"><b>Full-height screen:</b> the case is only as tall as the board (74.6 mm). The lid's 1.5 mm lip over the glass leaves a 6.2 mm bezel on the radar edge and 4.3 mm on the near edge; the radar moved under the screen to make that possible.</div>
+<div class="card good"><b>Full-height screen:</b> the case is only as tall as the board (74.6 mm). The lid's 1.5 mm lip over the glass leaves a 6.2 mm bezel on the far edge and 4.3 mm on the near edge. Only the 50 mm-wide radar head (with room for the optional second radar) sticks out of the far edge.</div>
+<div class="card note"><b>On a desk:</b> lying on its back, it rests on the head's chin and the back's bottom edge, so the screen tilts about <b><span id="tilt">13</span>°</b> toward you, like a small stand. The chin's edges are chamfered so it slides on and off the desk without catching.</div>
 <div class="card warn"><b>Limits on the grip shape:</b> the power bank (149 × 68 × 14 mm) fills most of the case's length and depth, and the case prints flat on the bed, so the back is flat rather than a sculpted Joy-Con or Wii-remote grip. The console feel comes from the round ends, the rounded edges, the centred weight and the two thumb dishes.</div>
 <div class="card note"><b>Why a metal latching button instead of a printed one:</b> a sealed 12 mm metal button (IP65, <a href="https://yijiabutton.com/wp-content/uploads/2023/10/4.-YJ-GQ12-Specification.pdf">datasheet</a>) has a crisp, consistent click and its own guide, so nothing printed can bind or wobble. It mounts in a 3.5 mm boss under the lid with its nut, so the 3 mm lid doesn't flex when you press it.</div>
 <div class="card"><b>Button cross-section</b> (true scale)<img src="section-x81.svg" style="width:100%;max-width:620px;display:block;background:#fafafa;border-radius:8px;margin-top:8px"></div>
@@ -223,9 +242,11 @@ It sends those numbers to the ESP32 board many times a second. The board draws t
 <p>Every check runs on the real 3D models (<code>housing/test_housing.py</code>). It covers:</p>
 <ul>
 <li>every printed part and screw against every other part;</li>
-<li>each part's path into place: the bank, the tray + board + radar, and the lid;</li>
+<li>each part's path into place: the radar head, the radar, the bank, the tray, the board and the lid;</li>
 <li>wall thickness and overhangs;</li>
-<li>the radar window rules;</li>
+<li>the radar window rules and the full ±60° × ±35° beam;</li>
+<li>the radar mount and its 4 wires;</li>
+<li>the optional LD2410B bay: its fit, its own beam and the adapter's wires;</li><li>how it sits on a desk;</li>
 <li>the screws and the button.</li>
 </ul>
 <div class="stats" id="tstats"></div><div class="card" style="max-width:1250px"><table id="ttable"><tr><td>Loading…</td></tr></table></div></section>
@@ -235,9 +256,11 @@ It sends those numbers to the ESP32 board many times a second. The board draws t
 <div class="card"><table>
 <tr><th>Part</th><th>Qty</th><th>Exact spec / notes</th></tr>
 <tr><td>Waveshare ESP32-S3-Touch-LCD-4.3 (SKU 25948)</td><td>1</td><td>with its 4 corner standoffs (confirm they're M3; the CAD assumes M3)</td></tr>
-<tr><td>HLK-LD2410B radar</td><td>1</td><td></td></tr>
+<tr><td><b>HLK-LD2450</b> 24 GHz radar module (Hi-Link)</td><td>1</td><td>44 × 15 mm, 5 V. From Hi-Link's own shops, e.g. <a href="https://openelab.com/products/hilink-ld2450-motion-tracking-radar">openelab (vendor Hi-Link)</a>, US$88.80 for 10, or Hi-Link's AliExpress store. If it has the black 2×4 header on the back, remove it.</td></tr>
 <tr><td>Anker 313 PowerCore 10K (A1109)</td><td>1</td><td>149 × 68 × 14 mm, centred under the tray</td></tr>
-<tr><td>PH2.0 to DuPont cables (3- and 4-pin)</td><td>1 set</td><td>cut off the DuPont ends and solder them to radar pins 2, 4, 5</td></tr>
+<tr><td>JST <b>ZH1.5 4-pin</b> lead, about 15 cm (often in the radar's box)</td><td>1</td><td>plugs into the radar</td></tr>
+<tr><td>PH2.0 to DuPont cables (3- and 4-pin)</td><td>1 set</td><td>cut off the DuPont ends and splice them to the ZH1.5 lead: 5V and GND to the 4-pin (I2C) plug, TX and RX to the 3-pin (Sensor AD) plug</td></tr>
+<tr><td>10 kΩ resistor, ⅛ or ¼ W</td><td>1</td><td>inline in the radar's RX wire (pull-up to 3V3)</td></tr>
 <tr><td><b>Short USB-A to USB-C cable with a 90° (right-angle) USB-A plug</b>, 15 to 30 cm</td><td>1</td><td>a straight USB-A plug doesn't fit beside the charging tunnel; its red 5 V wire is cut for the button</td></tr>
 <tr><td><b>On/off button</b>: 12 mm metal latching push button, flat head, ring LED (YIJIA <b>YJ-GQ12BF-10EZ</b> or equal)</td><td>1</td><td>M12 × 0.75 thread, latching (self-locking), 1NO, <b>6 V LED</b>, pin terminals. Comes with its nut and O-ring.</td></tr>
 <tr><td>Hook-up wire, 24 AWG, red + black</td><td>≈ 40 cm</td><td>button C, NO and LED− wires, with slack so the lid can open</td></tr>
@@ -246,36 +269,41 @@ It sends those numbers to the ESP32 board many times a second. The board draws t
 <tr><td><b>M3×10 countersunk socket screws</b>, DIN 7991 / ISO 10642</td><td>4</td><td>lid to body; heads end up flush; 2 mm hex key</td></tr>
 <tr><td><b>M3×6 socket head cap screws</b>, DIN 912 / ISO 4762</td><td>4</td><td>up through the tray posts into the board standoffs; 2.5 mm hex key</td></tr>
 <tr><td>Foam pad, 0.5 to 1 mm (EVA sheet or foam tape), about 150 × 70 mm</td><td>1</td><td>between the bank and the tray; takes up the bank's thickness tolerance so the lid clamps the glass without rattling</td></tr>
-<tr><td>Heat-shrink tubing, 2 to 3 mm</td><td>≈ 20 cm</td><td>every soldered joint</td></tr>
-<tr><td>Printed: <b>body</b>, <b>lid</b> and <b>board tray</b></td><td>3</td><td><b>PETG</b>, 0.4 mm nozzle, 0.2 mm layers, no supports. Body: floor on the bed, <b>100% infill</b> (the 3.85 mm radar wall must be solid). Lid: <b>top face on the bed</b>, 4 walls, 20% infill. Tray: flat side down, 3 walls, 30% infill.</td></tr>
+<tr><td><i>Optional:</i> <b>HLK-LD2410B</b> 24 GHz radar (Hi-Link), 35 × 7 mm</td><td>0 or 1</td><td>a second radar in the head's spare bay; pins 2 to 5 wired to the adapter below (pin 1 OUT unused)</td></tr>
+<tr><td><i>Optional:</i> I2C-to-UART adapter board, about 15 × 12 × 3 mm, 3.3 V I2C</td><td>0 or 1</td><td>only with the LD2410B; stands in the chin pocket. Check its I2C address doesn't clash with the board's touch controller and that it runs at 3.3 V logic</td></tr>
+<tr><td>Heat-shrink tubing, 2 to 3 mm</td><td>≈ 30 cm</td><td>every soldered joint, and 12 mm over the 10 kΩ resistor</td></tr>
+<tr><td>Printed: <b>body</b>, <b>lid</b>, <b>board tray</b> and <b>radar head</b></td><td>4</td><td><b>PETG</b>, 0.4 mm nozzle, 0.2 mm layers, no supports. Radar head: <b>upright, chin on the bed</b>, <b>100% infill</b> (the 3.85 mm radar wall must be solid). Body: floor on the bed, 4 walls, 30% infill. Lid: <b>top face on the bed</b>, 4 walls, 20% infill. Tray: flat side down, 3 walls, 30% infill.</td></tr>
 </table></div>
 <div class="card"><b>Tools:</b> 3D printer (205 × 75 mm footprint, fits a 220 bed), soldering iron (also presses in the inserts), solder, wire stripper, multimeter, 16 mm spanner or pliers for the button nut, 2 and 2.5 mm hex keys.</div>
 <div class="card"><b>Files to make it</b> (in the repo's <code>CAD/</code> folder):<ul>
-<li><a href="../housing/body.stl">housing/body.stl</a>, <a href="../housing/lid.stl">housing/lid.stl</a> and <a href="../housing/tray.stl">housing/tray.stl</a>: ready to slice</li>
-<li><a href="../housing/body.step">body.step</a>, <a href="../housing/lid.step">lid.step</a> and <a href="../housing/tray.step">tray.step</a>: for editing in any CAD program</li>
+<li><a href="../housing/body.stl">housing/body.stl</a>, <a href="../housing/lid.stl">housing/lid.stl</a>, <a href="../housing/tray.stl">housing/tray.stl</a> and <a href="../housing/head.stl">housing/head.stl</a>: ready to slice</li>
+<li><a href="../housing/body.step">body.step</a>, <a href="../housing/lid.step">lid.step</a>, <a href="../housing/tray.step">tray.step</a> and <a href="../housing/head.step">head.step</a>: for editing in any CAD program</li>
+<li><code>hlk-ld2450/HLK-LD2450.step</code>: the radar module (from Hi-Link's manual and 3D model)</li>
 <li><code>housing/housing.py</code>: the parametric source (build123d). Every dimension is a named number at the top of the file.</li>
 <li><code>housing/button/*.step</code> and <code>housing/hardware/*.step</code>: the button and the screws and inserts, in place</li>
-<li><code>assembly/radar-device-harness.step</code>: power bank, radar and all wires, in place</li>
+<li><code>assembly/radar-device-harness.step</code>: power bank, radar, ZH1.5 plug, 10 kΩ resistor and all wires, in place</li>
+<li><code>assembly/optional-ld2410b.step</code>: the optional LD2410B, its I2C-to-UART adapter and their wires, in place</li>
 <li><code>housing/test_housing.py</code>: rerun all the checks after any change</li></ul></div>
-<div class="card warn"><b>Before printing the whole case:</b> print just the lid's button corner, about 40 × 40 mm, to check the button's fit and feel. Also check that the board's standoffs are M3.</div>
+<div class="card warn"><b>Before printing the whole case:</b> print just the lid's button corner, about 40 × 40 mm, to check the button's fit and feel, and print the <b>radar head first</b> to check that your LD2450 slides into its slots (PCB 44 × 15 × 1.3 mm) with its plug on. Also check that the board's standoffs are M3.</div>
 </section>
 </main>
 <div id="tip"></div>
 
 <script>
 const STEPS = [
- {t:'Overview', h:'What goes where', seg:[32.4,32.4], focus:[], b:'<p>The <b>lid</b> clamps the screen glass and carries the <b>on/off button</b>. The screen board screws onto a printed <b>tray</b> that also holds the <b>radar</b> under the board\'s top edge; the tray sits on a foam pad on the <b>power bank</b>. The <b>body</b> holds the bank and the charging slot. Four flush screws join lid and body.</p><p>Each step below plays its part of the animation. Use <b>Next</b> or the arrow keys. The <b>Assembly film</b> tab plays the whole thing.</p>'},
- {t:'Step 1', h:'Print the parts; press in the 4 inserts', seg:[0,2.8], focus:['body','insert'], cam:[-0.3,1,0.55], b:'<p>Print the body floor-down in PETG at <b>100% infill</b>, the lid face-down, and the tray flat side down. No supports are needed.</p><p>Rest an M3 insert on each post hole and press it in with the soldering iron at about 220 °C until it is flush, keeping it straight. Let it cool.</p>'},
- {t:'Step 2', h:'Power bank: straight in', seg:[2.8,5.4], focus:['body','bank'], cam:[-0.6,0.65,0.8], b:'<p>Drop the bank straight into its pocket, <b>ports toward the button end</b>. Its USB-C input lines up with the charging slot in the right end.</p>'},
- {t:'Step 3', h:'USB cable into the bank', seg:[5.4,7.6], focus:['usbcable','bank'], cam:[0.7,0.55,0.6], b:'<p>Plug the <b>90° USB-A</b> end into the bank, cable leaving upward. Find the red 5 V wire with a multimeter and cut only that wire, beside the button\'s spot (right end, near the top).</p><p>Leave the USB-C end loose for now. Stick the <b>foam pad</b> on top of the bank.</p>'},
- {t:'Step 4', h:'Solder the radar wires, set it in the tray', seg:[7.6,10.2], focus:['tray','radar','radarwires'], cam:[-0.35,0.8,-0.9], b:'<p>Solder pins <b>5 VCC red</b>, <b>4 GND black</b> and <b>2 TX yellow</b> (PH2.0 cables with the DuPont ends cut off). Leave pins 1 and 3 empty.</p><p>Stand the radar on its long edge in the tray\'s slotted rail, <b>pin end left</b>, <b>antennas (flat gold side) facing out, toward the case\'s top wall</b>. A dab of hot glue on each post keeps it there.</p>'},
- {t:'Step 5', h:'Screw the board onto the tray', seg:[10.2,14.0], focus:['tray','board','bscrew'], cam:[-0.5,-0.55,0.85], b:'<p>Set <b>jumper H8 to 5 V</b>, plug the radar wires in (red + black to the <b>I2C</b> header, yellow to <b>Sensor AD</b>), then lower the board onto the 4 tray posts, screen up. The radar ends up just under the board\'s top edge.</p><p>From below, fit <b>4 × M3×6 cap screws</b> up through the posts into the standoffs. Snug them, don\'t overtighten.</p>'},
- {t:'Step 6', h:'Tray + board onto the bank', seg:[14.0,17.2], focus:['tray','board','bank','body'], cam:[-0.55,0.7,0.9], b:'<p>Lower the whole tray + board + radar into the body so the tray rests on the foam pad and the radar edge faces the top wall. Then push the loose <b>USB-C</b> end into the board\'s <b>"USB"</b> port.</p><p><b>Flash the firmware now</b>, while you can still reach the ports.</p>'},
- {t:'Step 7', h:'Mount the button on the lid', seg:[17.2,22.4], focus:['lid','button','btnnut'], cam:[0.75,0.45,0.65], b:'<p>The lid is shown right side up; in practice, turn it face-down on a cloth.</p><p>Push the button in <b>from the top</b> through the hole in the thumb dish. Underneath, thread the nut onto the boss and tighten it firmly by hand or with a spanner. Don\'t crush the plastic. The head should sit just below the lid surface.</p>'},
- {t:'Step 8', h:'Wire the button', seg:[22.4,23.4], focus:['btnwires','usbcable','button'], cam:[0.85,0.45,0.55], b:'<ul><li>Solder the two ends of the cut red wire to the button\'s <b>C</b> and <b>NO</b> pins.</li><li>Jumper <b>LED+ to NO</b>.</li><li>Run <b>LED−</b> to the cable\'s black GND.</li><li>Heat-shrink every joint.</li></ul><p>Leave about 8 cm of slack so the lid can open.</p>'},
- {t:'Step 9', h:'Close it up', seg:[23.4,26.6], focus:['lid','body'], b:'<p>Fold the lid over and lower it. Its lip drops inside the walls at the grip ends and its bezel presses the screen glass down onto the tray stack. Keep the wires clear of the lip.</p>'},
- {t:'Step 10', h:'4 lid screws', seg:[26.6,28.8], focus:['lidscrew','lid'], cam:[-0.5,0.85,0.6], b:'<p>Fit <b>4 × M3×10 countersunk</b> screws into the inserts with a 2 mm hex key. The heads end up flush with the lid.</p>'},
- {t:'Done', h:'Press it with your right thumb', seg:[28.8,32.4], focus:[], cam:[0.15,0.95,0.7], power:true, b:'<p>The button clicks down and latches, the ring lights up and the screen starts sweeping. Press it again to switch off. <b>Try it: click the button in the 3D view.</b></p><p>To charge it, switch off and plug a USB-C cable into the slot on the button end.</p>'},
+ {t:'Overview', h:'What goes where', seg:[35.6,35.6], focus:[], b:'<p>The <b>lid</b> clamps the screen glass and carries the <b>on/off button</b>. The <b>radar</b> stands upright in a printed <b>radar head</b> at the centre of the top edge. The screen board screws onto a printed <b>tray</b> that sits on a foam pad on the <b>power bank</b>. The <b>body</b> holds the head, the bank and the charging slot. Four flush screws join lid and body, and the lid\'s front tab clamps the head.</p><p>Each step below plays its part of the animation. Use <b>Next</b> or the arrow keys. The <b>Assembly film</b> tab plays the whole thing.</p>'},
+ {t:'Step 1', h:'Print the parts; press in the 4 inserts', seg:[0,2.8], focus:['body','insert'], cam:[-0.3,1,0.55], b:'<p>Print the radar head upright with its chin on the bed at <b>100% infill</b> (its front wall is the radar window), the body floor-down, the lid face-down and the tray flat side down. No supports are needed.</p><p>Rest an M3 insert on each post hole and press it in with the soldering iron at about 220 °C until it is flush, keeping it straight. Let it cool.</p>'},
+ {t:'Step 2', h:'Radar head into the top edge', seg:[2.8,5.4], focus:['head','body'], cam:[0.5,0.55,-0.9], b:'<p>Lower the <b>radar head</b> straight down into the notch in the middle of the top edge. Its shelf drops into the notch in the floor and its two wedge flanges settle into the sloped pockets in the rim. The chin sticks out under the back.</p>'},
+ {t:'Step 3', h:'Wire the radar, slide it in', seg:[5.4,8.0], focus:['head','radar'], cam:[0.35,0.8,0.95], b:'<p>If your LD2450 has a <b>black 2×4 pin header on its back</b>, desolder it or clip its pins flush first.</p><p>Splice the <b>ZH1.5 lead</b> to the PH2.0 pigtails (see <b>Wiring</b>): <b>5V</b> red and <b>GND</b> black to the 4-pin plug, <b>TX</b> yellow to the 3-pin plug\'s AD pin, and <b>RX</b> green through the <b>10 kΩ</b> resistor to its 3V3 pin. Heat-shrink everything. Plug the lead into the radar.</p><p>Hold the radar with its <b>antennas (gold patches) facing out through the front wall</b> and the <b>plug end down</b>, and slide it down into the two slots until it stands on the post bases. Lead the wires down past the left post and out under the back of the head.</p><p><i>Optional:</i> to fit the <b>LD2410B</b>, do it on the bench before step 2: wire its pins 2 to 5 to the adapter, stand the adapter in the chin pocket behind the right-hand bay and slide the LD2410B, antennas out, into the right-hand slots.</p>'},
+ {t:'Step 4', h:'Power bank: straight in', seg:[8.0,10.6], focus:['body','bank'], cam:[-0.6,0.65,0.8], b:'<p>Drop the bank straight into its pocket, <b>ports toward the button end</b>. Its top-edge side rests on the radar head\'s shelf. Its USB-C input lines up with the charging slot in the right end.</p>'},
+ {t:'Step 5', h:'USB cable into the bank', seg:[10.6,12.8], focus:['usbcable','bank'], cam:[0.7,0.55,0.6], b:'<p>Plug the <b>90° USB-A</b> end into the bank, cable leaving upward. Find the red 5 V wire with a multimeter and cut only that wire, beside the button\'s spot (right end, near the top).</p><p>Leave the USB-C end loose for now. Stick the <b>foam pad</b> on top of the bank.</p>'},
+ {t:'Step 6', h:'Screw the board onto the tray', seg:[12.8,17.2], focus:['tray','board','bscrew'], cam:[-0.5,-0.55,0.85], b:'<p>On the bench: set <b>jumper H8 to 5 V</b> and lower the board onto the 4 tray posts, screen up.</p><p>From below, fit <b>4 × M3×6 cap screws</b> up through the posts into the standoffs. Snug them, don\'t overtighten.</p>'},
+ {t:'Step 7', h:'Radar wires in, tray + board onto the bank', seg:[17.2,21.4], focus:['tray','board','bank','radarwires','head'], cam:[-0.55,0.7,0.9], b:'<p>Hold the tray + board over the body and plug the radar\'s two PH2.0 plugs into the board\'s left edge: 4-pin into <b>I2C</b>, 3-pin into <b>Sensor AD</b>. Lower it onto the foam pad, laying the wires flat in their lane under the board\'s top edge. Then push the loose <b>USB-C</b> end into the board\'s <b>"USB"</b> port.</p><p><b>Flash the firmware now</b>, while you can still reach the ports, and do the <b>bench check</b>: with <b>2 people</b> in front of it you should see <b>2 dots</b>, and a person walking left to right should move left to right on screen (see <b>How it works</b> if not).</p>'},
+ {t:'Step 8', h:'Mount the button on the lid', seg:[21.4,25.6], focus:['lid','button','btnnut'], cam:[0.75,0.45,0.65], b:'<p>The lid is shown right side up; in practice, turn it face-down on a cloth.</p><p>Push the button in <b>from the top</b> through the hole in the thumb dish. Underneath, thread the nut onto the boss and tighten it firmly by hand or with a spanner. Don\'t crush the plastic. The head should sit just below the lid surface.</p>'},
+ {t:'Step 9', h:'Wire the button', seg:[25.6,26.6], focus:['btnwires','usbcable','button'], cam:[0.85,0.45,0.55], b:'<ul><li>Solder the two ends of the cut red wire to the button\'s <b>C</b> and <b>NO</b> pins.</li><li>Jumper <b>LED+ to NO</b>.</li><li>Run <b>LED−</b> to the cable\'s black GND.</li><li>Heat-shrink every joint.</li></ul><p>Leave about 8 cm of slack so the lid can open.</p>'},
+ {t:'Step 10', h:'Close it up', seg:[26.6,29.8], focus:['lid','body','head'], b:'<p>Fold the lid over and lower it. Its lip drops inside the walls at the grip ends, its bezel presses the screen glass down onto the tray stack, and its <b>front tab</b> closes the top of the radar head and keeps the radar in its slots. Keep the wires clear of the lip.</p>'},
+ {t:'Step 11', h:'4 lid screws', seg:[29.8,32.0], focus:['lidscrew','lid'], cam:[-0.5,0.85,0.6], b:'<p>Fit <b>4 × M3×10 countersunk</b> screws into the inserts with a 2 mm hex key. The heads end up flush with the lid.</p>'},
+ {t:'Done', h:'Press it with your right thumb', seg:[32.0,35.6], focus:[], cam:[0.15,0.95,0.7], power:true, b:'<p>The button clicks down and latches, the ring lights up and the screen shows the people in front of you. Press it again to switch off. <b>Try it: click the button in the 3D view.</b></p><p>To charge it, switch off and plug a USB-C cable into the slot on the button end. On a desk it rests on the radar head\'s chin and tilts toward you.</p>'},
 ];
 let cur = 0, tab = 'explore';
 const side = document.getElementById('sidebody'), nav3 = document.getElementById('stepnav'), cap = document.getElementById('cap');

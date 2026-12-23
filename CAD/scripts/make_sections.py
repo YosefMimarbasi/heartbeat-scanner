@@ -42,7 +42,7 @@ def harness_kind(bb):
     return "wire"
 
 
-STYLE = {"button": "#c9ccd2", "screw": "#9aa0a8", "tray": "#4b8f8c", "body": "#3b4250", "lid": "#5d6676", "bank": "#20242b", "radar": "#2230c8", "screen": "#111827",
+STYLE = {"button": "#c9ccd2", "screw": "#9aa0a8", "tray": "#4b8f8c", "head": "#7a5c3a", "body": "#3b4250", "lid": "#5d6676", "bank": "#20242b", "radar": "#2230c8", "screen": "#111827",
          "pcb": "#1f7a3a", "standoff": "#c9a227", "parts": "#8a8f99", "wire": "#d33", "cable": "#6b7280"}
 
 
@@ -57,7 +57,7 @@ def faces_to_path(faces, tf):
 
 def make(x, parts, marks):
     plane = Plane.YZ.offset(x)
-    y0, y1, z0, z1 = H.OUT["y0"] - 6, H.OUT["y1"] + 6, H.OUT["z0"] - 6, H.Z_RIM + H.LID_T + 6
+    y0, y1, z0, z1 = H.OUT["y0"] - 6, H.Y_FRONT + 6, H.HEAD["z0"] - 6, H.Z_RIM + H.LID_T + 6
     W, Hh = (y1 - y0) * SCALE, (z1 - z0) * SCALE
     tf = lambda y, z: ((y - y0) * SCALE, (z1 - z) * SCALE)  # noqa: E731
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W:.0f} {Hh + 40:.0f}" font-family="sans-serif">',
@@ -96,7 +96,7 @@ def make(x, parts, marks):
 def main():
     DOCS.mkdir(exist_ok=True)
     hp = H.build()
-    parts = [(k, hp[k]) for k in ("body", "lid", "tray")]
+    parts = [(k, hp[k]) for k in ("body", "lid", "tray", "head")]
     parts += [("button", p) for k, p in button.parts().items()]
     parts += [("screw", p) for k, p in hardware.parts().items() if not k.startswith("insert")]
     parts += [("standoff", p) for k, p in hardware.parts().items() if k.startswith("insert")]
@@ -111,13 +111,14 @@ def main():
     # callout positions (y, z); their meanings are listed in docs/guide.html
     # numbering matches the legends in docs/guide.html
     by = H.BTN["y"]
-    zr = (H.RAD["z0"] + H.RAD["z1"]) / 2                  # radar centre
+    yr = (H.RAD["y0"] + H.RAD["y1"]) / 2                  # radar PCB (upright, in the head)
     zt = (H.TRAY["z0"] + H.TRAY["z1"]) / 2                # tray plate
     zb = (H.BANK["z0"] + H.BANK["z1"]) / 2                # bank
     zh = H.TRAY["z0"] + H.TRAY["head_dz"] + 1.5           # board screw head
-    cuts = [(-26.5, [(33.0, 6.3), (-10, 4.2), (0, -2.9), (25.3, zr, 19.5, zr + 1.5), (29.4, zr), (33.9, -17),
-                     (26.6, H.RAD["z0"] + 0.1, 20.5, H.RAD["z0"] - 0.3), (-33.2, zt, -26, zt + 3.4), (-2.5, zb),
-                     (0, H.Z_FLOOR - 1.0)]),
+    cuts = [(H.RAD_XC, [(40.0, 6.3), (-10, 4.2), (0, -2.9), (yr, -8.0, 26.0, -8.0),
+                        ((H.RAD["y1"] + H.Y_WIN) / 2, -17.7), ((H.Y_WIN + H.Y_FRONT) / 2, -17.7, 48.3, -9.0),
+                        (31.45, -37.4, 22.0, -36.0), (28.5, -30.0, 18.0, -32.5), (31.4, -42.5, 22.0, -44.0),
+                        (-33.2, zt, -26, zt + 3.4), (-2.5, zb), (0, H.Z_FLOOR - 1.0)]),
             (49.0, [(33.0, 6.3), (-32.47, -5.7, -42, -4.5), (-32.47, zh, -42, zh + 0.5), (27.53, zh + 2, 21, zh + 1.5),
                     (8.0, H.BANK["z1"] + 0.25, 8.0, -9.5), (-2.5, zb), (33.9, -17)]),
             (H.BTN["x"], [(by + 10.0, 7.3, by + 13.5, 11.0), (by, 6.2), (by + 8.5, 3.0, by + 14.0, 0.5),

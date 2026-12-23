@@ -1,6 +1,6 @@
 """Builds simplified STEP models for parts with no published CAD.
 
-Run: C:/Users/ymima/tools/cadvenv/Scripts/python.exe make_models.py
+Run: C:/Users/ymima/tools/cadvenv/Scripts/python.exe make_models.py [folder ...]
 Units: mm. Origin: centre of each part's bottom face; X = long side.
 """
 
@@ -40,6 +40,51 @@ def ld2410b():
     return a
 
 
+def ld2450():
+    """HLK-LD2450. PCB 44 x 15 with R1.1 notches at two diagonal corners (Hi-Link manual V1.00, fig. 3).
+    Thickness 1.3 and part heights come from Hi-Link's own model HLK-LD2450-3D.step. Origin: centre of
+    the PCB back face. +X = RX end (the end with the ZH1.5 socket), +Z = antenna face."""
+    L, W, T = 44.0, 15.0, 1.3
+    pcb = cq.Workplane("XY").box(L, W, T, centered=(True, True, False))
+    pcb = pcb.edges("|Z and <X and <Y").fillet(2.0)
+    pcb = pcb.edges("|Z and >X and >Y").fillet(2.0)
+    notches = cq.Workplane("XY").pushPoints([(L / 2 - 0.78, -W / 2 + 0.78), (-L / 2 + 0.78, W / 2 - 0.78)])
+    pcb = pcb.cut(notches.circle(1.1).extrude(T))
+
+    def blk(cx, cy, sx, sy, h, z0, rot=0.0):
+        b = cq.Workplane("XY").box(sx, sy, h, centered=(True, True, False))
+        return b.rotate((0, 0, 0), (0, 0, 1), rot).translate((cx, cy, z0))
+
+    # front (+Z, faces the target): 2 TX patches, 2 x 2 RX patches (rows 6.4 mm apart across the short
+    # side, so the +-60 deg azimuth plane contains the short side), radar IC turned 45 deg, SOT-23
+    patches = [blk(x, 2.7, 4.0, 3.1, 0.05, T) for x in (-13.8, -6.0)]
+    patches += [blk(x, y, 4.0, 3.1, 0.05, T) for x in (9.1, 16.9) for y in (3.85, -2.6)]
+    radar_ic = blk(-0.58, -3.52, 4.0, 4.0, 0.95, T, rot=45.0)
+    sot23 = blk(1.0, 3.72, 1.3, 3.0, 1.05, T)
+
+    # back (-Z): ZH1.5 4-pin side-entry socket at the RX end, mouth facing +X (the board end);
+    # contacts 1.5 mm apart: y -2.2 GND, -0.7 TX, +0.8 RX, +2.3 5V (manual fig. 4)
+    socket = blk(17.75, 0.05, 6.0, 9.1, 3.75, -3.75)
+    socket = socket.cut(blk(18.8, 0.05, 4.1, 7.6, 3.1, -3.4))   # mouth fits a 7.5 x 3.0 ZH1.5 plug, 4 mm deep
+    mcu = blk(7.59, 2.03, 4.0, 4.0, 0.96, -0.96)
+    crystal = blk(10.48, -5.59, 2.0, 2.0, 1.25, -1.25)
+    inductor = blk(-5.34, -5.26, 2.0, 2.5, 1.1, -1.1)
+    back = blk(-1.5, 0.0, 29.0, 13.0, 0.85, -0.85)  # envelope of the small passives
+
+    a = cq.Assembly(name="HLK-LD2450")
+    a.add(pcb, name="pcb", color=color("blue3"))
+    for i, p in enumerate(patches):
+        a.add(p, name=f"{'tx' if i < 2 else 'rx'}_patch_{i}", color=color("gold"))
+    a.add(radar_ic, name="radar_ic", color=color("gray15"))
+    a.add(sot23, name="front_sot23", color=color("gray15"))
+    a.add(socket, name="zh15_socket_4p", color=color("ivory"))
+    a.add(mcu, name="mcu_qfn", color=color("gray15"))
+    a.add(crystal, name="crystal", color=color("gray70"))
+    a.add(inductor, name="inductor", color=color("gray20"))
+    a.add(back, name="back_components_envelope", color=color("gray40"))
+    return a
+
+
 def anker313():
     """Anker 313 PowerCore 10K (A1229): 149 x 68 x 14 (Anker spec). Ports approximate."""
     L, W, T = 149.0, 68.0, 14.0
@@ -65,10 +110,17 @@ def anker313():
 
 
 if __name__ == "__main__":
-    for folder, fn, name in [
+    import sys
+
+    parts = [
         ("hlk-ld2410b", ld2410b, "HLK-LD2410B"),
+        ("hlk-ld2450", ld2450, "HLK-LD2450"),
         ("anker-313-powerbank", anker313, "Anker-313-PowerCore-10K"),
-    ]:
+    ]
+    wanted = sys.argv[1:]  # e.g. "hlk-ld2450"; no arguments = rebuild every part
+    for folder, fn, name in parts:
+        if wanted and folder not in wanted:
+            continue
         d = OUT / folder
         d.mkdir(exist_ok=True)
         a = fn()

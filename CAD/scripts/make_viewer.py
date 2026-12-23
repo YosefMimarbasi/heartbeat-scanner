@@ -61,7 +61,7 @@ i{{display:inline-block;width:11px;height:11px;margin-right:6px;border-radius:2p
 <model-viewer src="data:model/gltf-binary;base64,{data}" camera-controls touch-action="pan-y"
   shadow-intensity="0.6" exposure="1.1" camera-orbit="-35deg 60deg auto" interaction-prompt="none"></model-viewer>
 <div id="k"><b>Drag</b> rotate · <b>Scroll</b> zoom · <b>Right-drag</b> pan<br>
-<i style="background:#0d3f99"></i>Screen board (Waveshare) &nbsp;<i style="background:#1a1aff"></i>LD2410B radar<br>
+<i style="background:#0d3f99"></i>Screen board (Waveshare) &nbsp;<i style="background:#1a1aff"></i>HLK-LD2450 radar<br>
 <i style="background:#333"></i>Power bank &nbsp;<i style="background:#eee"></i>PH2.0 plugs &nbsp;<i style="background:#555"></i>USB cable<br>
 <i style="background:red"></i>5V &nbsp;<i style="background:#000;border:1px solid #888"></i>GND &nbsp;<i style="background:yellow"></i>TX to GPIO6</div>
 </body></html>"""

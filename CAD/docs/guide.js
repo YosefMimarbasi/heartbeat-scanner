@@ -10,12 +10,14 @@ const STROKE = 2.3, LATCH = 1.0, LID_UP = 70, SUB_UP = 75;   // lid / board-tray
 const GROUP = s => ['btnbezel', 'btncap', 'btnled', 'btnbody'].includes(s) ? 'button' : s;
 const INFO = {
   lid: ['Lid / bezel', 'Clamps the screen glass from above (1.5 mm lip) and holds the on/off button and the left thumb rest.'],
-  body: ['Body', 'Holds the power bank, the charging slot and the 4 insert posts. The top wall is 3.85 mm (half a radar wavelength in PETG).'],
-  tray: ['Board tray (printed)', 'Rests on a foam pad on the power bank. The board screws onto its 4 posts, and it holds the radar in a slotted cradle under the board\'s top edge.'],
+  body: ['Body', 'Holds the power bank, the charging slot and the 4 insert posts. A notch in the middle of the top edge takes the radar head.'],
+  head: ['Radar head (printed)', 'Holds the HLK-LD2450 upright in two slotted posts. Its 3.85 mm front wall (half a radar wavelength in PETG) sits 6.2 mm in front of the antennas. Prints upright, 100% infill.'],
+  tray: ['Board tray (printed)', 'Rests on a foam pad on the power bank. The board screws onto its 4 posts.'],
   board: ['Waveshare ESP32-S3 4.3" board', 'Reads the radar and draws the sweep. Screwed onto the tray by its 4 corner standoffs; the screen fills the face.'],
   bank: ['Anker 313 power bank', '10 000 mAh, centred, drops straight into its pocket.'],
-  radar: ['HLK-LD2410B radar', '24 GHz radar under the board\'s top edge. Antennas face the top wall from 6.2 mm (half a wavelength) away.'],
-  radarwires: ['Radar wires + PH2.0 plugs', 'Red 5 V and black GND to the I2C header, yellow TX to Sensor AD (GPIO6).'],
+  radar: ['HLK-LD2450 radar', '24 GHz radar, standing upright in the radar head with its ZH1.5 plug underneath. Tracks up to 3 people across ±60° (left/right) × ±35° (up/down).'],
+  opt: ['Optional HLK-LD2410B + I2C-to-UART adapter (shown see-through)', 'Not needed to build the device. Room is left beside the LD2450 for a second radar, the HLK-LD2410B, facing out through the same window (6.2 mm gap, 3.85 mm wall, its ±60° beam clear of the LD2450). A thumbnail-size I2C-to-UART adapter sits in the chin below it; 4 wires run to the board\'s I2C header (SDA/SCL into the plug, 5 V and GND spliced onto the radar\'s red/black).'],
+  radarwires: ['Radar wires + PH2.0 plugs', 'Red 5 V and black GND to the I2C header, yellow TX to Sensor AD (GPIO6), green RX through a 10 kΩ pull-up to its 3V3 pin.'],
   usbcable: ['USB cable', 'Short cable: 90° USB-A plug into the bank, USB-C into the board. Its red 5 V wire runs through the button.'],
   btnwires: ['Button wires', 'C and NO to the two ends of the cut red 5 V wire, LED− to GND, LED+ jumpered to NO.'],
   button: ['On/off button (YJ-GQ12BF-10EZ)', '12 mm metal latching button with a ring LED. Click it or press P.'],
@@ -30,37 +32,42 @@ const K = (t, dz) => ({t, d: [0, 0, dz]});
 const TL = {
   body: [K(0, 0)],
   insert: [K(0.6, 28), K(2.4, 0)],
-  bank: [K(3.0, 45), K(5.0, 0)],
-  usbcable: [K(5.6, 24), K(7.2, 0)],
-  tray: [K(7.8, SUB_UP)],
-  radar: [K(8.4, SUB_UP + 30), K(10.0, SUB_UP)], radarwires: [K(8.4, SUB_UP + 30), K(10.0, SUB_UP)],
-  board: [K(10.4, SUB_UP + 40), K(12.2, SUB_UP)],
-  bscrew: [K(12.4, SUB_UP - 20), K(13.8, SUB_UP)],
-  lid: [K(18.4, LID_UP)],
-  button: [K(19.0, LID_UP + 30), K(20.6, LID_UP)],
-  btnnut: [K(20.8, LID_UP - 22), K(22.2, LID_UP)],
-  btnwires: [K(22.6, LID_UP)],
-  lidscrew: [K(26.8, 26), K(28.4, 0)],
+  head: [K(3.0, 55), K(5.0, 0)],
+  opt: [K(3.0, 55), K(5.0, 0)],                  // optional LD2410B set rides in with the head (fitted on the bench)
+  radar: [K(5.6, 60), K(7.6, 0)],
+  bank: [K(8.2, 45), K(10.2, 0)],
+  usbcable: [K(10.8, 24), K(12.4, 0)],
+  tray: [K(13.0, SUB_UP)],
+  board: [K(13.6, SUB_UP + 40), K(15.4, SUB_UP)],
+  bscrew: [K(15.6, SUB_UP - 20), K(17.0, SUB_UP)],
+  radarwires: [K(17.4, SUB_UP)],
+  lid: [K(21.6, LID_UP)],
+  button: [K(22.2, LID_UP + 30), K(23.8, LID_UP)],
+  btnnut: [K(24.0, LID_UP - 22), K(25.4, LID_UP)],
+  btnwires: [K(25.8, LID_UP)],
+  lidscrew: [K(30.0, 26), K(31.6, 0)],
 };
-for (const g of ['tray', 'radar', 'radarwires', 'board', 'bscrew']) TL[g].push(K(14.4, SUB_UP), K(17.0, 0));
-for (const g of ['lid', 'button', 'btnnut', 'btnwires']) TL[g].push(K(23.6, LID_UP), K(26.4, 0));
-const T_END = 32.4, T_POWER = 29.2;
+for (const g of ['tray', 'radarwires', 'board', 'bscrew']) TL[g].push(K(17.8, SUB_UP), K(20.4, 0));
+for (const g of ['lid', 'button', 'btnnut', 'btnwires']) TL[g].push(K(26.8, LID_UP), K(29.6, 0));
+const T_END = 35.6, T_POWER = 32.4;
 const CAPTIONS = [
-  [0, '1 · The printed body (PETG, 100% infill)'], [0.6, '2 · Melt 4 M3 heat-set inserts into the posts'],
-  [3, '3 · Power bank drops straight into its pocket'], [5.6, '4 · USB cable: 90° USB-A plug into the bank'],
-  [7.8, '5 · On the bench: the printed board tray'], [8.4, '5 · Radar (wires on pins 2, 4, 5) drops into the tray cradle'],
-  [10.4, '5 · Screen board onto the tray posts; radar wires into its headers'], [12.4, '5 · 4 × M3×6 screws up through the tray posts'],
-  [14.4, '6 · Foam pad on the bank, then lower the tray + board onto it'], [17.0, '7 · USB-C end into the board'],
-  [18.4, '8 · Lid (upside down in real life): push the button in from the top'], [20.8, '8 · …and tighten its nut underneath'],
-  [22.6, '9 · Button wires spliced into the cable\'s red 5 V wire'], [23.6, '10 · Lower the lid: it clamps the glass'],
-  [26.8, '11 · 4 × M3×10 countersunk screws'], [T_POWER, '12 · Thumb on the button: ON'],
+  [0, '1 · The printed body (PETG)'], [0.6, '2 · Melt 4 M3 heat-set inserts into the posts'],
+  [3.0, '3 · Radar head drops into the notch in the top edge'], [5.6, '4 · HLK-LD2450 (plug + 4 wires on) slides down into the head\'s slots'],
+  [8.2, '5 · Power bank drops into its pocket, onto the head\'s shelf'], [10.8, '6 · USB cable: 90° USB-A plug into the bank'],
+  [13.0, '7 · On the bench: the printed board tray'], [13.6, '7 · Screen board onto the tray posts'], [15.6, '7 · 4 × M3×6 screws up through the tray posts'],
+  [17.4, '8 · Radar wires into the board headers (10 kΩ inline on RX)'], [17.8, '8 · Foam pad on the bank, then lower the tray + board, wires in their lane'],
+  [20.4, '9 · USB-C end into the board; bench check: 2 people, 2 dots'],
+  [21.6, '10 · Lid (upside down in real life): push the button in from the top'], [24.0, '10 · …and tighten its nut underneath'],
+  [25.8, '11 · Button wires spliced into the cable\'s red 5 V wire'], [26.8, '12 · Lower the lid: it clamps the glass and the radar head'],
+  [30.0, '13 · 4 × M3×10 countersunk screws'], [T_POWER, '14 · Thumb on the button: ON'],
 ];
-const SHOTS = [[0, [-0.55, 0.75, 0.9], [0, 0, -8], 1.0], [2.8, [-0.6, 0.65, 0.8], [0, 0, -12], 0.9],
-               [5.4, [0.7, 0.55, 0.6], [80, -10, -14], 0.5], [7.6, [-0.4, 0.75, -0.9], [-20, 15, 64], 0.75],
-               [10.2, [-0.55, 0.6, 0.9], [0, 0, 66], 0.95], [12.2, [-0.5, -0.6, 0.8], [0, 0, 60], 0.95],
-               [14.2, [-0.55, 0.7, 0.9], [0, 0, 20], 1.1], [16.9, [0.75, 0.5, 0.5], [60, -2, -5], 0.5],
-               [18.2, [-0.6, 0.55, 0.95], [40, 5, 50], 1.2], [22.4, [0.7, 0.4, 0.7], [80, 0, 55], 0.6],
-               [23.4, [-0.55, 0.75, 0.9], [0, 0, 0], 1.05], [28.8, [0.15, 0.95, 0.7], [0, 0, 0], 0.95]];
+const SHOTS = [[0, [-0.55, 0.75, 0.9], [0, 0, -8], 1.0], [2.8, [0.5, 0.55, -0.9], [0, 34, -15], 0.6],
+               [5.4, [0.6, 0.7, -0.6], [0, 34, -15], 0.5], [8.0, [-0.6, 0.65, 0.8], [0, 0, -12], 0.9],
+               [10.6, [0.7, 0.55, 0.6], [80, -10, -14], 0.5], [12.8, [-0.55, 0.6, 0.9], [0, 0, 66], 0.95],
+               [15.4, [-0.5, -0.6, 0.8], [0, 0, 60], 0.95], [17.2, [-0.55, 0.7, 0.9], [0, 0, 20], 1.1],
+               [20.2, [0.75, 0.5, 0.5], [60, -2, -5], 0.5], [21.4, [-0.6, 0.55, 0.95], [40, 5, 50], 1.2],
+               [25.6, [0.7, 0.4, 0.7], [80, 0, 55], 0.6], [26.6, [-0.55, 0.75, 0.9], [0, 0, 0], 1.05],
+               [32.0, [0.15, 0.95, 0.7], [0, 0, 0], 0.95]];
 const ease = x => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 function poseAt(g, t) {
   const k = TL[g]; if (!k) return {d: [0, 0, 0], a: 1};
@@ -119,12 +126,17 @@ function drawScreen(t, lvl = 1) {
   g.fillStyle = 'rgba(120,255,160,.9)'; g.font = 'bold 26px monospace'; g.fillText('HEARTBEAT', 24, 42);
   g.font = '20px monospace'; g.fillText('2 targets  1.4 m / 3.1 m', 24, 72); g.globalAlpha = 1; stex.needsUpdate = true;
 }
-const beam = new THREE.Mesh(new THREE.ConeGeometry(Math.tan(Math.PI / 3) * 120, 120, 48, 1, true),
+// LD2450 beam: +-60 deg across the module (left/right when held), +-35 deg along it (up/down); apex at the
+// antenna face (x 0.6, y 34.65, z -19.25), opening toward +y through the radar head's front wall
+const beamGeo = new THREE.BufferGeometry(); {
+  const L = 120, hx = L * Math.tan(Math.PI / 3), hz = L * Math.tan(35 * Math.PI / 180), A = V(0.6, 34.65, -19.25);
+  const C = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => V(0.6 + i * hx, 34.65 + L, -19.25 + j * hz));
+  const pts = []; for (let k = 0; k < 4; k++) pts.push(A, C[k], C[(k + 1) % 4]);
+  beamGeo.setFromPoints(pts); beamGeo.computeVertexNormals(); }
+const beam = new THREE.Mesh(beamGeo,
   new THREE.MeshBasicMaterial({color: 0x3aa0ff, transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false}));
-// apex at the antenna face (radar x -44..-9, z -12..-5, face y 25.8; top wall inside at y 32.01), opening toward +y
-beam.geometry.translate(0, -60, 0); beam.rotation.x = Math.PI / 2; beam.position.copy(V(-26.5, 25.8, -9.3));
 beam.visible = false; scene.add(beam);
-const ZW = 206, ZH = 76, ZCY = -1.4;               // overlay covers the 205 x 74.6 case top (y -38.7..35.9)
+const ZW = 206, ZH = 76, ZCY = -1.4;               // overlay covers the 205 x 74.6 case top (y -38.7..35.9), not the head
 const zc = document.createElement('canvas'); zc.width = 1024; zc.height = Math.round(1024 * ZH / ZW); {
   const k = 1024 / ZW, g = zc.getContext('2d'), sx = X => (X + ZW / 2) * k, sy = Y => (ZCY + ZH / 2 - Y) * k;
   for (const s of [-1, 1]) {                       // button at (+81, 16), thumb rest at (-81, 16)
@@ -141,20 +153,24 @@ let mode = 'explore', tl = T_END, playing = false, playTo = T_END, speed = 1, gh
 let power = false, capPos = 0, capTgt = 0, ledI = 0, scrO = 0, explode = 0, xray = false, lastShot = -1;
 const hidden = {}, eoff = {}, eop = {};
 const EXPLODE = {lid: [0, 95, 0], button: [0, 95, 0], btnnut: [0, 78, 0], btnwires: [0, 95, 0], lidscrew: [0, 130, 0],
-                 board: [0, 58, 0], radar: [0, 38, -14], radarwires: [0, 38, -14], tray: [0, 32, 0], bscrew: [0, 22, 0],
+                 board: [0, 58, 0], radar: [0, 62, -26], radarwires: [0, 45, 0], head: [0, 14, -26], opt: [0, 14, -26], tray: [0, 32, 0], bscrew: [0, 22, 0],
                  usbcable: [0, 20, 0], bank: [0, 12, 0], insert: [0, 24, 0], body: [0, 0, 0]};
 function setPower(on) {
   power = on; capTgt = -STROKE; setTimeout(() => { capTgt = on ? -LATCH : 0; }, 160);
   document.querySelectorAll('[data-power]').forEach(b => { b.classList.toggle('on', on); b.textContent = on ? 'Power: ON' : 'Power: OFF'; });
 }
 addEventListener('keydown', e => { if ((e.key === 'p' || e.key === 'P') && e.target.tagName !== 'INPUT') setPower(!power); });
-function apply(g, off, a) {                        // every part moves by pure translation (no tilted paths in v3)
+function apply(g, off, a) {                        // every part moves by pure translation (no tilted paths in v4)
   for (const m of groups[g]) {
     m.position.copy(off); m.quaternion.identity();
     if (m.userData.sub === 'btncap') m.position.y += capPos;
     m.visible = a > 0.01; const tr = a < 0.99;
     if (m.material.transparent !== tr) { m.material.transparent = tr; m.material.needsUpdate = true; }
     m.material.opacity = a; m.material.depthWrite = !tr;
+  }
+  if (g === 'opt') for (const m of groups[g]) {   // optional parts are always ghosted
+    if (!m.material.transparent) { m.material.transparent = true; m.material.needsUpdate = true; }
+    m.material.opacity = 0.35 * a; m.material.depthWrite = false;
   }
   groups[g].off = off.clone(); groups[g].a = a;
 }
@@ -271,7 +287,7 @@ let last = performance.now();
   for (const g in groups) {
     if (mode === 'explore') {
       const to = new THREE.Vector3(...(EXPLODE[g] || [0, 0, 0])).multiplyScalar(explode);
-      const ta = hidden[g] ? 0 : (xray && (g === 'lid' || g === 'body')) ? 0.22 : 1;
+      const ta = hidden[g] ? 0 : (xray && (g === 'lid' || g === 'body' || g === 'head')) ? 0.22 : 1;
       eoff[g] ||= groups[g].off?.clone() || new THREE.Vector3(); eop[g] ??= groups[g].a ?? 1;
       if (eoff[g].distanceTo(to) > 0.02 || Math.abs(eop[g] - ta) > 0.004) { eoff[g].lerp(to, k); eop[g] += (ta - eop[g]) * k; moving = true; }
       apply(g, eoff[g], eop[g]);

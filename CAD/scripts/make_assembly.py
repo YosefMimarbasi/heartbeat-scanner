@@ -25,6 +25,87 @@ SENSOR_Y = (11.13 + 19.13) / 2   # 3-pin: 3V3 GND AD (AD = GPIO6)
 USB_PORT = (52.85, (-6.2 + 3.38) / 2, (-7.0 + -2.84) / 2)  # "USB" USB-C, opening at +X
 
 
+def _radar_loc():
+    """HLK-LD2450 model frame -> device: model +X (RX end) -> -Z, +Y -> -X, +Z (antennas) -> +Y."""
+    from OCP.gp import gp_Trsf
+    t = gp_Trsf()
+    t.SetValues(0, -1, 0, 0.6,
+                0, 0, 1, 33.3,
+                -1, 0, 0, -17.7)
+    return cq.Location(t)
+
+
+RADAR_LOC = _radar_loc()
+# ZH1.5 4-pin plug (7.5 x 3.0 x 6.0), 4.0 mm into the socket, whose mouth faces down at z -38.45
+ZH_PLUG = (-3.2, 4.3, 29.95, 32.95, -40.45, -34.45)
+# radar pins (manual): 5V, RX, TX, GND; contact x on the device -1.7, -0.2, 1.3, 2.8.
+# run = (y, z) along the chin floor; col = (x, y) of the riser; shift_z = where it steps forward;
+# turn_z = height of the run under the board; lane_y = its lane; pin_y = header pin; route_x = beside the headers
+RADAR_WIRES = {
+    "wire_5V_red": dict(exit_x=-1.7, run=(31.4, -41.3), col=(-11.5, 34.0), shift_z=-40.0, turn_z=-8.6,
+                        lane_y=21.0, pin_y=I2C_Y + 3.0, route_x=-58.0, color="red"),        # I2C VCC (H8 on 5V)
+    "wire_RX_pullup_green": dict(exit_x=-0.2, run=(30.2, -41.3), col=(-11.5, 32.8), shift_z=-38.8, turn_z=-11.0,
+                                 lane_y=20.4, pin_y=SENSOR_Y + 2.0, route_x=-61.6, color="green"),   # 10k -> 3V3
+    "wire_TX_to_GPIO6_yellow": dict(exit_x=1.3, run=(31.4, -42.5), col=(-12.7, 34.0), shift_z=-40.0, turn_z=-9.8,
+                                    lane_y=22.2, pin_y=SENSOR_Y - 2.0, route_x=-60.4, color="yellow"),  # Sensor AD
+    "wire_GND_black": dict(exit_x=2.8, run=(30.2, -42.5), col=(-12.7, 32.8), shift_z=-38.8, turn_z=-12.2,
+                           lane_y=22.2, pin_y=I2C_Y + 1.0, route_x=-59.2, color="black"),     # I2C GND
+}
+PULLUP = dict(x0=-40.0, x1=-28.0, y=20.4, z=-11.0, d=2.5)   # 10k resistor in heat-shrink on the RX lane
+
+# ---- optional second sensor (housing v4 LD2410B bay): HLK-LD2410B + I2C-to-UART adapter + 4 wires ----
+ADAPTER = (10.5, 25.5, 28.95, 31.95, -41.4, -29.4)          # 15 x 12 x 3 board standing in the chin pocket
+OPT_PIN_Z = -36.62                                          # LD2410B pin holes (bottom end)
+# LD2410B pins 2..5 (TX, RX, GND, VCC) -> adapter UART side: short straight stubs from the module's back
+OPT_STUBS = {"opt_stub_TX": 12.23, "opt_stub_RX": 13.5, "opt_stub_GND": 14.77, "opt_stub_VCC": 16.04}
+# adapter I2C side -> board I2C header. The wires leave the adapter's back, run left behind the LD2450's
+# socket (corridor y 28.35), step forward and rise beside the radar wires, then run back and along two lanes
+# just above the radar wires' lanes (z -6.2 / -7.4, clear of the tray posts and the header plugs), and down
+# outboard of them. SDA/SCL go into the I2C plug's free pins; VCC/GND end in a splice beside / above the radar's
+# red/black wires before the plug. cz = corridor height, col = riser, zt = height under the board,
+# ly = lane, rx = run down beside the headers, hy = header pin, zh = height of the last run, splice = ends short.
+OPT_WIRES = {
+    "opt_wire_VCC_red": dict(col=(-14.0, 34.0), cz=-34.2, zt=-6.2, ly=20.2, rx=-63.0, hy=I2C_Y + 4.2, zh=HEADER_Z,
+                             splice=True, color="red"),
+    "opt_wire_GND_black": dict(col=(-14.0, 32.8), cz=-31.8, zt=-7.4, ly=20.2, rx=-64.2, hy=I2C_Y + 1.0,
+                               zh=HEADER_Z + 1.2, splice=True, color="black"),
+    "opt_wire_SDA_orange": dict(col=(-15.2, 34.0), cz=-35.4, zt=-6.2, ly=21.4, rx=-65.4, hy=I2C_Y - 1.0,
+                                zh=HEADER_Z, splice=False, color="orange"),
+    "opt_wire_SCL_blue": dict(col=(-15.2, 32.8), cz=-33.0, zt=-7.4, ly=21.4, rx=-66.6, hy=I2C_Y - 3.0, zh=-7.4,
+                              splice=False, color="blue"),
+}
+
+
+def _opt_loc():
+    """HLK-LD2410B model frame -> device: model +X (away from the pins) -> +Z, +Y -> +X, +Z (antennas) -> +Y."""
+    from OCP.gp import gp_Trsf
+    t = gp_Trsf()
+    t.SetValues(0, 1, 0, 13.5,
+                0, 0, 1, 33.6,
+                1, 0, 0, -20.1)
+    return cq.Location(t)
+
+
+def build_optional():
+    """The optional LD2410B set, in its own file so the main harness stays as built."""
+    a = cq.Assembly(name="optional-ld2410b")
+    a.add(cq.importers.importStep(str(CAD / "hlk-ld2410b" / "HLK-LD2410B.step")), name="opt_HLK-LD2410B",
+          loc=_opt_loc(), color=cq.Color("blue3"))
+    x0, x1, y0, y1, z0, z1 = ADAPTER
+    a.add(cq.Workplane("XY").box(x1 - x0, y1 - y0, z1 - z0, centered=False).translate((x0, y0, z0)),
+          name="opt_I2C_UART_adapter", color=cq.Color("purple"))
+    for name, x in OPT_STUBS.items():
+        a.add(wire([(x, 33.55, OPT_PIN_Z), (x, y1 + 0.05, OPT_PIN_Z)]), name=name, color=cq.Color("gray50"))
+    plug_back = HEADER_X - 3.0 + 2.0 - 3.0 + 0.6
+    for name, w in OPT_WIRES.items():
+        (xc, yc), cz, zt, ly, rx, hy, zh = w["col"], w["cz"], w["zt"], w["ly"], w["rx"], w["hy"], w["zh"]
+        xe = plug_back - 1.5 if w["splice"] else plug_back
+        pts = [(11.0, 28.35, cz), (xc, 28.35, cz), (xc, yc, cz), (xc, yc, zt), (xc, ly, zt), (rx, ly, zt),
+               (rx, hy, zt), (rx, hy, zh), (xe, hy, zh)]
+        a.add(wire(pts), name=name, color=cq.Color(w["color"]))
+    return a
+
+
 def ph20_plug(n):
     """JST PH 2.0 crimp housing (PHR-n): (2(n-1)+3.9) wide, 4.5 thick, 6.0 long. Mates along +X."""
     return cq.Workplane("XY").box(6.0, 2.0 * (n - 1) + 3.9, 4.5)
@@ -72,19 +153,16 @@ def build(board="none"):
     if board == "proxy":
         a.add(board_proxy(), name="waveshare_proxy", color=cq.Color("royalblue"))
 
-    # radar under the board's top edge, antenna side facing +Y, in the board tray's cradle (housing v3:
-    # PCB x -44..-9, y 24.8..25.8, z -12.8..-5.8; 6.2 mm from the top wall)
-    radar = cq.importers.importStep(str(CAD / "hlk-ld2410b" / "HLK-LD2410B.step"))
-    radar_pos = (-26.5, 24.8, -9.3)
-    a.add(radar, name="HLK-LD2410B", loc=cq.Location(cq.Vector(*radar_pos), cq.Vector(1, 0, 0), -90),
-          color=cq.Color("blue3"))
-    pad_x = radar_pos[0] - 35.0 / 2 + 0.98   # pin-hole column
-    pad_y = radar_pos[1]
+    # HLK-LD2450 standing upright in the radar head (housing v4): antenna face +Y, TX end up, ZH1.5 socket
+    # end down. Model -> device: x = 0.6 - my, y = 33.3 + mz, z = -17.7 - mx (PCB x -6.9..8.1, y 33.3..34.6,
+    # z -39.7..4.3; antenna face 6.21 mm behind the head's front wall)
+    radar = cq.importers.importStep(str(CAD / "hlk-ld2450" / "HLK-LD2450.step"))
+    a.add(radar, name="HLK-LD2450", loc=RADAR_LOC, color=cq.Color("blue3"))
 
     # power bank under the board, output end at +X
     bank = cq.importers.importStep(str(CAD / "anker-313-powerbank" / "Anker-313-PowerCore-10K.step"))
     bank_top = -14.8
-    bank_c = (0.0, -2.47, bank_top - 14.0)                 # housing v3: centred, x -74.5..74.5
+    bank_c = (0.0, -2.47, bank_top - 14.0)                 # housing v3/v4: centred, x -74.5..74.5
     body_only = cq.Workplane("XY").add([s for s in bank.solids().vals() if s.BoundingBox().xlen > 100])
     a.add(body_only, name="Anker313", loc=cq.Location(cq.Vector(*bank_c)), color=cq.Color("gray20"))
 
@@ -92,26 +170,26 @@ def build(board="none"):
     px = HEADER_X - 3.0 + 2.0
     a.add(ph20_plug(4).translate((px, I2C_Y, HEADER_Z)), name="PH2.0_4P_plug_I2C", color=cq.Color("white"))
     a.add(ph20_plug(3).translate((px, SENSOR_Y, HEADER_Z)), name="PH2.0_3P_plug_SensorAD", color=cq.Color("white"))
+    # ZH1.5 plug in the radar's socket, mating upward (+Z), wires leaving downward
+    zx0, zx1, zy0, zy1, zz0, zz1 = ZH_PLUG
+    a.add(cq.Workplane("XY").box(zx1 - zx0, zy1 - zy0, zz1 - zz0, centered=False).translate((zx0, zy0, zz0)),
+          name="ZH1.5_4P_plug_radar", color=cq.Color("white"))
 
-    # wires: plug back -> out -X -> forward past the bank -> down beside the bank -> along to the pin holes
-    # radar pins (top to bottom): 1 OUT, 2 TX, 3 RX, 4 GND, 5 VCC, 1.27 mm apart, centred on the PCB width
-    pin_z = {k: radar_pos[2] + 2.54 - (k - 1) * 1.27 for k in range(1, 6)}
-    exit_x = px - 3.0
-    route_x = exit_x - 4.0
-    lane_y = 21.5                      # under the board, clear of the headers (y < 19.1) and the tray posts
-    wires = {
-        "wire_5V_red": (I2C_Y + 3.0, 0.0, "red", 5),             # I2C header VCC (H8 jumper on 5V) -> pin 5
-        "wire_GND_black": (I2C_Y + 1.0, 1.27, "black", 4),        # I2C header GND -> pin 4
-        "wire_TX_to_GPIO6_yellow": (SENSOR_Y - 2.0, 2.54, "yellow", 2),  # Sensor AD (GPIO6) -> pin 2 TX
-    }
-    for name, (y0, dz, col, pin) in wires.items():
-        z = HEADER_Z + 1.2 - dz
-        zp = pin_z[pin]
-        pts = [
-            (exit_x, y0, z), (route_x, y0, z), (route_x, lane_y - dz * 0.0, z),
-            (route_x, lane_y, zp), (pad_x, lane_y, zp), (pad_x, pad_y - 0.5, zp),
-        ]
-        a.add(wire(pts), name=name, color=cq.Color(col))
+    # 4 radar wires: plug -> along the chin floor (-X) -> forward -> up beside the left cradle post ->
+    # back (-Y) under the board -> along a lane under the board's top edge (-X) -> beside the headers ->
+    # into the PH2.0 plug backs. Each wire has its own height, so none cross.
+    plug_back = px - 3.0 + 0.6
+    for name, w in RADAR_WIRES.items():
+        xe = w["exit_x"]
+        (yr, zr), (xc, yc), zs, zt, ly, hy, rx = w["run"], w["col"], w["shift_z"], w["turn_z"], w["lane_y"], w["pin_y"], w["route_x"]
+        ye = yr if abs(yr - 31.45) < 0.6 else 31.45          # a 0.05 mm jog would make the sweep fail
+        pts = [(xe, ye, zz0 + 0.6), (xe, ye, zr), (xe, yr, zr), (xc, yr, zr), (xc, yr, zs), (xc, yc, zs),
+               (xc, yc, zt), (xc, ly, zt), (rx, ly, zt), (rx, hy, zt), (rx, hy, HEADER_Z), (plug_back, hy, HEADER_Z)]
+        a.add(wire(pts), name=name, color=cq.Color(w["color"]))
+    # 10 kOhm pull-up, inline on the RX wire (radar RX -> 10k -> 3V3), in 2.5 mm heat-shrink
+    r = PULLUP
+    a.add(cq.Workplane("YZ").circle(r["d"] / 2).extrude(r["x1"] - r["x0"]).translate((r["x0"], r["y"], r["z"])),
+          name="RX_pullup_10k_heatshrink", color=cq.Color("goldenrod"))
 
     # USB: bank USB-A out (90-degree plug, cable up) -> short loop -> board USB-C "USB" port
     ux, uy, uz = USB_PORT
@@ -161,6 +239,7 @@ def parts_library():
     lib.add(usb_c_plug().translate((0, 35, 0)), name="USB-C_plug", color=cq.Color("gray30"))
     lib.add(usb_a_plug().translate((0, 60, 0)), name="USB-A_plug", color=cq.Color("gray30"))
     lib.add(wire([(0, 80, 0), (40, 80, 0)]), name="wire_26AWG_40mm", color=cq.Color("red"))
+    lib.add(cq.Workplane("XY").box(7.5, 3.0, 6.0).translate((0, 95, 0)), name="ZH1.5_4P_plug", color=cq.Color("white"))
     return lib
 
 
@@ -171,5 +250,6 @@ if __name__ == "__main__":
     asm = build()
     asm.save(str(out / "radar-device-harness.step"))
     build("proxy").save(str(out / "radar-device-fitcheck-proxy.step"))
+    build_optional().save(str(out / "optional-ld2410b.step"))
     bb = asm.toCompound().BoundingBox()
     print("assembly bbox", round(bb.xlen, 1), round(bb.ylen, 1), round(bb.zlen, 1))
