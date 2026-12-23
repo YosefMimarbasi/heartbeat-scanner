@@ -19,8 +19,9 @@ export const panelFrameMaterial = (opts = {}) => new THREE.MeshStandardMaterial(
 // head upright chin-down. CAD Z is the glTF/viewer Y axis, so the layer coordinate is object-space y.
 export function plaMaterial(opts = {}) {
   const m = new THREE.MeshPhysicalMaterial({
-    color: 0x111111, roughness: 0.75, metalness: 0.02,
-    sheen: 0.35, sheenRoughness: 0.45, sheenColor: new THREE.Color(0x30343a), ...opts,
+    color: 0x2a2a2c, roughness: 0.55, metalness: 0,
+    clearcoat: 0.15, clearcoatRoughness: 0.4,
+    sheen: 0.4, sheenRoughness: 0.45, sheenColor: new THREE.Color(0x4a4e56), ...opts,
   });
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uLayer = {value: 0.2};
@@ -43,10 +44,10 @@ float plaHash(float n) { return fract(sin(n * 12.9898) * 43758.5453); }`)
   float s = length(t);
   if (s > 0.05 && fade > 0.0) {
     float bead = sin(6.2831853 * ly) + 0.35 * sin(12.566371 * ly + 1.3 * plaHash(floor(ly)));
-    normal = normalize(normal + (t / s) * bead * 0.32 * fade * s);
+    normal = normalize(normal + (t / s) * bead * 0.5 * fade * s);
   } }`);
   };
-  m.customProgramCacheKey = () => 'pla-layers-1';
+  m.customProgramCacheKey = () => 'pla-layers-2';
   return m;
 }
 
@@ -112,4 +113,41 @@ export function liveScreen(src, {onReady, onFail} = {}) {
   }
   S.bindUi = bindUi;
   return S;
+}
+
+// Glossy white on-off button cap and screw heads (#f4f4f4). Call on a mesh whose name starts with the
+// part tag (btncap / lidscrew / bscrew) after its material is set; returns true when it restyled it.
+export const WHITE_PARTS = new Set(['btncap', 'lidscrew', 'bscrew']);
+export function whiteHardware(o) {
+  const sub = (o.name.match(/^[a-z]+/) || [''])[0];
+  if (!WHITE_PARTS.has(sub) || !o.material?.color) return false;
+  o.material.side = THREE.DoubleSide;   // these STEP solids tessellate inside-out in the GLB
+  o.material.color.set(0xf4f4f4); o.material.metalness = 0.0; o.material.roughness = 0.22;
+  if ('clearcoat' in o.material) { o.material.clearcoat = 0.6; o.material.clearcoatRoughness = 0.15; }
+  o.material.needsUpdate = true; return true;
+}
+
+// See-through: every given mesh (printed parts, button cap, screws) goes ghostly (opacity 0.12, no depth write,
+// no shadow) with a faint edge outline so the shape still reads; off restores exactly. Electronics stay untouched.
+const _edges = new WeakMap();
+export function setSeeThrough(meshes, on) {
+  for (const o of meshes) {
+    const m = o.material; if (!m) continue;
+    if (on) {
+      if (!o.userData._st) o.userData._st = {transparent: m.transparent, opacity: m.opacity, depthWrite: m.depthWrite, cast: o.castShadow};
+      m.transparent = true; m.opacity = 0.12; m.depthWrite = false; o.castShadow = false;
+      let ln = _edges.get(o);
+      if (!ln) {
+        ln = new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry, 35),
+          new THREE.LineBasicMaterial({color: 0x888888, transparent: true, opacity: 0.35, depthWrite: false}));
+        ln.raycast = () => {}; ln.userData.edge = true; o.add(ln); _edges.set(o, ln);
+      }
+      ln.material.clippingPlanes = m.clippingPlanes; ln.visible = true;
+    } else {
+      const st = o.userData._st;
+      if (st) { m.transparent = st.transparent; m.opacity = st.opacity; m.depthWrite = st.depthWrite; o.castShadow = st.cast; delete o.userData._st; }
+      const ln = _edges.get(o); if (ln) ln.visible = false;
+    }
+    m.needsUpdate = true;
+  }
 }

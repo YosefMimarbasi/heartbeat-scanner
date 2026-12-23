@@ -153,38 +153,54 @@ def main():
 
 INDEX_HTML = r"""<!DOCTYPE html>
 <html><head><meta charset="utf-8"><title>Radar device: 3D view</title>
-<style>html,body{margin:0;height:100%;overflow:hidden;background:#1e1f24;font-family:sans-serif;color:#ddd}
-#k{position:fixed;left:12px;bottom:10px;font-size:13px;line-height:1.6;background:#0009;padding:8px 12px;border-radius:6px}
-#t{position:fixed;left:12px;top:10px;display:flex;gap:6px}#t select{background:#2c2f37;color:#ddd;border:1px solid #555;border-radius:5px;padding:5px}#t button{background:#2c2f37;color:#ddd;border:1px solid #555;border-radius:5px;padding:6px 10px;cursor:pointer}#t button.on{background:#3d6fd6;border-color:#3d6fd6}
-#s{position:fixed;right:12px;top:10px;font-size:12px;opacity:.7}
-i{display:inline-block;width:11px;height:11px;margin-right:6px;border-radius:2px}</style>
+<style>:root{--text:#111;--muted:#555;--font:"Segoe UI",system-ui,sans-serif}
+html,body{margin:0;height:100%;overflow:hidden;background:#ecebe8;font-family:var(--font);color:var(--text)}
+#nav{position:fixed;left:0;right:0;top:0;z-index:2;box-sizing:border-box;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 28px;padding:12px 24px;background:#fff;border-bottom:1px solid #e5e5e5;font-size:14px;line-height:1.5}
+#nav a{color:var(--muted);text-decoration:underline var(--muted);text-decoration-thickness:1px;text-underline-offset:.25em;cursor:pointer}
+#nav a:hover{color:var(--text);text-decoration-color:var(--text)}
+#nav a.wm{color:var(--text);text-decoration:none;font-weight:400;cursor:default}
+#nav .links{display:flex;flex-wrap:wrap;gap:4px 20px}
+#nav a[aria-pressed="true"]{color:var(--text);text-decoration-color:var(--text);font-weight:600}
+#nav a:focus-visible{outline:2px solid;outline-offset:4px}
+canvas{position:fixed;left:0;display:block}
+#h{position:fixed;left:0;top:0;display:none;pointer-events:none;background:#20232ae6;color:#fff;font-size:12.5px;padding:4px 9px;border-radius:5px;white-space:nowrap;z-index:3}</style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head><body>
-<div id="k"><b>Drag</b> rotate · <b>Scroll</b> zoom · <b>Right-drag</b> pan<br>
-<i style="background:#111;border:1px solid #555"></i>Lid, body, radar head, tray (black PETG) &nbsp;<i style="background:#ccc"></i>On/off button<br><i style="background:#0d4099"></i>Screen board &nbsp;<i style="background:#0000cd"></i>HLK-LD2450 radar &nbsp;<i style="background:#333"></i>Power bank<br><i style="background:#00008b"></i>HLK-LD2410B radar + <i style="background:#a020f0"></i>SC16IS750 I2C-UART bridge (left grip)<br>
-<i style="background:#eee"></i>PH2.0 plugs &nbsp;<i style="background:#4d4d4d"></i>USB cable &nbsp;<i style="background:red"></i>5V
-<i style="background:#000;border:1px solid #888"></i>GND <i style="background:yellow"></i>TX→GPIO6 <i style="background:#0a0"></i>RX→10k→3V3</div>
-<div id="t"><button id="bLid" class="on">Lid</button><button id="bBody" class="on">Body</button><button id="bX">See-through</button><button id="bIn" class="on">Electronics</button><button id="bOpt" class="on">LD2410B</button>
-<select id="radarSensor" title="Radar sensor shown on the screen" disabled><option value="1">LD2450</option><option value="2">LD2410B</option><option value="3">Both</option></select><select id="radarScn" title="Simulated scenario" disabled></select></div>
-<div id="s">loading…</div>
+<header id="nav"><a class="wm" tabindex="-1">heartbeat scanner</a><nav class="links">
+<a id="bLid" role="button" tabindex="0" aria-pressed="true">lid</a><a id="bBody" role="button" tabindex="0" aria-pressed="true">body</a><a id="bX" role="button" tabindex="0" aria-pressed="false">see-through</a><a id="bIn" role="button" tabindex="0" aria-pressed="true">electronics</a><a id="bOpt" role="button" tabindex="0" aria-pressed="true">ld2410b</a><a href="../../docs/guide.html#build-0">build tutorial</a></nav></header>
+<div id="h"></div>
 <script type="module">
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {PRINTED, plaMaterial, liveScreen, isPanelFrame, panelFrameMaterial} from '../../docs/look.js';
+import {PRINTED, plaMaterial, liveScreen, isPanelFrame, panelFrameMaterial, whiteHardware, setSeeThrough} from '../../docs/look.js';
+import {makeRoom} from '../../docs/room.js';
+const nav = document.getElementById('nav'), navH = () => nav.offsetHeight, vh = () => innerHeight - navH();
 const r = new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
-r.setPixelRatio(Math.min(devicePixelRatio, 1.5)); r.setSize(innerWidth, innerHeight);
+r.setPixelRatio(Math.min(devicePixelRatio, 1.5)); r.setSize(innerWidth, vh());
+r.domElement.style.top = navH() + 'px';
 document.body.appendChild(r.domElement);
-const scene = new THREE.Scene(); scene.background = new THREE.Color(0x1e1f24);
-const cam = new THREE.PerspectiveCamera(40, innerWidth/innerHeight, 1, 5000);
-scene.add(new THREE.HemisphereLight(0xffffff, 0x404050, 2.2));
-const d = new THREE.DirectionalLight(0xffffff, 1.6); d.position.set(150, 250, 200); scene.add(d);
-const c = new OrbitControls(cam, r.domElement); c.enableDamping = true;
-let dirty = true, onFrame = () => {}; c.addEventListener('change', () => dirty = true);
+const scene = new THREE.Scene();   // room, lights and shadows come from room.js once the model size is known
+const cam = new THREE.PerspectiveCamera(40, innerWidth/vh(), 1, 8000);
+const c = new OrbitControls(cam, r.domElement); c.enableDamping = true; 
+let dirty = true, onFrame = () => {}, room = null; c.addEventListener('change', () => dirty = true);
+// friendly names for the hover label (mesh names are "tag:index"; wires and merged groups are told apart by colour)
+const WIRE = (r, g, b) => r > .8 && g > .8 && b > .8 ? 'Connector plug' : r > .8 && g < .3 ? '5V wire' : g > .8 && r < .3 && b < .3 ? 'RX wire' : r > .8 && g > .8 ? 'TX wire'
+  : r < .15 && g < .15 && b < .15 ? 'GND wire' : r > .8 && g > .5 && b < .3 ? 'SDA wire' : b > .8 && r < .3 ? 'SCL wire' : 'Wire';
+const NAMES = {lid:'Lid', body:'Body', head:'Radar head', tray:'Board tray', btncap:'On/off button', btnbezel:'On/off button', btnbody:'On/off button',
+  btnnut:'On/off button', btnled:'On/off button', insert:'Heat-set insert', lidscrew:'Screw', bscrew:'Screw', bank:'Power bank', usbcable:'USB cable',
+  board:'Screen board (Waveshare ESP32-S3 4.3")', radar:'HLK-LD2450 radar'};
+function friendly(o) {
+  const t = (o.name.match(/^[a-z]+/) || [''])[0], col = o.material.color;
+  if (t === 'radartwo') return col.b > .5 && col.r < .3 ? 'HLK-LD2410B radar' : 'SC16IS750 I2C-UART bridge';
+  if (t === 'radarwires' || t === 'radartwowires') return WIRE(col.r, col.g, col.b);
+  if (t === 'btnwires') return col.r > .9 && col.g > .9 ? 'Button wire' : col.r > .5 && col.g > .5 ? 'AO3401A power switch' : WIRE(col.r, col.g, col.b);
+  return NAMES[t] || '';
+}
 new GLTFLoader().load('device.glb', g => {
   g.scene.traverse(o => { if (o.isMesh) { o.matrixAutoUpdate = false; o.updateMatrix();
-    if (PRINTED.has((o.name.match(/^[a-z]+/) || [''])[0])) o.material = plaMaterial();   // black PETG, 0.2 mm layers
-    else if (isPanelFrame(o)) o.material = panelFrameMaterial(); } });   // black panel edge
+    if (PRINTED.has((o.name.match(/^[a-z]+/) || [''])[0])) { o.material = plaMaterial(); o.castShadow = true; o.receiveShadow = true; }   // black PETG, 0.2 mm layers
+    else { if (isPanelFrame(o)) o.material = panelFrameMaterial(); else whiteHardware(o); o.castShadow = true; } } });   // black panel edge; white button cap / screws
   scene.add(g.scene);
   // live screen: the LVGL display emulator in a hidden iframe (CAD screen face at x 0, y -2.4, z 4.86)
   const live = liveScreen('../../../display/sim/web/index.html?bare=1&sensor=both');
@@ -193,6 +209,8 @@ new GLTFLoader().load('device.glb', g => {
   onFrame = () => { screen.visible = live.draw(1); if (screen.visible) dirty = true; };
   const b = new THREE.Box3().setFromObject(g.scene), ctr = b.getCenter(new THREE.Vector3());
   const R = b.getSize(new THREE.Vector3()).length();
+  room = makeRoom(THREE, scene, r, {center: ctr, size: R, floorY: b.min.y, dims: [b.max.x - b.min.x, b.max.z - b.min.z]});
+  g.scene.traverse(o => { if (o.isMesh) o.castShadow = true; });
   const qc = (new URLSearchParams(location.search).get('cam') || '').split(',').map(Number);   // cam=x,y,z,tx,ty,tz (viewer)
   c.target.copy(ctr); cam.position.copy(ctr).add(new THREE.Vector3(-0.55, 0.75, 0.85).multiplyScalar(R*0.8));
   if (qc.length === 6) { cam.position.set(qc[0], qc[1], qc[2]); c.target.set(qc[3], qc[4], qc[5]); }
@@ -200,18 +218,44 @@ new GLTFLoader().load('device.glb', g => {
   const grp = o => (o.name.match(/^[a-z]+/) || [''])[0], shell = ['lid','body','head'];
   const meshes = []; g.scene.traverse(o => { if (o.isMesh) meshes.push(o); });
   const of = n => meshes.filter(o => grp(o) === n), inner = meshes.filter(o => !shell.includes(grp(o)));
-  const tog = (id, f) => { const b = document.getElementById(id); b.onclick = () => { b.classList.toggle('on'); f(b.classList.contains('on')); dirty = true; }; };
+  const tog = (id, f) => { const b = document.getElementById(id), flip = () => { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); f(on); dirty = true; };
+    b.onclick = flip; b.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } }; };
   tog('bLid', on => of('lid').forEach(o => o.visible = on));
   tog('bBody', on => [...of('body'), ...of('head')].forEach(o => o.visible = on));
   tog('bIn', on => { inner.forEach(o => o.visible = on); screen.material.visible = on; });
   tog('bOpt', on => [...of('radartwo'), ...of('radartwowires')].forEach(o => o.visible = on));
-  tog('bX', on => shell.forEach(n => of(n).forEach(o => { o.material.transparent = on; o.material.opacity = on ? 0.25 : 1; o.material.depthWrite = !on; })));
-  let tri = 0; g.scene.traverse(o => { if (o.isMesh) tri += o.geometry.index.count/3; });
-  document.getElementById('s').textContent = `${Math.round(tri/1000)}k triangles`;
+  const GHOST = new Set([...shell, 'tray', 'btncap', 'btnbezel', 'btnbody', 'btnnut', 'lidscrew', 'bscrew', 'insert']);
+  tog('bX', on => setSeeThrough(meshes.filter(o => GHOST.has(grp(o))), on));   // only the electronics stay solid
+  if (new URLSearchParams(location.search).has('see')) document.getElementById('bX').click();
+  // hover label: name of the part under the cursor (?hover=x,y simulates the pointer for screenshots)
+  const tip = document.getElementById('h'), ray = new THREE.Raycaster(), pt = new THREE.Vector2();
+  const hover = (x, y) => {
+    cam.updateMatrixWorld(); scene.updateMatrixWorld(true);
+    pt.set(x / innerWidth * 2 - 1, -((y - navH()) / vh()) * 2 + 1); ray.setFromCamera(pt, cam);
+    const hits = ray.intersectObjects([...meshes.filter(o => o.visible && o.material.opacity > 0.5), ...(screen.visible ? [screen] : [])], false);
+    // flush parts (screw heads, button cap) sit within ~2 mm of the lid surface: prefer them over the shell
+    const hit = hits.find(h => h.distance < (hits[0]?.distance ?? 0) + 1.5 && !shell.includes(grp(h.object)) && h.object !== screen) || hits[0];
+    const nm = hit ? (hit.object === screen ? 'Screen board (Waveshare ESP32-S3 4.3")' : friendly(hit.object)) : '';
+    if (!nm) { tip.style.display = 'none'; return; }
+    tip.textContent = nm; tip.style.display = 'block';
+    tip.style.left = Math.min(x + 14, innerWidth - tip.offsetWidth - 8) + 'px'; tip.style.top = Math.min(y + 18, innerHeight - 30) + 'px';
+  };
+  r.domElement.addEventListener('pointermove', e => hover(e.clientX, e.clientY));
+  r.domElement.addEventListener('pointerleave', () => tip.style.display = 'none');
+  const hq = (new URLSearchParams(location.search).get('hover') || '').split(',').map(Number);
+  const hp = new URLSearchParams(location.search).get('hoverpart');   // debug: hover points on a part group until its label shows
+  if (hp) setTimeout(() => { const m = of(hp)[0]; if (!m) return; const P = m.geometry.attributes.position; let top = -1e9;
+    for (let i = 0; i < P.count; i++) top = Math.max(top, P.getY(i));
+    cam.updateMatrixWorld(); const v = new THREE.Vector3();
+    for (let i = 0; i < P.count; i += 3) { if (P.getY(i) < top - 1.5) continue;
+      v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld).project(cam);
+      hover((v.x + 1) / 2 * innerWidth, navH() + (1 - v.y) / 2 * vh()); if (tip.style.display === 'block' && tip.textContent === friendly(m)) break; } }, 500);
+  if (hq.length === 2 && hq.every(Number.isFinite)) setTimeout(() => hover(hq[0], hq[1]), 400);
 });
-addEventListener('resize', () => { cam.aspect = innerWidth/innerHeight; cam.updateProjectionMatrix();
-  r.setSize(innerWidth, innerHeight); dirty = true; });
+addEventListener('resize', () => { cam.aspect = innerWidth/vh(); cam.updateProjectionMatrix();
+  r.setSize(innerWidth, vh()); r.domElement.style.top = navH() + 'px'; dirty = true; });
 (function loop(){ requestAnimationFrame(loop); onFrame(); if (c.update()) dirty = true;
+  if (room) { room.clampCamera(cam, c); room.update(cam); }
   if (dirty) { r.render(scene, cam); dirty = false; } })();
 </script></body></html>
 """

@@ -3,8 +3,8 @@
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {PRINTED, plaMaterial, liveScreen, isPanelFrame, panelFrameMaterial} from './look.js';
+import {makeRoom} from './room.js';
+import {PRINTED, plaMaterial, liveScreen, isPanelFrame, panelFrameMaterial, whiteHardware, setSeeThrough} from './look.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, z, -y);            // CAD (x, y, z) -> viewer
 const STROKE = 2.3, LATCH = 1.0, LID_UP = 70, SUB_UP = 75;   // lid / board-tray subassembly height on the bench
@@ -87,14 +87,11 @@ function poseAt(g, t) {
 const stage = document.getElementById('stage');
 const r = new THREE.WebGLRenderer({antialias: true, powerPreference: 'high-performance'});
 r.setPixelRatio(Math.min(devicePixelRatio, 1.75));
-r.toneMapping = THREE.ACESFilmicToneMapping; r.localClippingEnabled = true;
+r.toneMapping = THREE.NeutralToneMapping; r.localClippingEnabled = true;
 stage.appendChild(r.domElement);
-const scene = new THREE.Scene(); scene.background = new THREE.Color(0x15171c);
-scene.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.7;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xecebe8);
 const cam = new THREE.PerspectiveCamera(36, 1, 1, 6000);
-const key = new THREE.DirectionalLight(0xffffff, 1.7); key.position.set(120, 260, 180); scene.add(key);
-scene.add(new THREE.HemisphereLight(0xffffff, 0x30343c, 0.5));
-const fill = new THREE.DirectionalLight(0xbfd4ff, 0.5); fill.position.set(-200, 80, -150); scene.add(fill);
+let room = null, modelRoot = null, lift = 0, liftT = 0;   // lift: the device floats up for the Underside view so the camera can look at its bottom
 const ctl = new OrbitControls(cam, r.domElement); ctl.enableDamping = true;
 let dirty = true; ctl.addEventListener('change', () => dirty = true);
 const resize = () => { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;
@@ -108,7 +105,7 @@ let R = 250, center = new THREE.Vector3();
 const sc = document.createElement('canvas'); sc.width = 800; sc.height = 480;
 const sctx = sc.getContext('2d'), stex = new THREE.CanvasTexture(sc); stex.colorSpace = THREE.SRGBColorSpace;
 // live screen: the LVGL display emulator (same C code as the firmware) in a hidden iframe; static picture if it can't load
-const live = liveScreen('../../display/sim/web/index.html?bare=1&sensor=both', {onReady: () => { dirty = true; }});
+const live = liveScreen('../../display/sim/web/index.html?bare=1&sensor=both', {onReady: () => { dirty = true; live.bindUi(); }, onFail: () => live.bindUi()});
 const screen = new THREE.Mesh(new THREE.PlaneGeometry(95.0, 54.0),
   new THREE.MeshBasicMaterial({map: stex, toneMapped: false}));
 screen.rotation.x = -Math.PI / 2; scene.add(screen);
@@ -157,24 +154,26 @@ const zones = new THREE.Mesh(new THREE.PlaneGeometry(ZW, ZH), new THREE.MeshBasi
 zones.rotation.x = -Math.PI / 2; zones.visible = false; scene.add(zones);
 
 // ---------------- state ----------------
-let mode = 'explore', tl = T_END, playing = false, playTo = T_END, speed = 1, ghost = [], onTime = () => {};
+let mode = 'explore', tl = T_END, playing = false, playTo = T_END, speed = 1, ghost = [], ghostA = 0.15, onTime = () => {};
 let power = false, capPos = 0, capTgt = 0, ledI = 0, scrO = 0, explode = 0, xray = false, lastShot = -1;
+const SEE_SUBS = [...PRINTED, 'btncap', 'lidscrew', 'bscrew'];   // see-through: printed parts, button cap and screws; electronics stay solid
 const hidden = {}, eoff = {}, eop = {};
 const EXPLODE = {lid: [0, 95, 0], button: [0, 95, 0], btnnut: [0, 78, 0], btnwires: [0, 95, 0], lidscrew: [0, 130, 0],
                  board: [0, 58, 0], radar: [0, 62, -26], radarwires: [0, 45, 0], radartwowires: [0, 45, 0], head: [0, 14, -26], radartwo: [0, 14, -26], tray: [0, 32, 0], bscrew: [0, 22, 0],
                  usbcable: [0, 20, 0], bank: [0, 12, 0], insert: [0, 24, 0], body: [0, 0, 0]};
 function setPower(on) {
   power = on; live.power(on); capTgt = -STROKE; setTimeout(() => { capTgt = on ? -LATCH : 0; }, 160);
-  document.querySelectorAll('[data-power]').forEach(b => { b.classList.toggle('on', on); b.textContent = on ? 'Power: ON' : 'Power: OFF'; });
+  document.querySelectorAll('[data-power]').forEach(b => { b.setAttribute('aria-pressed', on); });
 }
 addEventListener('keydown', e => { if ((e.key === 'p' || e.key === 'P') && e.target.tagName !== 'INPUT') setPower(!power); });
 function apply(g, off, a) {                        // every part moves by pure translation (no tilted paths in v4)
   for (const m of groups[g]) {
     m.position.copy(off); m.quaternion.identity();
     if (m.userData.sub === 'btncap') m.position.y += capPos;
-    m.visible = a > 0.01; const tr = a < 0.99;
+    const aa = a * (m.userData._st ? 0.12 : 1);                  // see-through parts stay ghosted (setSeeThrough owns the 0.12)
+    m.visible = a > 0.01; const tr = aa < 0.99;
     if (m.material.transparent !== tr) { m.material.transparent = tr; m.material.needsUpdate = true; }
-    m.material.opacity = a; m.material.depthWrite = !tr;
+    m.material.opacity = aa; m.material.depthWrite = !tr;
   }
   groups[g].off = off.clone(); groups[g].a = a;
 }
@@ -182,7 +181,7 @@ function apply(g, off, a) {                        // every part moves by pure t
 // ---------------- public API (used by guide.html) ----------------
 window.G3D = {
   setPower, togglePower: () => setPower(!power), get power() { return power; }, T_END, CAPTIONS, INFO,
-  setExplode(v) { explode = v; dirty = true; }, setXray(v) { xray = v; dirty = true; },
+  setExplode(v) { explode = v; dirty = true; }, setXray(v) { xray = v; setSeeThrough(SEE_SUBS.flatMap(s => subs[s] || []), v); dirty = true; },
   setHidden(k, v) { hidden[k] = v; dirty = true; },
   setBeam(v) { beam.visible = v; dirty = true; }, setZones(v) { zones.visible = v; dirty = true; },
   setClip(axis, v) {                               // keeps everything with CAD coordinate <= the returned value
@@ -192,13 +191,14 @@ window.G3D = {
     const lo = {x: b.min.x, y: -b.max.z, z: b.min.y}[axis], hi = {x: b.max.x, y: -b.min.z, z: b.max.y}[axis];
     const val = lo + (hi - lo) * v; clip.constant = val; dirty = true; return val;
   },
-  explore() { mode = 'explore'; playing = false; dirty = true; },
+  explore() { mode = 'explore'; playing = false; liftT = 0; dirty = true; },
   segment(t0, t1, opt = {}) {                      // build step: play t0 -> t1, ghost some groups, frame the focus
-    mode = 'build'; ghost = opt.ghost || []; tl = t0; playTo = t1; playing = t1 > t0; speed = 1;
+    liftT = 0; mode = 'build'; ghost = opt.ghost || []; ghostA = opt.ghostA ?? 0.15; tl = t0; playTo = t1; playing = t1 > t0; speed = 1;
     if (!!opt.power !== power) setTimeout(() => setPower(!!opt.power), opt.power ? 900 : 0);
-    frame(opt.focus || [], t1, opt.cam || [-0.55, 0.75, 0.9]); dirty = true;
+    frame(opt.focus || [], t1, opt.cam || [-0.55, 0.75, 0.9], new URLSearchParams(location.search).has('settle')); dirty = true;
+    if (new URLSearchParams(location.search).has('settle')) { tl = t1; playing = false; }   // ?settle=1: jump to the end state (screenshots)
   },
-  film(t) { mode = 'film'; ghost = []; lastShot = -1; if (power) setPower(false); tl = t ?? 0; playTo = T_END; playing = true; dirty = true; },
+  film(t) { liftT = 0; mode = 'film'; ghost = []; lastShot = -1; if (power) setPower(false); tl = t ?? 0; playTo = T_END; playing = true; dirty = true; },
   pause() { playing = false; },
   resume() { if (mode === 'explore') return; if (tl >= playTo - 0.01) { tl = 0; lastShot = -1; if (power) setPower(false); } playing = true; },
   seek(t) { tl = t; lastShot = -1; if (t < T_POWER && power) setPower(false); dirty = true; onTime(tl, playing); },
@@ -208,15 +208,18 @@ window.G3D = {
 };
 function fitDist(rad) { return rad * 0.5 / Math.tan(cam.fov * Math.PI / 360) / Math.min(1, cam.aspect / 1.3); }
 function setView(k, instant) {
-  const dirs = {iso: [-0.55, 0.72, 0.9], top: [0, 1, 0.02], front: [0, 0.35, -1], hand: [0, 0.95, 0.8], right: [1, 0.45, 0.3], under: [-0.4, -0.8, 0.6]};
-  go(center.clone().add(new THREE.Vector3(...dirs[k]).normalize().multiplyScalar(fitDist(R))), center.clone(), instant ? 0 : 850);
+  const dirs = {iso: [-0.55, 0.72, 0.9], top: [0, 1, 0.02], front: [0, 0.35, -1], hand: [0, 0.95, 0.8], right: [1, 0.45, 0.3], under: [-0.45, -0.55, 0.7]};
+  const d = new THREE.Vector3(...dirs[k]).normalize().multiplyScalar(fitDist(R)), minY = room ? room.floorY + room.margin + 30 : -1e9;
+  liftT = k === 'under' ? Math.max(0, minY - (center.y + d.y)) : 0;           // raise the device so the camera stays above the floor
+  if (instant) lift = liftT;
+  go(center.clone().add(d).add(new THREE.Vector3(0, liftT, 0)), center.clone().add(new THREE.Vector3(0, liftT, 0)), instant ? 0 : 850);
 }
-function frame(list, t, dir) {
+function frame(list, t, dir, instant) {
   const fb = new THREE.Box3();
   for (const g of list) if (groups[g]) { const p = poseAt(g, t); fb.union(groups[g].box.clone().translate(V(...p.d))); }
   if (fb.isEmpty()) fb.setFromCenterAndSize(center, new THREE.Vector3(R, R, R).multiplyScalar(0.6));
   const fc = fb.getCenter(new THREE.Vector3()), fr = Math.max(fb.getSize(new THREE.Vector3()).length(), 110);
-  go(fc.clone().add(new THREE.Vector3(...dir).normalize().multiplyScalar(fitDist(fr) * 1.05)), fc, 900);
+  go(fc.clone().add(new THREE.Vector3(...dir).normalize().multiplyScalar(fitDist(fr) * 1.05)), fc, instant ? 0 : 900);
 }
 let anim = null;
 function go(pos, tgt, ms) {
@@ -233,10 +236,13 @@ new GLTFLoader().load('../viewer/fast/device.glb', gl => {
       : new THREE.MeshStandardMaterial({color: o.material.color.clone().convertSRGBToLinear(), metalness: metal ? 0.85 : 0.08,
         roughness: metal ? 0.32 : 0.55, side: THREE.DoubleSide, clippingPlanes: [clip]});
     if (sub === 'btnled') { m.emissive = new THREE.Color(0x22ff77); m.emissiveIntensity = 0; m.color.set(0x335544); }
-    o.material = m; o.userData = {grp, sub}; (groups[grp] ||= []).push(o); (subs[sub] ||= []).push(o);
+    o.castShadow = true; o.material = m; whiteHardware(o); o.userData = {grp, sub}; (groups[grp] ||= []).push(o); (subs[sub] ||= []).push(o);
   });
-  scene.add(gl.scene);
-  const b = new THREE.Box3().setFromObject(gl.scene); center = b.getCenter(new THREE.Vector3()); R = b.getSize(new THREE.Vector3()).length();
+  scene.add(gl.scene); modelRoot = gl.scene;
+  const b = new THREE.Box3().setFromObject(gl.scene);
+  center = b.getCenter(new THREE.Vector3()); R = b.getSize(new THREE.Vector3()).length();
+  const bs = b.getSize(new THREE.Vector3());
+  room = makeRoom(THREE, scene, r, {center, size: R, floorY: b.min.y, dims: [bs.x, bs.z]});
   for (const k in groups) { const bx = new THREE.Box3(); groups[k].forEach(m => bx.expandByObject(m)); groups[k].box = bx; }
   document.getElementById('loading')?.remove();
   setView('iso', true); drawScreen(0, 0); dispatchEvent(new Event('model-ready'));
@@ -247,6 +253,8 @@ new GLTFLoader().load('../viewer/fast/device.glb', gl => {
   const qc = new URLSearchParams(location.search).get('cam');   // cam=x,y,z,tx,ty,tz in CAD mm (for screenshots)
   if (qc) { const c = qc.split(',').map(Number); if (c.length === 6) go(V(c[0], c[1], c[2]), V(c[3], c[4], c[5]), 0); }
   if (new URLSearchParams(location.search).get('power') === '1') setPower(true);
+  { const qv = new URLSearchParams(location.search).get('view'); if (qv) setView(qv, true); }
+  if (new URLSearchParams(location.search).get('xray') === '1') { xray = true; [...document.querySelectorAll('.tg')].find(b => /See-through/.test(b.textContent))?.click(); }
 });
 
 // ---------------- picking ----------------
@@ -263,7 +271,7 @@ function pick(e) {
 r.domElement.addEventListener('pointermove', e => {
   const h = pick(e); if (!h) { tip.style.display = 'none'; r.domElement.style.cursor = ''; return; }
   const g = h.object.userData.grp, inf = INFO[g] || [g];
-  tip.innerHTML = `<b>${inf[0]}</b>${g === 'button' ? '<br><i>click to press</i>' : ''}`;
+  tip.textContent = inf[0];
   tip.style.display = 'block'; tip.style.left = e.clientX + 14 + 'px'; tip.style.top = e.clientY + 12 + 'px';
   r.domElement.style.cursor = g === 'button' ? 'pointer' : '';
 });
@@ -294,16 +302,18 @@ let last = performance.now();
     onTime(tl, playing);
   }
   const k = 1 - Math.exp(-dt * 9);
+  if (Math.abs(lift - liftT) > 0.05) { lift += (liftT - lift) * k; moving = true; } else lift = liftT;
+  if (modelRoot) modelRoot.position.y = lift; beam.position.y = lift;
   for (const g in groups) {
     if (mode === 'explore') {
       const to = new THREE.Vector3(...(EXPLODE[g] || [0, 0, 0])).multiplyScalar(explode);
-      const ta = hidden[g] ? 0 : (xray && (g === 'lid' || g === 'body' || g === 'head')) ? 0.22 : 1;
+      const ta = hidden[g] ? 0 : 1;
       eoff[g] ||= groups[g].off?.clone() || new THREE.Vector3(); eop[g] ??= groups[g].a ?? 1;
       if (eoff[g].distanceTo(to) > 0.02 || Math.abs(eop[g] - ta) > 0.004) { eoff[g].lerp(to, k); eop[g] += (ta - eop[g]) * k; moving = true; }
       apply(g, eoff[g], eop[g]);
     } else {
       const p = poseAt(g, tl); delete eoff[g]; delete eop[g];
-      apply(g, V(...p.d), p.a * (ghost.includes(g) ? 0.18 : 1));
+      apply(g, V(...p.d), p.a * (ghost.includes(g) ? ghostA : 1));
     }
   }
   if (Math.abs(capPos - capTgt) > 0.005) { capPos += (capTgt - capPos) * (1 - Math.exp(-dt * 30)); moving = true; }
@@ -311,12 +321,14 @@ let last = performance.now();
   if (Math.abs(ledI - li) > 0.01) { ledI += (li - ledI) * k; moving = true; (subs.btnled || []).forEach(m => m.material.emissiveIntensity = ledI); }
   const so = power ? 1 : 0;
   if (Math.abs(scrO - so) > 0.005) { scrO += (so - scrO) * (1 - Math.exp(-dt * 4)); moving = true; if (scrO < 0.02) drawScreen(now, 0); }
-  screen.position.copy(V(0, -2.4, 4.86)).add(groups.board.off || new THREE.Vector3());
+  screen.position.copy(V(0, -2.4, 4.86)).add(groups.board.off || new THREE.Vector3()).y += lift;
   screen.visible = (groups.board.a ?? 1) > 0.5;
-  zones.position.copy(V(0, ZCY, 8.1)).add(groups.lid.off || new THREE.Vector3());
+  zones.position.copy(V(0, ZCY, 8.1)).add(groups.lid.off || new THREE.Vector3()).y += lift;
   if (scrO > 0.02) { drawScreen(now, scrO); moving = true; }
   if (anim) { const t = Math.min(1, (now - anim.t0) / anim.ms), e = ease(t);
     cam.position.lerpVectors(anim.p0, anim.p1, e); ctl.target.lerpVectors(anim.q0, anim.q1, e); moving = true; if (t >= 1) anim = null; }
+  room?.update(cam);
   if (ctl.update() || moving) dirty = true;
+  room?.clampCamera(cam, ctl);
   if (dirty && stage.clientWidth) { r.render(scene, cam); dirty = false; }
 })(performance.now());
