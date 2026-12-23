@@ -1,7 +1,7 @@
 {
- "date": "2026-12-23 00:16",
- "seconds": 2059,
- "fails": 4,
+ "date": "2026-12-23 13:34",
+ "seconds": 45513,
+ "fails": 0,
  "results": [
   {
    "group": "1 Geometry",
@@ -414,8 +414,8 @@
   {
    "group": "2 Interference",
    "test": "button wires vs on/off button",
-   "result": "FAIL",
-   "detail": "6.41 mm3 near x85 y3 z-16"
+   "result": "PASS",
+   "detail": "0 mm3"
   },
   {
    "group": "2 Interference",
@@ -612,8 +612,8 @@
   {
    "group": "4 Assembly path",
    "test": "4. board tray lowered onto the bank",
-   "result": "FAIL",
-   "detail": "at 6 mm above: 9.46 mm3 near x0 y-2 z-5"
+   "result": "PASS",
+   "detail": "clear the whole way down"
   },
   {
    "group": "4 Assembly path",
@@ -888,14 +888,14 @@
   {
    "group": "9 Second radar (LD2410B + bridge)",
    "test": "the 8 new wires never touch each other or the LD2450's wires",
-   "result": "FAIL",
-   "detail": "closest pair 0.00 mm apart (12 wires, each at its own height or lane)"
+   "result": "PASS",
+   "detail": "closest pair 0.10 mm apart (12 wires, each at its own height or lane)"
   },
   {
    "group": "9 Second radar (LD2410B + bridge)",
    "test": "new wires clear of the case and the screen board",
-   "result": "FAIL",
-   "detail": "0.11 mm to the case, 0.00 mm to the board"
+   "result": "PASS",
+   "detail": "0.11 mm to the case, 0.10 mm to the board"
   },
   {
    "group": "9 Second radar (LD2410B + bridge)",
