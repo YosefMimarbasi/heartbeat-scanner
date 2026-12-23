@@ -4,6 +4,8 @@ Usage (b3dvenv python):
   render.py OUT.png view [--size 1200x800] [--clip axis:value] part.stl[:#rrggbb[:opacity]] ...
 view: iso | iso2 | top | bottom | front | back | left | right | az,el (degrees)
 --clip x:-20 keeps the part of every mesh with x >= -20 (a section view).
+Colour "pla" (part.stl:pla) draws printed plastic: matte black PETG with 0.2 mm layer lines along CAD Z,
+which is the print direction of all four parts (body floor-down, lid face-down, tray flat-down, head chin-down).
 """
 
 import argparse
@@ -15,6 +17,44 @@ import vtk
 def color(hexs):
     hexs = hexs.lstrip("#")
     return tuple(int(hexs[i:i + 2], 16) / 255 for i in (0, 2, 4))
+
+
+LAYER = 0.2      # mm, print layer height
+
+
+def layer_texture():
+    """Repeating 1-D bead profile: a dark seam between layers, a faint highlight on each bead."""
+    import math
+    n = 32
+    img = vtk.vtkImageData()
+    img.SetDimensions(n, 1, 1)
+    img.AllocateScalars(vtk.VTK_UNSIGNED_CHAR, 3)
+    for i in range(n):
+        b = math.sin(math.pi * (i + 0.5) / n) ** 0.6           # 0 at the seam, 1 at the bead's crown
+        v = int(round(14 + 28 * b))
+        for c in range(3):
+            img.SetScalarComponentFromDouble(i, 0, 0, c, v)
+    t = vtk.vtkTexture()
+    t.SetInputData(img)
+    t.InterpolateOn()
+    t.RepeatOn()
+    t.MipmapOn()
+    return t
+
+
+def layer_coords(port):
+    """Polydata with texture coordinate s = z / LAYER on every point (linear in z, so exact across triangles)."""
+    from vtk.util import numpy_support as ns
+    import numpy as np
+    alg = port.GetProducer()
+    alg.Update()
+    pd = vtk.vtkPolyData()
+    pd.DeepCopy(alg.GetOutputDataObject(0))
+    z = ns.vtk_to_numpy(pd.GetPoints().GetData())[:, 2]
+    tc = ns.numpy_to_vtk(np.column_stack([z / LAYER, np.zeros_like(z)]).astype(np.float32), deep=True)
+    tc.SetName("tc")
+    pd.GetPointData().SetTCoords(tc)
+    return pd
 
 
 def load(path):
@@ -51,7 +91,8 @@ def main():
         if len(bits[0]) == 1 and len(bits) > 1:
             bits = [bits[0] + ":" + bits[1]] + bits[2:]
         path = bits[0]
-        rgb = color(bits[1]) if len(bits) > 1 and bits[1] else (0.75, 0.77, 0.8)
+        pla = len(bits) > 1 and bits[1].lower() == "pla"
+        rgb = (1.0, 1.0, 1.0) if pla else color(bits[1]) if len(bits) > 1 and bits[1] else (0.75, 0.77, 0.8)
         op = float(bits[2]) if len(bits) > 2 else 1.0
         src = load(path)
         port = src.GetOutputPort()
@@ -74,14 +115,22 @@ def main():
         normals.SetInputConnection(port)
         normals.SetFeatureAngle(35)
         mapper = vtk.vtkPolyDataMapper()
-        mapper.SetInputConnection(normals.GetOutputPort())
+        if pla:
+            mapper.SetInputData(layer_coords(normals.GetOutputPort()))
+            mapper.ScalarVisibilityOff()
+        else:
+            mapper.SetInputConnection(normals.GetOutputPort())
         act = vtk.vtkActor()
         act.SetMapper(mapper)
         p = act.GetProperty()
         p.SetColor(*rgb)
         p.SetOpacity(op)
-        p.SetSpecular(0.25)
-        p.SetSpecularPower(25)
+        p.SetSpecular(0.08 if pla else 0.25)
+        p.SetSpecularPower(12 if pla else 25)
+        if pla:
+            act.SetTexture(layer_texture())
+            p.SetDiffuse(1.0)
+            p.SetAmbient(0.25)
         p.SetBackfaceCulling(False)
         if a.clip:
             p.BackfaceCullingOff()

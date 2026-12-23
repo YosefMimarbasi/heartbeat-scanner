@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {PRINTED, plaMaterial, liveScreen, isPanelFrame, panelFrameMaterial} from './look.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, z, -y);            // CAD (x, y, z) -> viewer
 const STROKE = 2.3, LATCH = 1.0, LID_UP = 70, SUB_UP = 75;   // lid / board-tray subassembly height on the bench
@@ -16,10 +17,11 @@ const INFO = {
   board: ['Waveshare ESP32-S3 4.3" board', 'Reads the radar and draws the sweep. Screwed onto the tray by its 4 corner standoffs; the screen fills the face.'],
   bank: ['Anker 313 power bank', '10 000 mAh, centred, drops straight into its pocket.'],
   radar: ['HLK-LD2450 radar', '24 GHz radar, standing upright in the radar head with its ZH1.5 plug underneath. Tracks up to 3 people across ±60° (left/right) × ±35° (up/down).'],
-  opt: ['Optional HLK-LD2410B + I2C-to-UART adapter (shown see-through)', 'Not needed to build the device. Room is left beside the LD2450 for a second radar, the HLK-LD2410B, facing out through the same window (6.2 mm gap, 3.85 mm wall, its ±60° beam clear of the LD2450). A thumbnail-size I2C-to-UART adapter sits in the chin below it; 4 wires run to the board\'s I2C header (SDA/SCL into the plug, 5 V and GND spliced onto the radar\'s red/black).'],
+  radartwo: ['HLK-LD2410B radar + SC16IS750 I2C-UART bridge', 'The second radar stands beside the LD2450 and faces out through the same window (6.2 mm gap, 3.85 mm wall); its ±60° beam and the LD2450\'s beam miss each other\'s module. It adds a moving/still distance to the LD2450\'s positions. Its UART goes to an SC16IS750 bridge standing in a slotted cradle in the left grip (4 wires: TX→RX, RX←TX, 5 V, GND); the bridge\'s SDA/SCL go into the I2C plug\'s free pins and its 5 V/GND are spliced onto the radar\'s red/black. Set the LD2410B to 115200 baud first (HLKRadarTool app): the bridge\'s 14.7456 MHz crystal cannot make 256000.'],
+  radartwowires: ['LD2410B + bridge wires', 'LD2410B TX→bridge RX (yellow), RX←TX (green), GND (black), VCC→VIN (red); bridge SDA (orange) and SCL (blue) into the I2C plug\'s free pins, its 5 V/GND spliced onto the radar\'s red/black. Soldered on the bench, then laid in two lanes between the tray and the board as they go in.'],
   radarwires: ['Radar wires + PH2.0 plugs', 'Red 5 V and black GND to the I2C header, yellow TX to Sensor AD (GPIO6), green RX through a 10 kΩ pull-up to its 3V3 pin.'],
   usbcable: ['USB cable', 'Short cable: 90° USB-A plug into the bank, USB-C into the board. Its red 5 V wire runs through the button.'],
-  btnwires: ['Button wires', 'C and NO to the two ends of the cut red 5 V wire, LED− to GND, LED+ jumpered to NO.'],
+  btnwires: ['Button wires + MOSFET switch', 'Both radars bring the load to 0.51–0.56 A, over the button\'s 0.5 A, so the button only drives the gate of an AO3401A P-MOSFET in the cut red 5 V wire (100 kΩ from gate to the source side, sleeved in heat-shrink). Button C to GND, NO to the gate, LED+ to 5 V and LED− jumpered to NO, so the ring lights when it is on.'],
   button: ['On/off button (YJ-GQ12BF-10EZ)', '12 mm metal latching button with a ring LED. Click it or press P.'],
   btnnut: ['Button nut', 'M12 × 0.75 nut, tightened under the 3.5 mm boss.'],
   insert: ['M3 heat-set inserts (×4)', '4.6 mm OD × 5.7 mm, melted into the 4 posts with a soldering iron.'],
@@ -33,7 +35,8 @@ const TL = {
   body: [K(0, 0)],
   insert: [K(0.6, 28), K(2.4, 0)],
   head: [K(3.0, 55), K(5.0, 0)],
-  opt: [K(3.0, 55), K(5.0, 0)],                  // optional LD2410B set rides in with the head (fitted on the bench)
+  radartwo: [K(3.0, 55), K(5.0, 0)],              // LD2410B + bridge go in with the head (wired on the bench)
+  radartwowires: [K(17.4, SUB_UP)],               // their 8 wires are dressed into their lanes with the tray + board
   radar: [K(5.6, 60), K(7.6, 0)],
   bank: [K(8.2, 45), K(10.2, 0)],
   usbcable: [K(10.8, 24), K(12.4, 0)],
@@ -47,11 +50,11 @@ const TL = {
   btnwires: [K(25.8, LID_UP)],
   lidscrew: [K(30.0, 26), K(31.6, 0)],
 };
-for (const g of ['tray', 'radarwires', 'board', 'bscrew']) TL[g].push(K(17.8, SUB_UP), K(20.4, 0));
+for (const g of ['tray', 'radarwires', 'radartwowires', 'board', 'bscrew']) TL[g].push(K(17.8, SUB_UP), K(20.4, 0));
 for (const g of ['lid', 'button', 'btnnut', 'btnwires']) TL[g].push(K(26.8, LID_UP), K(29.6, 0));
 const T_END = 35.6, T_POWER = 32.4;
 const CAPTIONS = [
-  [0, '1 · The printed body (PETG)'], [0.6, '2 · Melt 4 M3 heat-set inserts into the posts'],
+  [0, '1 · The printed body (black PETG)'], [0.6, '2 · Melt 4 M3 heat-set inserts into the posts'],
   [3.0, '3 · Radar head drops into the notch in the top edge'], [5.6, '4 · HLK-LD2450 (plug + 4 wires on) slides down into the head\'s slots'],
   [8.2, '5 · Power bank drops into its pocket, onto the head\'s shelf'], [10.8, '6 · USB cable: 90° USB-A plug into the bank'],
   [13.0, '7 · On the bench: the printed board tray'], [13.6, '7 · Screen board onto the tray posts'], [15.6, '7 · 4 × M3×6 screws up through the tray posts'],
@@ -104,12 +107,17 @@ let R = 250, center = new THREE.Vector3();
 // ---------------- extras: live screen, beam, thumb zones ----------------
 const sc = document.createElement('canvas'); sc.width = 800; sc.height = 480;
 const sctx = sc.getContext('2d'), stex = new THREE.CanvasTexture(sc); stex.colorSpace = THREE.SRGBColorSpace;
+// live screen: the LVGL display emulator (same C code as the firmware) in a hidden iframe; static picture if it can't load
+const live = liveScreen('../../display/sim/web/index.html?bare=1&sensor=both', {onReady: () => { dirty = true; }});
 const screen = new THREE.Mesh(new THREE.PlaneGeometry(95.0, 54.0),
   new THREE.MeshBasicMaterial({map: stex, toneMapped: false}));
 screen.rotation.x = -Math.PI / 2; scene.add(screen);
 function drawScreen(t, lvl = 1) {
   const g = sctx, cx = 400, cy = 460;
   if (lvl < 0.02) { g.fillStyle = '#07090c'; g.fillRect(0, 0, 800, 480); stex.needsUpdate = true; return; }
+  if (live.ok) { if (screen.material.map !== live.tex) { screen.material.map = live.tex; screen.material.needsUpdate = true; }
+    live.draw(lvl); return; }
+  if (screen.material.map !== stex) { screen.material.map = stex; screen.material.needsUpdate = true; }
   g.globalAlpha = lvl;
   g.fillStyle = '#020a04'; g.fillRect(0, 0, 800, 480); g.strokeStyle = 'rgba(60,255,120,.35)'; g.lineWidth = 2;
   for (const k of [0.25, 0.5, 0.75, 1]) { g.beginPath(); g.arc(cx, cy, 440 * k, Math.PI, 2 * Math.PI); g.stroke(); }
@@ -153,10 +161,10 @@ let mode = 'explore', tl = T_END, playing = false, playTo = T_END, speed = 1, gh
 let power = false, capPos = 0, capTgt = 0, ledI = 0, scrO = 0, explode = 0, xray = false, lastShot = -1;
 const hidden = {}, eoff = {}, eop = {};
 const EXPLODE = {lid: [0, 95, 0], button: [0, 95, 0], btnnut: [0, 78, 0], btnwires: [0, 95, 0], lidscrew: [0, 130, 0],
-                 board: [0, 58, 0], radar: [0, 62, -26], radarwires: [0, 45, 0], head: [0, 14, -26], opt: [0, 14, -26], tray: [0, 32, 0], bscrew: [0, 22, 0],
+                 board: [0, 58, 0], radar: [0, 62, -26], radarwires: [0, 45, 0], radartwowires: [0, 45, 0], head: [0, 14, -26], radartwo: [0, 14, -26], tray: [0, 32, 0], bscrew: [0, 22, 0],
                  usbcable: [0, 20, 0], bank: [0, 12, 0], insert: [0, 24, 0], body: [0, 0, 0]};
 function setPower(on) {
-  power = on; capTgt = -STROKE; setTimeout(() => { capTgt = on ? -LATCH : 0; }, 160);
+  power = on; live.power(on); capTgt = -STROKE; setTimeout(() => { capTgt = on ? -LATCH : 0; }, 160);
   document.querySelectorAll('[data-power]').forEach(b => { b.classList.toggle('on', on); b.textContent = on ? 'Power: ON' : 'Power: OFF'; });
 }
 addEventListener('keydown', e => { if ((e.key === 'p' || e.key === 'P') && e.target.tagName !== 'INPUT') setPower(!power); });
@@ -167,10 +175,6 @@ function apply(g, off, a) {                        // every part moves by pure t
     m.visible = a > 0.01; const tr = a < 0.99;
     if (m.material.transparent !== tr) { m.material.transparent = tr; m.material.needsUpdate = true; }
     m.material.opacity = a; m.material.depthWrite = !tr;
-  }
-  if (g === 'opt') for (const m of groups[g]) {   // optional parts are always ghosted
-    if (!m.material.transparent) { m.material.transparent = true; m.material.needsUpdate = true; }
-    m.material.opacity = 0.35 * a; m.material.depthWrite = false;
   }
   groups[g].off = off.clone(); groups[g].a = a;
 }
@@ -200,6 +204,7 @@ window.G3D = {
   seek(t) { tl = t; lastShot = -1; if (t < T_POWER && power) setPower(false); dirty = true; onTime(tl, playing); },
   setSpeed(s) { speed = s; }, onTime(f) { onTime = f; }, get time() { return tl; }, get playing() { return playing; },
   view: k => setView(k),
+  radarUi: () => live.bindUi(), radar: live,
 };
 function fitDist(rad) { return rad * 0.5 / Math.tan(cam.fov * Math.PI / 360) / Math.min(1, cam.aspect / 1.3); }
 function setView(k, instant) {
@@ -223,8 +228,10 @@ function go(pos, tgt, ms) {
 new GLTFLoader().load('../viewer/fast/device.glb', gl => {
   gl.scene.traverse(o => { if (!o.isMesh) return;
     const sub = (o.name.match(/^[a-z]+/) || ['other'])[0], grp = GROUP(sub), metal = /^(btn(?!led|wires)|lidscrew|bscrew|insert)/.test(sub);
-    const m = new THREE.MeshStandardMaterial({color: o.material.color.clone().convertSRGBToLinear(), metalness: metal ? 0.85 : 0.08,
-      roughness: metal ? 0.32 : 0.55, side: THREE.DoubleSide, clippingPlanes: [clip]});
+    const m = PRINTED.has(sub) ? plaMaterial({side: THREE.DoubleSide, clippingPlanes: [clip]})   // black PETG, 0.2 mm layers
+      : isPanelFrame(o) ? panelFrameMaterial({side: THREE.DoubleSide, clippingPlanes: [clip]})   // black panel edge
+      : new THREE.MeshStandardMaterial({color: o.material.color.clone().convertSRGBToLinear(), metalness: metal ? 0.85 : 0.08,
+        roughness: metal ? 0.32 : 0.55, side: THREE.DoubleSide, clippingPlanes: [clip]});
     if (sub === 'btnled') { m.emissive = new THREE.Color(0x22ff77); m.emissiveIntensity = 0; m.color.set(0x335544); }
     o.material = m; o.userData = {grp, sub}; (groups[grp] ||= []).push(o); (subs[sub] ||= []).push(o);
   });
@@ -237,6 +244,9 @@ new GLTFLoader().load('../viewer/fast/device.glb', gl => {
   if (qt !== null) { window.G3D.film(+qt); playing = false; lastShot = -1; const s = SHOTS.reduce((a, x, i) => x[0] <= +qt ? i : a, 0);
     const [, dir, tgt, kk] = SHOTS[s]; go(V(...tgt).add(new THREE.Vector3(...dir).normalize().multiplyScalar(fitDist(R) * kk)), V(...tgt), 0);
     if (+qt >= T_POWER) setPower(true); onTime(+qt, false); }
+  const qc = new URLSearchParams(location.search).get('cam');   // cam=x,y,z,tx,ty,tz in CAD mm (for screenshots)
+  if (qc) { const c = qc.split(',').map(Number); if (c.length === 6) go(V(c[0], c[1], c[2]), V(c[3], c[4], c[5]), 0); }
+  if (new URLSearchParams(location.search).get('power') === '1') setPower(true);
 });
 
 // ---------------- picking ----------------

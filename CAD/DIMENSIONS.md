@@ -26,7 +26,7 @@
   wavelength in the material (+-20%). PETG (eps_r about 2.6): 3.85.
 - Regenerate this model alone: C:/Users/ymima/tools/cadvenv/Scripts/python.exe scripts/make_models.py hlk-ld2450
 
-## HLK-LD2410B radar (previous radar, kept for reference; no official model: hlk-ld2410b/HLK-LD2410B.step/.stl)
+## HLK-LD2410B radar (second radar, beside the LD2450; no official model: hlk-ld2410b/HLK-LD2410B.step/.stl)
 - Model: PCB 1.0 thick (estimate), front parts up to 0.9, back parts up to 1.6 -> 3.5 total. Antenna side = +Z.
 - Datasheet: hlk-ld2410b/HLK-LD2410B_user_manual.pdf, drawing hlk-ld2410b/dimensions.png
 - PCB 35.00 x 7.00; 5 pin holes 0.60 dia at 1.27 pitch on one short end (no pins fitted)
@@ -107,7 +107,7 @@ C:/Users/ymima/tools/cadvenv/Scripts/python.exe scripts/make_models.py [hlk-ld24
 - Antenna area x -4.8..4.75, z -36.6..-1.9; inside of the front wall y 40.81 (6.21 from the antenna face);
   outside y 44.66 (3.85 wall). Beam +-60 x +-35 reaches the inner wall at x -15.6..15.5, z -41.0..2.4; refracted
   (+-32.5 x +-20.8) it leaves the outer face at x +-18.0, z -42.4..3.9.
-- Head: outer x -19.5..30.5 (2 mm side walls, front vertical edges R1.2; x 10..30.5 is the optional LD2410B bay), y 25.25..44.66, z -45.3..4.8; floor top -43.3;
+- Head: outer x -19.5..30.5 (2 mm side walls, front vertical edges R1.2; x 10..30.5 is the LD2410B bay), y 25.25..44.66, z -45.3..4.8; floor top -43.3;
   rear chin wall y 25.25..27.25; shelf z -31..-29 over y 25.25..32.01 (fills the body's floor notch; the bank's
   edge rests on it), with a slot x -4.4..5.5 from y 29.35 for the ZH1.5 socket and plug to pass down. Chin rear
   edge 3.8 x 45 deg chamfer (inner chamfer keeps the wall 2.0), front edge 2 x 45 deg. On a desk, lying on its back,
@@ -116,16 +116,27 @@ C:/Users/ymima/tools/cadvenv/Scripts/python.exe scripts/make_models.py [hlk-ld24
 - Cradle posts x -9.6..-6.1, 7.3..10.8 (shared, freestanding) and 16.2..19.7, y 32.2..34.7 (LD2450 front lips
   to 35.6 only at z -39.75..-37.6 and -0.9..4.3); slots y 33.2..34.7, slot bottoms x -7.1 / 8.3 (PCB edges 0.8
   deep); post bases to z -39.75; top webs from the outer posts to the side walls at z -4..4.3.
-- Optional HLK-LD2410B bay: PCB x 10..17, y 33.6..34.6, z -37.6..-2.6 (35 x 7 x 1.0 upright, antennas +Y,
-  pins down at z -36.62). Slots x 9.8..10.9 / 16.1..17.2 at y 33.5..34.7 with 0.6 rear reliefs; bases z -37.65;
-  lips at z -37.65..-33.5 and -6.7..4.3. Antenna face y 34.6 = 6.21 to the wall. Its +-60 x +-60 beam
-  (antennas x 11.5..15.5, z -31.6..-8.6) stays clear; refracted (+-32.5) it leaves the outer face at
-  x -1.5..28.5. Lid keeper rib x 11..16, y 32.3..33.5, from z -2.1 down to the rim. Model -> device:
-  x = 13.5 + my, y = 33.6 + mz, z = -20.1 + mx.
-- Adapter pocket in the chin: x 10.5..25.5, y 28.95..31.95, z -41.4..-29.4 (15 x 12 x 3 board); shelf gap
-  x 10.3..25.7 from y 27.25. Adapter wires: corridor y 28.35 at z -31.8..-35.4, risers x -14.0 / -15.2,
-  lanes y 20.2 / 21.4 at z -6.2 / -7.4, down at x -63.0..-66.6; SDA y -1.74 and SCL y -3.74 into the
-  I2C plug, VCC (y 3.46) and GND (y 0.26) spliced onto red/black. File: assembly/optional-ld2410b.step.
+- HLK-LD2410B (second radar, standard): PCB x 10..17, y 33.6..34.6, z -37.6..-2.6 (35 x 7 x 1.0 upright,
+  antennas +Y, pins down at z -36.62). Slots x 9.8..10.9 / 16.1..17.2 at y 33.5..34.7 with 0.6 rear reliefs; bases
+  z -37.65; lips at z -37.65..-33.5 and -6.7..4.3; shelf relief x 11.75..15.25 for its SOT-89. Antenna face y 34.6
+  = 6.21 to the wall. Its +-60 x +-60 beam (antennas x 11.5..15.5, z -31.6..-8.6) stays clear; refracted (+-32.5)
+  it leaves the outer face at x -1.5..28.5. Lid keeper rib x 11..16, y 32.3..33.5, from z -2.1 down to the rim.
+  Model -> device: x = 13.5 + my, y = 33.6 + mz, z = -20.1 + mx.
+- SC16IS750 I2C-UART bridge (SparkFun BOB-09981 outline, 27.9 x 22.9 x 1.6; size from vendor listings, check
+  the real board): upright in the left grip at x -86.0..-84.4, y -11.95..15.95, z -28.9..-6.0, parts on the -x
+  face (1.7 deep). Two slotted cradle posts x -88.6..-81.8 at its y ends (slot x -86.2..-84.2, up to z -14);
+  lid keeper rib x -86.4..-84.0, y -4..8 from z -5.5 to the rim. Hole row z -7.27, holes (assumed, check the
+  silkscreen) GND y 14.70, RX 12.16, VIN 9.62, TX 7.08, SDA -3.08, SCL -5.62.
+- LD2410B wires: pin -> corridor y 28.35 at z -31.8..-35.4, risers x -14.0 / -15.2, lanes y 20.2 / 21.4 at
+  z -6.3 (TX, RX) / -7.4 (GND, VCC), along to x -78.0 / -79.5, then to the bridge holes (upper pair steps down
+  at x -82.5 to the hole row). TX -> bridge RX, RX <- bridge TX, VCC -> VIN, GND -> GND.
+- Bridge wires: SDA / SCL at z -7.27 to the I2C plug's free pins (y -1.74 / -3.74); VIN / GND at z -9.37,
+  spliced onto the radar's red / black just before the plug (y 3.46 / 0.26). Turns at x -68.0 / -66.8 /
+  -65.6 / -64.4.
+- Power switch: AO3401A P-MOSFET (SOT-23, -30 V, -4 A) in the 5 V line with a 100 kOhm gate pull-up to the source,
+  in a 7 x 10 heat-shrink sleeve at (89.5, -12) on the USB lead. Button C -> GND, NO -> gate, LED+ -> 5 V,
+  LED- jumpered to NO. Load 0.51-0.56 A with both radars (over the button's 0.5 A rating, so the button
+  switches only the gate). File: assembly/radar-device-harness.step (all parts in one file).
 - Body: notch x -19.7..30.7 through the top wall (z -31..4.8) and through the floor at y 25.05..32.01; rim pockets
   match the flanges with 0.2 clearance. Lid: front tab x -19.5..30.5, y 34.0..44.66, R1.2 corners, R1.0 top edges.
 - Tray: plain frame (6 mm rim, centre rib, 4 posts); the radar rail, slotted posts and beam cut-out are gone.
@@ -134,5 +145,5 @@ C:/Users/ymima/tools/cadvenv/Scripts/python.exe scripts/make_models.py [hlk-ld24
   y 32.8 / 34.0; under the board z -8.6 (5V), -9.8 (TX), -11.0 (RX), -12.2 (GND) at y 21.0 / 22.2 / 20.4 / 22.2;
   down beside the headers at x -58.0 / -60.4 / -61.6 / -59.2.
 - Print: head upright, chin down, 100% infill; body floor down (no radar wall any more, 30% is fine); lid top
-  down; tray plate down; PETG, no supports.
+  down; tray plate down; black PETG, no supports.
 - Checks: housing/test_housing.py (docs/test-report.json); sections: docs/section-x0/x49/x81.svg.

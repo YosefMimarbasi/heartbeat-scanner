@@ -17,7 +17,7 @@ from build123d import Box, Compound, Pos, Rot, export_stl, import_step, loft, Re
 import button
 import hardware
 import housing as H
-import optional_checks
+import ld2410b_checks
 
 CAD = Path(__file__).resolve().parent.parent
 OUT = CAD / "docs" / "test-report.json"
@@ -60,8 +60,9 @@ def total_overlap(moving, fixed):
 
 def load_components():
     sol = import_step(str(CAD / "assembly" / "radar-device-harness.step")).solids()
-    g = {"bank": [], "radar": [], "radar wires + plugs": [], "USB plugs + cable": [], "button wires": []}
-    r = H.RAD
+    g = {"bank": [], "radar": [], "radar wires + plugs": [], "USB plugs + cable": [], "button wires": [],
+         "LD2410B": [], "UART bridge": [], "LD2410B + bridge wires": [], "P-MOSFET switch": []}
+    r, o, br = H.RAD, H.OPT, H.BRIDGE
     for s in sol:
         b = s.bounding_box()
         if b.size.X > 140:
@@ -69,6 +70,15 @@ def load_components():
         elif (b.min.X > r["x0"] - 1 and b.max.X < r["x1"] + 1 and b.min.Y > r["yback"] - 1 and b.max.Y < r["yfront"] + 1
               and b.min.Z > r["z0"] - 0.05):
             g["radar"].append(s)
+        elif (b.min.X > o["x0"] - 1 and b.max.X < o["x1"] + 1 and b.min.Y > o["yback"] - 1 and b.max.Y < o["yfront"] + 1
+              and b.min.Z > o["z0"] - 0.05):
+            g["LD2410B"].append(s)
+        elif b.min.X > br["x0"] - br["parts"] - 0.1 and b.max.X < br["x1"] + 0.1:
+            g["UART bridge"].append(s)
+        elif b.min.X < -70:
+            g["LD2410B + bridge wires"].append(s)
+        elif 6.5 < b.size.X < 7.6 and b.min.X > 84:
+            g["P-MOSFET switch"].append(s)                 # heat-shrunk splice around the cable (expected overlap)
         elif b.min.X > 69 and b.max.Y > 10:
             g["button wires"].append(s)                    # soldered to the button pins
         elif b.max.X > 45:
@@ -251,11 +261,16 @@ def main():
     pairs = [("on/off button", "USB plugs + cable"),
              ("on/off button", "Waveshare board"), ("radar", "Waveshare board"), ("radar", "bank"),
              ("radar wires + plugs", "bank"), ("radar wires + plugs", "radar"), ("button wires", "on/off button"),
-             ("button wires", "bank"), ("button wires", "USB plugs + cable")]
+             ("button wires", "bank"), ("button wires", "USB plugs + cable"),
+             ("LD2410B + bridge wires", "bank"), ("LD2410B + bridge wires", "radar wires + plugs"),
+             ("LD2410B + bridge wires", "LD2410B"), ("LD2410B + bridge wires", "UART bridge"),
+             ("LD2410B + bridge wires", "radar"), ("LD2410B", "radar"), ("UART bridge", "bank"),
+             ("P-MOSFET switch", "bank"), ("P-MOSFET switch", "Waveshare board"), ("P-MOSFET switch", "on/off button")]
     for a, b in pairs:
         tot, hits = total_overlap(comps[a], comps[b])
         solder = (a, b) in (("radar wires + plugs", "radar"), ("button wires", "on/off button"),
-                            ("button wires", "USB plugs + cable"))   # the splice onto the cable's red/black
+                            ("button wires", "USB plugs + cable"),   # the splice onto the cable's red/black
+                            ("LD2410B + bridge wires", "radar wires + plugs"))   # SDA/SCL crimped into the I2C plug
         ok = tot == 0 or (solder and tot < 2)
         rec("2 Interference", f"{a} vs {b}", ok, "0 mm3" if tot == 0 else
             (f"wire ends meet ({tot:.2f} mm3, soldered joint, expected)" if ok else "; ".join(hits[:3])))
@@ -315,19 +330,20 @@ def main():
             if tot > worst:
                 worst, where = tot, f"at {dz:.0f} mm above: {hits[0]}"
         return (group, name, worst == 0, "clear the whole way down" if worst == 0 else where)
-    opt = optional_checks.load(H)
-    optall = sum(opt.values(), [])
+    w_ld, w_br = ld2410b_checks.split(H, g)
+    ld2, brd = g["LD2410B"], g["UART bridge"]
     zh = [s for s in g["radar wires + plugs"] if abs(s.bounding_box().size.Z - 6.0) < 0.05
           and abs(s.bounding_box().size.X - 7.5) < 0.05]
     rec(*sweep("1. radar head lowered into the body's notch", [head], [body], 50, 2))
-    rec(*sweep("2. radar + ZH1.5 plug slid down into the head's slots", g["radar"] + zh, [body, head] + optall, 50, 2))
+    rec(*sweep("2. radar + ZH1.5 plug slid down into the head's slots", g["radar"] + zh, [body, head], 50, 2))
     rec(*sweep("3. power bank drops into its pocket (onto the head's shelf)", g["bank"],
-               [body, head] + g["radar"] + zh + opt["adapter"] + opt["module"], 40, 2))
-    # the optional adapter wires plug into the board, so like the radar wires they go in with the tray + board
-    rec(*sweep("4. board tray lowered onto the bank", [tray], [body, head] + g["bank"] + g["radar"] + opt["module"]
-               + opt["adapter"] + opt["stubs"], 40, 2))
-    rec(*sweep("6. lid + button lowered onto the body (optional LD2410B fitted)", [lid] + btn,
-               [body, tray, head] + g["bank"] + g["radar"] + opt["module"] + opt["adapter"], 40, 2))
+               [body, head] + g["radar"] + zh + ld2 + brd, 40, 2))
+    # the LD2410B's wires run in the gap between the tray and the board, so they are laid after the tray and
+    # before the board (the board sweep has them); the bridge's header wires go in with the board
+    rec(*sweep("4. board tray lowered onto the bank", [tray], [body, head] + g["bank"] + g["radar"] + ld2 + brd,
+               40, 2))
+    rec(*sweep("6. lid + button lowered onto the body", [lid] + btn,
+               [body, tray, head] + g["bank"] + g["radar"] + ld2 + brd + w_ld + w_br, 40, 2))
     # the board rides on the tray: test its swept bounding boxes (pure vertical motion)
     swept = []
     for s in board:
@@ -335,7 +351,7 @@ def main():
         swept.append(Pos(b.min.X, b.min.Y, b.min.Z) * Box(b.size.X, b.size.Y, b.size.Z + 40,
                                                             align=(H.Align.MIN,) * 3))
     wires = [s for s in g["radar wires + plugs"] if s.bounding_box().min.X < -57]
-    tot, hits = total_overlap(swept, [body, head] + g["bank"] + g["radar"] + wires + opt["wires"])
+    tot, hits = total_overlap(swept, [body, head] + g["bank"] + g["radar"] + wires + w_ld + w_br)
     rec("4 Assembly path", "5. screen board lowered onto the tray, over the laid radar wires", tot == 0,
         "clear the whole way down" if tot == 0 else "; ".join(hits[:3]))
 
@@ -384,17 +400,14 @@ def main():
 
     # ---- 6. radar window and harness (LD2450 manual section 9) ----
     for args in beam_checks(H, [body, lid, tray, head], board + g["bank"] + g["radar wires + plugs"] + btn
-                            + sum(hwg.values(), []) + optall):
+                            + sum(hwg.values(), []) + ld2 + brd + w_ld + w_br):
         rec(*args)
     for args in harness_checks(H, g, head, body, board, zh):
         rec(*args)
 
-    # ---- 9. optional LD2410B bay (optional_checks.py) ----
-    others = {k: v for k, v in comps.items() if k not in ("radar", "radar wires + plugs")}
-    others.update(hwg)
-    res, _ = optional_checks.checks(H, parts, others, g, frustum, total_overlap,
-                                    lambda *a: sweep(*a, group=optional_checks.G9))
-    for args in res:
+    # ---- 9. second radar: LD2410B + SC16IS750 bridge (ld2410b_checks.py) ----
+    for args in ld2410b_checks.checks(H, parts, g, board, frustum, total_overlap,
+                                      lambda *a: sweep(*a, group=ld2410b_checks.G9)):
         rec(*args)
 
     # ---- 7. fasteners, fits, button ----
@@ -417,9 +430,20 @@ def main():
     ]
     for grp, name, ok, det in facts:
         rec("7 " + grp, name, ok, det)
-    rec("7 Button", "switch current rating vs load", True,
-        "contacts 0.5 A DC (resistive) vs about 0.4-0.5 A load (board + backlight 0.3-0.35 A, HLK-LD2450 0.12 A "
-        "average): at the rating, no margin. If the switch runs warm, let it drive a P-MOSFET instead", "WARN")
+    # power budget at 5 V: board + backlight 0.30-0.35 A (Waveshare), HLK-LD2450 0.12 A average (manual),
+    # HLK-LD2410B 0.079 A average (manual), SC16IS750 breakout about 0.01 A
+    lo, hi = 0.30 + 0.12 + 0.079 + 0.01, 0.35 + 0.12 + 0.079 + 0.01
+    rec("7 Power", "load vs the button's 0.5 A contacts", True,
+        f"{lo:.2f}-{hi:.2f} A with both radars: over the switch's 0.5 A DC rating, so the switch no longer carries "
+        "the load: it drives a P-MOSFET (AO3401A) in the cable's red wire and carries only the ring LED and gate "
+        "current (about 0.01-0.02 A)")
+    rds, idm = 0.060, 4.0                               # AO3401A: RDS(on) < 60 mOhm at VGS -4.5 V, ID -4.0 A
+    rec("7 Power", "P-MOSFET rating and loss", hi < idm / 4, f"AO3401A -30 V / -4.0 A, RDS(on) < 60 mOhm at "
+        f"VGS -4.5 V (gate pulled to 0 V, VGS about -5 V): at {hi:.2f} A it drops {hi * rds * 1000:.0f} mV and "
+        f"dissipates {hi * hi * rds * 1000:.0f} mW (SOT-23 is fine to about 350 mW)")
+    wh = 10.0 * 3.7 * 0.85
+    rec("8 Hand-held", "battery life estimate", True, f"Anker 313 (10 000 mAh at 3.7 V, about 85% delivered at 5 V): "
+        f"about {wh / (5 * hi):.0f}-{wh / (5 * lo):.0f} h with both radars", "INFO")
 
     # ---- 8. hand-held: size, mass, balance ----
     dims = (H.OUT["x1"] - H.OUT["x0"], H.Y_FRONT - H.OUT["y0"], H.Z_TOP - H.OUT["z0"], H.Z_TOP - H.HEAD["z0"])
@@ -429,7 +453,8 @@ def main():
     cc = [sum(getattr(p.center(), k) * p.volume for p in case) / vol for k in "XYZ"]
     bc = g["bank"][0].bounding_box().center()
     items = [(case_g, cc), (190.0, (bc.X, bc.Y, bc.Z)), (90.0, (0.0, -2.47, -2.0)),
-             (3.0, (H.RAD_XC, (H.RAD["y0"] + H.RAD["y1"]) / 2, H.RAD_ZC)), (12.0, (b["x"], b["y"], -6.0))]
+             (3.0, (H.RAD_XC, (H.RAD["y0"] + H.RAD["y1"]) / 2, H.RAD_ZC)), (12.0, (b["x"], b["y"], -6.0)),
+             (2.0, (H.OPT["xc"], 34.1, H.OPT["zc"])), (3.0, (-85.2, H.BRIDGE["yc"], -17.4))]
     mass = sum(m for m, _ in items)
     com = [sum(m * c[i] for m, c in items) / mass for i in range(3)]
     cx = com[0]

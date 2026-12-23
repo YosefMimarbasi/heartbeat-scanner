@@ -53,30 +53,46 @@ RADAR_WIRES = {
 }
 PULLUP = dict(x0=-40.0, x1=-28.0, y=20.4, z=-11.0, d=2.5)   # 10k resistor in heat-shrink on the RX lane
 
-# ---- optional second sensor (housing v4 LD2410B bay): HLK-LD2410B + I2C-to-UART adapter + 4 wires ----
-ADAPTER = (10.5, 25.5, 28.95, 31.95, -41.4, -29.4)          # 15 x 12 x 3 board standing in the chin pocket
-OPT_PIN_Z = -36.62                                          # LD2410B pin holes (bottom end)
-# LD2410B pins 2..5 (TX, RX, GND, VCC) -> adapter UART side: short straight stubs from the module's back
-OPT_STUBS = {"opt_stub_TX": 12.23, "opt_stub_RX": 13.5, "opt_stub_GND": 14.77, "opt_stub_VCC": 16.04}
-# adapter I2C side -> board I2C header. The wires leave the adapter's back, run left behind the LD2450's
-# socket (corridor y 28.35), step forward and rise beside the radar wires, then run back and along two lanes
-# just above the radar wires' lanes (z -6.2 / -7.4, clear of the tray posts and the header plugs), and down
-# outboard of them. SDA/SCL go into the I2C plug's free pins; VCC/GND end in a splice beside / above the radar's
-# red/black wires before the plug. cz = corridor height, col = riser, zt = height under the board,
-# ly = lane, rx = run down beside the headers, hy = header pin, zh = height of the last run, splice = ends short.
-OPT_WIRES = {
-    "opt_wire_VCC_red": dict(col=(-14.0, 34.0), cz=-34.2, zt=-6.2, ly=20.2, rx=-63.0, hy=I2C_Y + 4.2, zh=HEADER_Z,
-                             splice=True, color="red"),
-    "opt_wire_GND_black": dict(col=(-14.0, 32.8), cz=-31.8, zt=-7.4, ly=20.2, rx=-64.2, hy=I2C_Y + 1.0,
-                               zh=HEADER_Z + 1.2, splice=True, color="black"),
-    "opt_wire_SDA_orange": dict(col=(-15.2, 34.0), cz=-35.4, zt=-6.2, ly=21.4, rx=-65.4, hy=I2C_Y - 1.0,
-                                zh=HEADER_Z, splice=False, color="orange"),
-    "opt_wire_SCL_blue": dict(col=(-15.2, 32.8), cz=-33.0, zt=-7.4, ly=21.4, rx=-66.6, hy=I2C_Y - 3.0, zh=-7.4,
-                              splice=False, color="blue"),
+# ---- second radar (combined mode): HLK-LD2410B in the head's right bay -> SC16IS750 bridge in the left grip ----
+LD2_PIN_Z = -36.62          # LD2410B pin holes (bottom end); pins 2..5 = TX, RX, GND, VCC at these x
+# SC16IS750 breakout (SparkFun BOB-09981 outline 27.9 x 22.9 x 1.6) standing in the left grip, parts toward -x,
+# wires soldered into the top row of holes from the back (+x). Hole y = 2.0 + (i - 5) * 2.54, row z -7.27.
+BRIDGE = dict(x0=-86.0, x1=-84.4, y0=-11.95, y1=15.95, z0=-28.9, z1=-6.0, yc=2.0)
+BRIDGE_ROW_Z = BRIDGE["z1"] - 1.27
+BP = {"GND": 14.7, "RX": 12.16, "VIN": 9.62, "TX": 7.08, "SDA": -3.08, "SCL": -5.62}   # assumed; see silkscreen
+# LD2410B -> bridge: pin -> back under the module -> up to its corridor height (y 28.35, behind the LD2450's
+# socket) -> left -> forward to a riser beside the LD2450's -> up -> back to a lane under the board's top
+# edge -> left to the grip -> down the bridge's side to its hole. px = pin x, cz = corridor height,
+# col = riser, zt/ly = lane height / y, xk = where it turns toward the bridge, bp = bridge hole.
+LD2_WIRES = {
+    "ld2_wire_TX_to_bridgeRX_yellow": dict(px=12.23, cz=-35.4, col=(-15.2, 34.0), zt=-6.2, ly=21.4, xk=-79.5,
+                                           bp="RX", color="yellow"),
+    "ld2_wire_RX_from_bridgeTX_green": dict(px=13.5, cz=-34.2, col=(-14.0, 34.0), zt=-6.2, ly=20.2, xk=-78.0,
+                                            bp="TX", color="green"),
+    "ld2_wire_GND_black": dict(px=14.77, cz=-33.0, col=(-15.2, 32.8), zt=-7.4, ly=21.4, xk=-79.5, bp="GND",
+                               color="black"),
+    "ld2_wire_VCC_red": dict(px=16.04, cz=-31.8, col=(-14.0, 32.8), zt=-7.4, ly=20.2, xk=-78.0, bp="VIN",
+                             color="red"),
 }
+# bridge -> board I2C header: SDA/SCL into the I2C plug's free pins; VIN/GND (they leave 2.1 mm below their
+# holes, bent up into them) end in splices on the radar's red/black just before the plug.
+# z = run height, rx = where it turns toward the header, hy = header pin, zh = last run, splice = ends short
+BRIDGE_WIRES = {
+    "bridge_wire_SDA_orange": dict(bp="SDA", z=BRIDGE_ROW_Z, rx=-68.0, hy=I2C_Y - 1.0, zh=BRIDGE_ROW_Z,
+                                   splice=False, color="orange"),
+    "bridge_wire_SCL_blue": dict(bp="SCL", z=BRIDGE_ROW_Z, rx=-66.8, hy=I2C_Y - 3.0, zh=BRIDGE_ROW_Z,
+                                 splice=False, color="blue"),
+    "bridge_wire_VIN_red": dict(bp="VIN", z=BRIDGE_ROW_Z - 2.1, rx=-65.6, hy=I2C_Y + 4.2, zh=HEADER_Z,
+                                splice=True, color="red"),
+    "bridge_wire_GND_black": dict(bp="GND", z=BRIDGE_ROW_Z - 2.1, rx=-64.4, hy=I2C_Y + 1.0, zh=HEADER_Z + 1.2,
+                                  splice=True, color="black"),
+}
+# P-MOSFET power switch (AO3401A, SOT-23, + 100k gate pull-up) soldered across the cut red wire of the USB
+# cable, in 7 mm heat-shrink: centred on the button wires' splice on the cable's sloping run
+PMOS = dict(c=(89.5, -12.0), d=7.0, length=10.0)
 
 
-def _opt_loc():
+def _ld2_loc():
     """HLK-LD2410B model frame -> device: model +X (away from the pins) -> +Z, +Y -> +X, +Z (antennas) -> +Y."""
     from OCP.gp import gp_Trsf
     t = gp_Trsf()
@@ -86,24 +102,35 @@ def _opt_loc():
     return cq.Location(t)
 
 
-def build_optional():
-    """The optional LD2410B set, in its own file so the main harness stays as built."""
-    a = cq.Assembly(name="optional-ld2410b")
-    a.add(cq.importers.importStep(str(CAD / "hlk-ld2410b" / "HLK-LD2410B.step")), name="opt_HLK-LD2410B",
-          loc=_opt_loc(), color=cq.Color("blue3"))
-    x0, x1, y0, y1, z0, z1 = ADAPTER
-    a.add(cq.Workplane("XY").box(x1 - x0, y1 - y0, z1 - z0, centered=False).translate((x0, y0, z0)),
-          name="opt_I2C_UART_adapter", color=cq.Color("purple"))
-    for name, x in OPT_STUBS.items():
-        a.add(wire([(x, 33.55, OPT_PIN_Z), (x, y1 + 0.05, OPT_PIN_Z)]), name=name, color=cq.Color("gray50"))
-    plug_back = HEADER_X - 3.0 + 2.0 - 3.0 + 0.6
-    for name, w in OPT_WIRES.items():
-        (xc, yc), cz, zt, ly, rx, hy, zh = w["col"], w["cz"], w["zt"], w["ly"], w["rx"], w["hy"], w["zh"]
-        xe = plug_back - 1.5 if w["splice"] else plug_back
-        pts = [(11.0, 28.35, cz), (xc, 28.35, cz), (xc, yc, cz), (xc, yc, zt), (xc, ly, zt), (rx, ly, zt),
-               (rx, hy, zt), (rx, hy, zh), (xe, hy, zh)]
+def sc16is750_breakout():
+    """SparkFun BOB-09981 outline: 27.9 x 22.9 x 1.6 PCB in the YZ plane, SMD parts (SC16IS750 QFN-24, 14.7456 MHz
+    5 x 3.2 crystal, MIC5219 3.3 V LDO, 10 uF 3216 cap) as one 1.7 mm envelope on the -x face."""
+    b = BRIDGE
+    pcb = cq.Workplane("XY").box(b["x1"] - b["x0"], b["y1"] - b["y0"], b["z1"] - b["z0"], centered=False) \
+        .translate((b["x0"], b["y0"], b["z0"]))
+    parts = cq.Workplane("XY").box(1.7, 14.0, 14.0).translate((b["x0"] - 0.85, b["yc"], (b["z0"] + b["z1"]) / 2))
+    return pcb.union(parts)
+
+
+def add_second_radar(a, plug_back):
+    a.add(cq.importers.importStep(str(CAD / "hlk-ld2410b" / "HLK-LD2410B.step")), name="HLK-LD2410B",
+          loc=_ld2_loc(), color=cq.Color("blue3"))
+    a.add(sc16is750_breakout(), name="SC16IS750_bridge", color=cq.Color("purple"))
+    hole_x = BRIDGE["x1"] + 0.1
+    for name, w in LD2_WIRES.items():
+        x, cz, (xc, yc), zt, ly, xk, yp = w["px"], w["cz"], w["col"], w["zt"], w["ly"], w["xk"], BP[w["bp"]]
+        pts = [(x, 33.55, LD2_PIN_Z), (x, 28.35, LD2_PIN_Z), (x, 28.35, cz), (xc, 28.35, cz), (xc, yc, cz),
+               (xc, yc, zt), (xc, ly, zt), (xk, ly, zt), (xk, yp, zt)]
+        if zt > BRIDGE_ROW_Z + 0.5:                       # upper lane: step down to the hole row by the bridge
+            pts += [(-82.5, yp, zt), (-82.5, yp, BRIDGE_ROW_Z), (hole_x, yp, BRIDGE_ROW_Z)]
+        else:
+            pts += [(hole_x, yp, zt)]
         a.add(wire(pts), name=name, color=cq.Color(w["color"]))
-    return a
+    for name, w in BRIDGE_WIRES.items():
+        yp, z, rx, hy, zh = BP[w["bp"]], w["z"], w["rx"], w["hy"], w["zh"]
+        xe = plug_back - 1.5 if w["splice"] else plug_back
+        pts = [(hole_x, yp, z), (rx, yp, z), (rx, hy, z), (rx, hy, zh), (xe, hy, zh)]
+        a.add(wire(pts), name=name, color=cq.Color(w["color"]))
 
 
 def ph20_plug(n):
@@ -190,6 +217,7 @@ def build(board="none"):
     r = PULLUP
     a.add(cq.Workplane("YZ").circle(r["d"] / 2).extrude(r["x1"] - r["x0"]).translate((r["x0"], r["y"], r["z"])),
           name="RX_pullup_10k_heatshrink", color=cq.Color("goldenrod"))
+    add_second_radar(a, plug_back)
 
     # USB: bank USB-A out (90-degree plug, cable up) -> short loop -> board USB-C "USB" port
     ux, uy, uz = USB_PORT
@@ -201,25 +229,32 @@ def build(board="none"):
            (cx, bank_port[1], -11.0), (cx, bank_port[1], bank_port[2] + 5.0)]
     a.add(wire(pts, USB_D), name="USB_cable_loop", color=cq.Color("gray30"))
 
-    # on/off button wiring (button YJ-GQ12BF-10EZ on the lid at x 75, y 16; pins end at z -18.4).
-    # C and NO go to the two ends of the cut red 5 V wire; LED- goes to the cable's GND; LED+ is
-    # jumpered to the NO pin (switched 5 V) so the ring lights when the device is on.
+    # on/off button wiring (button YJ-GQ12BF-10EZ on the lid at x 81, y 16; pins end at z -18.4). The button
+    # no longer carries the load: it drives the gate of a P-MOSFET (AO3401A) spliced into the cable's red 5 V
+    # wire. C -> cable GND, NO -> gate (100k gate pull-up to the source), LED+ -> 5 V (source side), and LED-
+    # jumpered to NO, so the ring lights when the switch latches the gate low.
     bx, by, pz = 81.0, 16.0, -18.4 - 0.8      # wire ends just under the pins (solder joints)
-    sw = {                                     # (pin end, colour, lane offset)
-        "USB_switch_wire_C_red": ((bx - 3.8, by, pz), "red", 0.0),
-        "USB_switch_wire_NO_red": ((bx + 3.8, by, pz), "red", 1.4),
-        "USB_switch_wire_LEDminus_black": ((bx, by - 3.45, pz), "black", 2.8),
+    # (pin end, colour, drop z, lane y, riser x, splice y, rise y). x 86 passes within the button body's
+    # r6 (axis x 81, y 16), so the red LED+ wire stays below it (z -23.3, under the C lane) until y 10.8 (charge tunnel wall at y 9.48).
+    sw = {
+        "USB_switch_wire_NO_to_gate_white": ((bx + 3.8, by, pz), "white", -20.6, 16.0, 89.0, -11.0, None),
+        "USB_switch_wire_C_to_GND_black": ((bx - 3.8, by, pz), "black", -21.8, 14.0, 87.5, -12.0, None),
+        "USB_switch_wire_LEDplus_to_5V_red": ((bx, by + 3.45, pz), "red", -23.3, 19.45, 86.0, -13.0, 10.8),
     }
-    for name, (p0, col, k) in sw.items():
-        ly = by + k                            # down below the button, out to x 89, up over the charge tunnel,
-        ys = -11.0 - k / 1.4                   # splice point on the cable's sloping run (centre z at ys below)
+    for name, (p0, col, zd, ly, xr, ys, yr) in sw.items():
         zs = -7.5 + (ys + 8.0) * 3.5 / 10.47 - USB_D / 2 / 0.948 - 0.4   # wire end just inside the jacket
-        pts = [p0, (p0[0], p0[1], -20.6 - k * 0.3), (p0[0], ly, -20.6 - k * 0.3),   # then along to the
-               (88.6 - k * 0.5, ly, -20.6 - k * 0.3), (88.6 - k * 0.5, ly, -13.0),    # splice on the cable
-               (88.6 - k * 0.5, ys, -13.0), (89.5, ys, zs)]
+        yr = ly if yr is None else yr
+        pts = [p0, (p0[0], p0[1], zd), (p0[0], ly, zd), (xr, ly, zd)] + ([(xr, yr, zd)] if yr != ly else []) + \
+              [(xr, yr, -13.0), (xr, ys, -13.0), (89.5, ys, zs)]
         a.add(wire(pts, 1.3), name=name, color=cq.Color(col))
-    a.add(wire([(bx, by + 3.45, pz), (bx, by + 3.45, pz - 1.2), (bx + 3.8, by + 1.0, pz - 1.2),
-                (bx + 3.8, by, pz - 1.0)], 0.8), name="USB_switch_jumper_LEDplus", color=cq.Color("red"))
+    a.add(wire([(bx, by - 3.45, pz), (bx, by - 3.45, pz - 1.2), (bx + 3.8, by - 1.0, pz - 1.2),
+                (bx + 3.8, by, pz - 1.0)], 0.8), name="USB_switch_jumper_LEDminus_NO", color=cq.Color("black"))
+    # the MOSFET splice: heat-shrink sleeve over the cut, along the cable's sloping run
+    (cx_, cy_), d, ln = PMOS["c"], PMOS["d"], PMOS["length"]
+    v = cq.Vector(0.0, -10.47, -3.5).normalized()
+    c0 = cq.Vector(cx_, cy_, -7.5 + (cy_ + 8.0) * 3.5 / 10.47) - v * (ln / 2)
+    sleeve = cq.Workplane(cq.Plane(origin=c0, xDir=_perp(v), normal=v)).circle(d / 2).extrude(ln)
+    a.add(sleeve, name="USB_switch_PMOSFET_AO3401A_heatshrink", color=cq.Color("gray60"))
     return a
 
 
@@ -250,6 +285,5 @@ if __name__ == "__main__":
     asm = build()
     asm.save(str(out / "radar-device-harness.step"))
     build("proxy").save(str(out / "radar-device-fitcheck-proxy.step"))
-    build_optional().save(str(out / "optional-ld2410b.step"))
     bb = asm.toCompound().BoundingBox()
     print("assembly bbox", round(bb.xlen, 1), round(bb.ylen, 1), round(bb.zlen, 1))

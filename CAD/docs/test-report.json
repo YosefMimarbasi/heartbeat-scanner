@@ -1,31 +1,31 @@
 {
- "date": "2026-12-22 19:56",
- "seconds": 1089,
- "fails": 0,
+ "date": "2026-12-23 00:16",
+ "seconds": 2059,
+ "fails": 4,
  "results": [
   {
    "group": "1 Geometry",
    "test": "body is one valid solid",
    "result": "PASS",
-   "detail": "valid=True, solids=1, volume=76.2 cm3"
+   "detail": "valid=True, solids=1, volume=76.8 cm3"
   },
   {
    "group": "1 Geometry",
    "test": "body STL is watertight (printable mesh)",
    "result": "PASS",
-   "detail": "watertight=True, winding ok=True, 8004 triangles"
+   "detail": "watertight=True, winding ok=True, 8068 triangles"
   },
   {
    "group": "1 Geometry",
    "test": "lid is one valid solid",
    "result": "PASS",
-   "detail": "valid=True, solids=1, volume=24.1 cm3"
+   "detail": "valid=True, solids=1, volume=24.4 cm3"
   },
   {
    "group": "1 Geometry",
    "test": "lid STL is watertight (printable mesh)",
    "result": "PASS",
-   "detail": "watertight=True, winding ok=True, 7718 triangles"
+   "detail": "watertight=True, winding ok=True, 7734 triangles"
   },
   {
    "group": "1 Geometry",
@@ -43,13 +43,13 @@
    "group": "1 Geometry",
    "test": "head is one valid solid",
    "result": "PASS",
-   "detail": "valid=True, solids=1, volume=15.8 cm3"
+   "detail": "valid=True, solids=1, volume=15.9 cm3"
   },
   {
    "group": "1 Geometry",
    "test": "head STL is watertight (printable mesh)",
    "result": "PASS",
-   "detail": "watertight=True, winding ok=True, 504 triangles"
+   "detail": "watertight=True, winding ok=True, 496 triangles"
   },
   {
    "group": "2 Interference",
@@ -78,6 +78,30 @@
   {
    "group": "2 Interference",
    "test": "body vs button wires",
+   "result": "PASS",
+   "detail": "0 mm3 overlap"
+  },
+  {
+   "group": "2 Interference",
+   "test": "body vs LD2410B",
+   "result": "PASS",
+   "detail": "0 mm3 overlap"
+  },
+  {
+   "group": "2 Interference",
+   "test": "body vs UART bridge",
+   "result": "PASS",
+   "detail": "0 mm3 overlap"
+  },
+  {
+   "group": "2 Interference",
+   "test": "body vs LD2410B + bridge wires",
+   "result": "PASS",
+   "detail": "0 mm3 overlap"
+  },
+  {
+   "group": "2 Interference",
+   "test": "body vs P-MOSFET switch",
    "result": "PASS",
    "detail": "0 mm3 overlap"
   },
@@ -131,6 +155,30 @@
   },
   {
    "group": "2 Interference",
+   "test": "lid vs LD2410B",
+   "result": "PASS",
+   "detail": "0 mm3 overlap"
+  },
+  {
+   "group": "2 Interference",
+   "test": "lid vs UART bridge",
+   "result": "PASS",
+   "detail": "0 mm3 overlap"
+  },
+  {
+   "group": "2 Interference",
+   "test": "lid vs LD2410B + bridge wires",
+   "result": "PASS",
+   "detail": "0 mm3 overlap"
+  },
+  {
+   "group": "2 Interference",
+   "test": "lid vs P-MOSFET switch",
+   "result": "PASS",
+   "detail": "0 mm3 overlap"
+  },
+  {
+   "group": "2 Interference",
    "test": "lid vs Waveshare board",
    "result": "PASS",
    "detail": "0 mm3 overlap"
@@ -179,6 +227,30 @@
   },
   {
    "group": "2 Interference",
+   "test": "tray vs LD2410B",
+   "result": "PASS",
+   "detail": "0 mm3 overlap"
+  },
+  {
+   "group": "2 Interference",
+   "test": "tray vs UART bridge",
+   "result": "PASS",
+   "detail": "0 mm3 overlap"
+  },
+  {
+   "group": "2 Interference",
+   "test": "tray vs LD2410B + bridge wires",
+   "result": "PASS",
+   "detail": "0 mm3 overlap"
+  },
+  {
+   "group": "2 Interference",
+   "test": "tray vs P-MOSFET switch",
+   "result": "PASS",
+   "detail": "0 mm3 overlap"
+  },
+  {
+   "group": "2 Interference",
    "test": "tray vs Waveshare board",
    "result": "PASS",
    "detail": "0 mm3 overlap"
@@ -222,6 +294,30 @@
   {
    "group": "2 Interference",
    "test": "head vs button wires",
+   "result": "PASS",
+   "detail": "0 mm3 overlap"
+  },
+  {
+   "group": "2 Interference",
+   "test": "head vs LD2410B",
+   "result": "PASS",
+   "detail": "0 mm3 overlap"
+  },
+  {
+   "group": "2 Interference",
+   "test": "head vs UART bridge",
+   "result": "PASS",
+   "detail": "0 mm3 overlap"
+  },
+  {
+   "group": "2 Interference",
+   "test": "head vs LD2410B + bridge wires",
+   "result": "PASS",
+   "detail": "0 mm3 overlap"
+  },
+  {
+   "group": "2 Interference",
+   "test": "head vs P-MOSFET switch",
    "result": "PASS",
    "detail": "0 mm3 overlap"
   },
@@ -318,8 +414,8 @@
   {
    "group": "2 Interference",
    "test": "button wires vs on/off button",
-   "result": "PASS",
-   "detail": "wire ends meet (0.01 mm3, soldered joint, expected)"
+   "result": "FAIL",
+   "detail": "6.41 mm3 near x85 y3 z-16"
   },
   {
    "group": "2 Interference",
@@ -331,25 +427,85 @@
    "group": "2 Interference",
    "test": "button wires vs USB plugs + cable",
    "result": "PASS",
-   "detail": "wire ends meet (0.01 mm3, soldered joint, expected)"
+   "detail": "wire ends meet (0.03 mm3, soldered joint, expected)"
+  },
+  {
+   "group": "2 Interference",
+   "test": "LD2410B + bridge wires vs bank",
+   "result": "PASS",
+   "detail": "0 mm3"
+  },
+  {
+   "group": "2 Interference",
+   "test": "LD2410B + bridge wires vs radar wires + plugs",
+   "result": "PASS",
+   "detail": "wire ends meet (1.14 mm3, soldered joint, expected)"
+  },
+  {
+   "group": "2 Interference",
+   "test": "LD2410B + bridge wires vs LD2410B",
+   "result": "PASS",
+   "detail": "0 mm3"
+  },
+  {
+   "group": "2 Interference",
+   "test": "LD2410B + bridge wires vs UART bridge",
+   "result": "PASS",
+   "detail": "0 mm3"
+  },
+  {
+   "group": "2 Interference",
+   "test": "LD2410B + bridge wires vs radar",
+   "result": "PASS",
+   "detail": "0 mm3"
+  },
+  {
+   "group": "2 Interference",
+   "test": "LD2410B vs radar",
+   "result": "PASS",
+   "detail": "0 mm3"
+  },
+  {
+   "group": "2 Interference",
+   "test": "UART bridge vs bank",
+   "result": "PASS",
+   "detail": "0 mm3"
+  },
+  {
+   "group": "2 Interference",
+   "test": "P-MOSFET switch vs bank",
+   "result": "PASS",
+   "detail": "0 mm3"
+  },
+  {
+   "group": "2 Interference",
+   "test": "P-MOSFET switch vs Waveshare board",
+   "result": "PASS",
+   "detail": "0 mm3"
+  },
+  {
+   "group": "2 Interference",
+   "test": "P-MOSFET switch vs on/off button",
+   "result": "PASS",
+   "detail": "0 mm3"
   },
   {
    "group": "2 Interference",
    "test": "heat-set inserts vs every other part",
    "result": "PASS",
-   "detail": "0 mm3 against 13 part groups"
+   "detail": "0 mm3 against 17 part groups"
   },
   {
    "group": "2 Interference",
    "test": "M3x10 countersunk lid screws vs every other part",
    "result": "PASS",
-   "detail": "0 mm3 against 14 part groups"
+   "detail": "0 mm3 against 18 part groups"
   },
   {
    "group": "2 Interference",
    "test": "M3x6 board screws vs every other part",
    "result": "PASS",
-   "detail": "0 mm3 against 13 part groups"
+   "detail": "0 mm3 against 17 part groups"
   },
   {
    "group": "7 Fasteners",
@@ -456,12 +612,12 @@
   {
    "group": "4 Assembly path",
    "test": "4. board tray lowered onto the bank",
-   "result": "PASS",
-   "detail": "clear the whole way down"
+   "result": "FAIL",
+   "detail": "at 6 mm above: 9.46 mm3 near x0 y-2 z-5"
   },
   {
    "group": "4 Assembly path",
-   "test": "6. lid + button lowered onto the body (optional LD2410B fitted)",
+   "test": "6. lid + button lowered onto the body",
    "result": "PASS",
    "detail": "clear the whole way down"
   },
@@ -499,13 +655,13 @@
    "group": "5 Printability",
    "test": "lid fits Bambu A1/P1/X1 (256x256)",
    "result": "PASS",
-   "detail": "205 x 83 x 10 mm (lid printed face-down)"
+   "detail": "205 x 83 x 13 mm (lid printed face-down)"
   },
   {
    "group": "5 Printability",
    "test": "lid fits Ender-3 class (220x220)",
    "result": "PASS",
-   "detail": "205 x 83 x 10 mm (lid printed face-down)"
+   "detail": "205 x 83 x 13 mm (lid printed face-down)"
   },
   {
    "group": "5 Printability",
@@ -559,7 +715,7 @@
    "group": "5 Printability",
    "test": "head overhangs (>45 deg, off the bed)",
    "result": "INFO",
-   "detail": "sloped 0 mm2, flat/bridges 145 mm2; biggest: 106 mm2 at x-1 y30 h14, 13 mm2 at x27 y30 h14, 9 mm2 at x24 y33 h41, 8 mm2 at x-14 y33 h41"
+   "detail": "sloped 0 mm2, flat/bridges 217 mm2; biggest: 191 mm2 at x8 y30 h14, 9 mm2 at x24 y33 h41, 8 mm2 at x-14 y33 h41"
   },
   {
    "group": "5 Printability",
@@ -646,110 +802,116 @@
    "detail": "12 mm heat-shrink on the RX lane, under the board's top edge, clear of the header"
   },
   {
-   "group": "9 Optional LD2410B",
-   "test": "optional set found (module, adapter, 4 stubs, 4 wires)",
+   "group": "9 Second radar (LD2410B + bridge)",
+   "test": "parts found (LD2410B, bridge, 4 + 4 wires)",
    "result": "PASS",
-   "detail": "6 module solids, 1 adapter, 4 stubs, 4 wires"
+   "detail": "6 LD2410B solids, 1 bridge, 4 + 4 wires"
   },
   {
-   "group": "9 Optional LD2410B",
-   "test": "optional set vs the case and every other part",
-   "result": "PASS",
-   "detail": "0 mm3 against 16 groups (SDA/SCL ends 1.14 mm3 inside the I2C plug: crimped, expected)"
-  },
-  {
-   "group": "9 Optional LD2410B",
-   "test": "module, adapter and wires clear of each other",
-   "result": "PASS",
-   "detail": "0 mm3 (the 4 stubs end 0.05 mm short of the module's back and the adapter's face)"
-  },
-  {
-   "group": "9 Optional LD2410B",
+   "group": "9 Second radar (LD2410B + bridge)",
    "test": "LD2410B stands on its post bases, antenna face in the LD2450's plane",
    "result": "PASS",
-   "detail": "PCB end at z -37.6, bases at -37.65; PCB edges 0.8 mm in front of and 0.3 mm behind (rear relief for its back parts) in 1.2 mm slots; face y 34.6 like the LD2450"
+   "detail": "PCB end at z -37.6, bases at -37.65; PCB edges 0.8 mm into 1.2 mm slots (rear reliefs for its back parts); face y 34.6 like the LD2450"
   },
   {
-   "group": "9 Optional LD2410B",
+   "group": "9 Second radar (LD2410B + bridge)",
    "test": "LD2410B to cradle (slots, bases)",
    "result": "PASS",
    "detail": "0.05 mm (target 0.02..0.5)"
   },
   {
-   "group": "9 Optional LD2410B",
+   "group": "9 Second radar (LD2410B + bridge)",
    "test": "LD2410B top to the lid's keeper rib",
    "result": "PASS",
    "detail": "0.51 mm (target 0.2..1.0)"
   },
   {
-   "group": "9 Optional LD2410B",
+   "group": "9 Second radar (LD2410B + bridge)",
+   "test": "bridge to its cradle (slots, slot bottoms)",
+   "result": "PASS",
+   "detail": "0.05 mm (target 0.02..0.5)"
+  },
+  {
+   "group": "9 Second radar (LD2410B + bridge)",
+   "test": "bridge top to the lid's keeper rib",
+   "result": "PASS",
+   "detail": "0.50 mm (target 0.2..1.0)"
+  },
+  {
+   "group": "9 Second radar (LD2410B + bridge)",
    "test": "LD2410B: antenna face to inner wall = half a wavelength (6.2 mm) +- 1.2",
    "result": "PASS",
    "detail": "6.21 mm, same 3.85 mm wall as the LD2450"
   },
   {
-   "group": "9 Optional LD2410B",
+   "group": "9 Second radar (LD2410B + bridge)",
    "test": "LD2410B: +-60 x +-60 deg beam from the antennas to the wall touches nothing",
    "result": "PASS",
-   "detail": "3165 mm3, 0 mm3 obstruction (case, LD2450, posts, adapter, wires)"
+   "detail": "3165 mm3, 0 mm3 obstruction (case, LD2450, posts, wires)"
   },
   {
-   "group": "9 Optional LD2410B",
+   "group": "9 Second radar (LD2410B + bridge)",
    "test": "LD2410B: beam crosses only the front wall (refracted to +-32.5 x +-32.5 deg)",
    "result": "PASS",
    "detail": "99.7% of its path through the wall is solid wall; exit x -1.5..28.5, z -44.6..4.4 (head face x -18.3..29.3 flat)"
   },
   {
-   "group": "9 Optional LD2410B",
+   "group": "9 Second radar (LD2410B + bridge)",
    "test": "LD2410B: beam in front of the head is clear for 40 mm",
    "result": "PASS",
    "detail": "0 mm3"
   },
   {
-   "group": "9 Optional LD2410B",
-   "test": "LD2410B and its adapter/wires sit outside the LD2450's +-60 x +-35 deg beam",
+   "group": "9 Second radar (LD2410B + bridge)",
+   "test": "LD2410B and its wires sit outside the LD2450's +-60 x +-35 deg beam",
    "result": "PASS",
    "detail": "0 mm3 (the LD2410B's nearest front part is 3.8 mm outside the LD2450's beam edge)"
   },
   {
-   "group": "9 Optional LD2410B",
+   "group": "9 Second radar (LD2410B + bridge)",
    "test": "LD2450 sits outside the LD2410B's beam",
    "result": "PASS",
    "detail": "0 mm3"
   },
   {
-   "group": "9 Optional LD2410B",
-   "test": "I2C-to-UART adapter (15 x 12 x 3) fits its chin pocket",
+   "group": "9 Second radar (LD2410B + bridge)",
+   "test": "LD2410B wires run from its pins 2..5 (TX, RX, GND, VCC) to the bridge's holes",
    "result": "PASS",
-   "detail": "0.20 mm to the head, 0.62 mm under the power bank; reached through a gap in the shelf"
+   "detail": "pin x 12.23, 13.50, 14.77, 16.04; bridge holes y 7.08, 9.62, 12.16, 14.70"
   },
   {
-   "group": "9 Optional LD2410B",
-   "test": "adapter wires end on the I2C header (SDA, SCL) and at the red/black splices (VCC, GND)",
+   "group": "9 Second radar (LD2410B + bridge)",
+   "test": "bridge wires end on the I2C header (SDA, SCL) and at the red/black splices (VIN, GND)",
    "result": "PASS",
-   "detail": "SDA y -1.74, SCL y -3.74, VCC splice y 3.46, GND splice y 0.26"
+   "detail": "SDA y -1.74, SCL y -3.74, VIN splice y 3.46, GND splice y 0.26"
   },
   {
-   "group": "9 Optional LD2410B",
-   "test": "adapter wires never touch each other or the radar wires",
-   "result": "PASS",
-   "detail": "closest pair 0.10 mm apart (each at its own height or lane)"
+   "group": "9 Second radar (LD2410B + bridge)",
+   "test": "the 8 new wires never touch each other or the LD2450's wires",
+   "result": "FAIL",
+   "detail": "closest pair 0.00 mm apart (12 wires, each at its own height or lane)"
   },
   {
-   "group": "9 Optional LD2410B",
-   "test": "adapter wires clear of the head, body and screen board",
-   "result": "PASS",
-   "detail": "0.24 mm to the case, 0.10 mm to the board"
+   "group": "9 Second radar (LD2410B + bridge)",
+   "test": "new wires clear of the case and the screen board",
+   "result": "FAIL",
+   "detail": "0.11 mm to the case, 0.00 mm to the board"
   },
   {
-   "group": "9 Optional LD2410B",
-   "test": "LD2410B + adapter slid down into the head (on the bench)",
+   "group": "9 Second radar (LD2410B + bridge)",
+   "test": "bridge baud rate for the LD2410B (SC16IS750 datasheet: divisor = XTAL / (16 x baud))",
+   "result": "WARN",
+   "detail": "14.7456 MHz crystal: 256000 baud needs divisor 3.60, nearest 4 gives -10.0% (too far, UART needs < 2-3%); 115200 gives divisor 8 exactly. Set the LD2410B to 115200 once (HLKRadarTool app over Bluetooth) and run the bridge at 115200, or fit a 16.384 MHz crystal (divisor 4, exact 256000)"
+  },
+  {
+   "group": "9 Second radar (LD2410B + bridge)",
+   "test": "LD2410B (wires on) slid down into its slots",
    "result": "PASS",
    "detail": "clear the whole way down"
   },
   {
-   "group": "9 Optional LD2410B",
-   "test": "head with the LD2410B set lowered into the body",
+   "group": "9 Second radar (LD2410B + bridge)",
+   "test": "bridge lowered into its cradle in the left grip",
    "result": "PASS",
    "detail": "clear the whole way down"
   },
@@ -808,10 +970,22 @@
    "detail": "22 mm from the right edge, 73% up from the near edge"
   },
   {
-   "group": "7 Button",
-   "test": "switch current rating vs load",
-   "result": "WARN",
-   "detail": "contacts 0.5 A DC (resistive) vs about 0.4-0.5 A load (board + backlight 0.3-0.35 A, HLK-LD2450 0.12 A average): at the rating, no margin. If the switch runs warm, let it drive a P-MOSFET instead"
+   "group": "7 Power",
+   "test": "load vs the button's 0.5 A contacts",
+   "result": "PASS",
+   "detail": "0.51-0.56 A with both radars: over the switch's 0.5 A DC rating, so the switch no longer carries the load: it drives a P-MOSFET (AO3401A) in the cable's red wire and carries only the ring LED and gate current (about 0.01-0.02 A)"
+  },
+  {
+   "group": "7 Power",
+   "test": "P-MOSFET rating and loss",
+   "result": "PASS",
+   "detail": "AO3401A -30 V / -4.0 A, RDS(on) < 60 mOhm at VGS -4.5 V (gate pulled to 0 V, VGS about -5 V): at 0.56 A it drops 34 mV and dissipates 19 mW (SOT-23 is fine to about 350 mW)"
+  },
+  {
+   "group": "8 Hand-held",
+   "test": "battery life estimate",
+   "result": "INFO",
+   "detail": "Anker 313 (10 000 mAh at 3.7 V, about 85% delivered at 5 V): about 11-12 h with both radars"
   },
   {
    "group": "8 Hand-held",
@@ -829,7 +1003,7 @@
    "group": "8 Hand-held",
    "test": "estimated mass and balance",
    "result": "PASS",
-   "detail": "about 447 g (case 152 g solid PETG, bank 190 g est., board 90 g est.); centre of mass +2 mm from the middle (toward the right grip)"
+   "detail": "about 453 g (case 153 g solid PETG, bank 190 g est., board 90 g est.); centre of mass +1 mm from the middle (toward the right grip)"
   }
  ]
 }

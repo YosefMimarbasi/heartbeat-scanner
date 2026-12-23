@@ -8,10 +8,11 @@ notch in the body's top wall and floor, its wedge flanges rest on sloped pockets
 (with a front tab) clamps it. The antenna face sits 6.2 mm (half a wavelength) behind the head's 3.85 mm
 half-wave front wall, and nothing printed sits in the +-60 x +-35 deg beam.
 
-Optional second sensor: the head's right side has a bay for an HLK-LD2410B (35 x 7), upright beside the
+Second sensor (combined mode): the head's right side holds an HLK-LD2410B (35 x 7), upright beside the
 LD2450, antennas in the same plane (6.2 mm behind the same wall), outside the LD2450's beam and with its own
-+-60 x +-60 deg beam clear. A thumbnail I2C-to-UART adapter (15 x 12 x 3) sits in a pocket in the chin
-behind it; its 4 wires follow the radar wires to the board's I2C header.
++-60 x +-60 deg beam clear. It talks to the board through an SC16IS750 I2C-to-UART bridge breakout
+(SparkFun BOB-09981 outline, 27.9 x 22.9 x 1.6) standing in a slotted cradle in the left grip; the bridge
+sits on the I2C header.
 
 The screen still fills the face: the case is only as tall as the board, with about 3 mm bezels. The board
 screws onto a printed TRAY that rests on the power bank; the lid clamps the glass from above. Both ends
@@ -67,15 +68,19 @@ R_IN = R_V - WALL
 
 Y_WIN = round(RAD["y1"] + RADOME_H, 2)      # 40.81: inside of the head's front wall
 Y_FRONT = round(Y_WIN + FRONT_T, 2)         # 44.66: outside of it
-# optional HLK-LD2410B (PCB 35 x 7 x 1.0) upright beside the LD2450: PCB x 10..17, antenna face at the same
+# HLK-LD2410B (PCB 35 x 7 x 1.0) upright beside the LD2450: PCB x 10..17, antenna face at the same
 # y 34.6, pin end (5 holes, 1.27 pitch) down. Model -> device: x = 13.5 + my, y = 33.6 + mz, z = -20.1 + mx.
 OPT = dict(x0=10.0, x1=17.0, y0=33.6, y1=34.6, z0=-37.6, z1=-2.6, xc=13.5, zc=-20.1, pin_z=-36.62,
            yfront=35.5, yback=32.0)
 OPT_APERTURE = dict(x0=11.5, x1=15.5, z0=-31.6, z1=-8.6, y=OPT["y1"] + 0.05)   # its two patch antennas
 OPT_BEAM = 60.0                     # LD2410B manual: detection angle +-60 (taken as +-60 in both planes)
-# I2C-to-UART adapter (about 15 x 12 x 3) standing in a pocket in the chin, behind the LD2410B
-ADAPTER = dict(x0=10.5, x1=25.5, y0=28.95, y1=31.95, z0=-41.4, z1=-29.4)
-# radar head: outer x -19.5..30.5 (2 mm side walls; the right side holds the optional LD2410B), chin to
+# SC16IS750 I2C-to-UART bridge breakout (SparkFun BOB-09981: 1.10 x 0.90 in = 27.9 x 22.9 mm, 1.6 mm PCB, two
+# 11-pin 0.1 in rows along the long edges, SMD parts on one face). It stands upright in the left grip, long side
+# along y, parts facing the end wall (-x), wires soldered in from the back (+x).
+BRIDGE = dict(x0=-86.0, x1=-84.4, y0=-11.95, y1=15.95, z0=-28.9, z1=-6.0, yc=2.0, parts=1.7)
+BRIDGE_ROW_Z = BRIDGE["z1"] - 1.27                   # top row of holes (the wires' row)
+BRIDGE_POSTS = dict(x0=-88.6, x1=-81.8, slot0=-86.2, slot1=-84.2, top=-14.0, depth=1.0)
+# radar head: outer x -19.5..30.5 (2 mm side walls; the right side holds the LD2410B), chin to
 # z -45.3, rear chin wall y 25.25..27.25, shelf z -31..-29 that fills the body's floor notch (the bank rests on it)
 HEAD = dict(x0=-19.5, x1=30.5, xi0=-17.5, xi1=28.5, y_back=25.25, y_main=Y_IN1, z0=-45.3, z_in=-43.3,
             shelf0=-31.0, shelf1=Z_FLOOR, n0=-19.7, n1=30.7, fl_y0=32.21, fl_y1=34.66, fl_z=0.8, edge_r=1.2,
@@ -89,7 +94,6 @@ OPT_BASE = OPT["z0"] - 0.05                          # the LD2410B rests on its 
 LIPS_Z = ((POST_BASE, -37.6), (-0.9, RAD["z1"]))     # front lips only outside the LD2450 beam
 OPT_LIPS_Z = ((OPT_BASE, -33.5), (-6.7, RAD["z1"]))  # outside the LD2410B beam
 SHELF_SLOT = (-4.4, 5.5, RAD["yback"] - 0.2, Y_IN1 + 0.01)   # x0, x1, y0, y1: socket x -4.0..5.1 + plug
-SHELF_POCKET = (ADAPTER["x0"] - 0.2, ADAPTER["x1"] + 0.2, HEAD["y_back"] + 2.0 - 0.01, Y_IN1 + 0.01)
 
 # on/off button: YJ-GQ12BF-10EZ (12 mm flat-head latching, ring LED); see button.py
 BTN = dict(x=81.0, y=16.0, hole=12.2, head_d=13.9, head_h=1.6, pocket=14.6, panel=3.5, boss_d=20.0)
@@ -187,6 +191,15 @@ def make_body():
     body -= box(n0, n1, HEAD["y_back"] - 0.2, Y_IN1 + 0.01, OUT["z0"] - 1, Z_FLOOR + R_B - FLOOR + 0.1)  # + inner fillet
     for s in (-1, 1):                                                    # sloped rim pockets for the flanges
         body -= flange(s, grow=0.2, top=Z_RIM + 0.5)
+
+    # cradle for the SC16IS750 bridge in the left grip: two posts with vertical slots for the PCB's short
+    # edges (0.8 mm in); the board stands on the slot bottoms, the lid's keeper rib stops it rising
+    br, bp = BRIDGE, BRIDGE_POSTS
+    for ya, yb, s0, s1 in ((br["y0"] - 2.5, br["y0"] + 0.8, br["y0"] - 0.2, br["y0"] + bp["depth"]),
+                           (br["y1"] - 0.8, br["y1"] + 2.5, br["y1"] - bp["depth"], br["y1"] + 0.2)):
+        post = box(bp["x0"], bp["x1"], ya, yb, Z_FLOOR - 0.5, bp["top"])
+        post -= box(bp["slot0"], bp["slot1"], s0, s1, br["z0"] - 0.05, bp["top"] + 1)
+        body += post
     return body
 
 
@@ -196,8 +209,7 @@ def make_head():
     a 2 mm one; its shelf (z -31..-29) fills the body's floor notch. Two slotted posts hold the module's
     long edges; the module rests on the post bases, so the ZH1.5 plug under it carries no load. The top
     is open: the module (plug and wires attached) slides down into the slots, and the lid tab closes it.
-    The right side is the optional LD2410B bay (middle post with a second slot, a right post, a pocket in
-    the chin for the I2C-to-UART adapter, reached through a gap in the shelf).
+    The right side is the LD2410B bay (the middle post has a second slot, plus a right post).
     Prints upright, chin down, no supports (45 deg flanges and chamfers, short bridges only)."""
     h = HEAD
     c, fc = h["chin_c"], h["front_c"]
@@ -217,7 +229,8 @@ def make_head():
     head = outer - hollow
     # slot in the shelf: the radar's ZH1.5 socket and plug pass down through it when the module goes in
     head -= box(*SHELF_SLOT, h["shelf0"] - 0.1, h["shelf1"] + 0.1)
-    head -= box(*SHELF_POCKET, h["shelf0"] - 0.1, h["shelf1"] + 0.1)      # adapter goes down through here
+    # relief in the shelf's front edge for the LD2410B's SOT-89 regulator (it reaches back to y 32.0)
+    head -= box(OPT["x0"] + 1.75, OPT["x0"] + 5.25, Y_IN1 - 0.6, Y_IN1 + 0.01, h["shelf0"] - 0.1, h["shelf1"] + 0.1)
     for s in (-1, 1):
         head += flange(s)
 
@@ -286,8 +299,11 @@ def make_lid():
     tab = rounded_slab(HEAD["x0"], HEAD["x1"], OUT["y1"] - 1.86, Y_FRONT, HEAD["edge_r"], Z_RIM, Z_TOP)
     tab = fillet(tab.edges().group_by(Axis.Z)[-1], 1.0)
     lid += tab
-    # keeper rib behind the optional LD2410B (behind its antenna plane, so out of both beams): stops it rising
+    # keeper rib behind the LD2410B (behind its antenna plane, so out of both beams): stops it rising
     lid += box(OPT["x0"] + 1.0, OPT["x1"] - 1.0, 32.3, OPT["y0"] - 0.1, OPT["z1"] + 0.5, Z_RIM + 0.01)
+    # keeper rib over the SC16IS750 bridge in the left grip (0.5 above its top edge)
+    lid += box(BRIDGE["x0"] - 0.4, BRIDGE["x1"] + 0.4, BRIDGE["yc"] - 6.0, BRIDGE["yc"] + 6.0, BRIDGE["z1"] + 0.5,
+               Z_RIM + 0.01)
     w = WINDOW
     lid -= box(-w["w"] / 2, w["w"] / 2, w["cy"] - w["h"] / 2, w["cy"] + w["h"] / 2, Z_RIM - 1, Z_TOP + 1)
     lid -= Pos(0, w["cy"], Z_TOP - w["bevel"]) * extrude(Rectangle(w["w"], w["h"]), w["bevel"] + 0.01, taper=-44.9)
