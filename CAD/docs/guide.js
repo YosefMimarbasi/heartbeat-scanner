@@ -3,8 +3,8 @@
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {makeRoom} from './room.js?v=7';
-import {PRINTED, plaMaterial, liveScreen, isPanelFrame, panelFrameMaterial, whiteHardware, setSeeThrough} from './look.js?v=7';
+import {makeRoom} from './room.js?v=9';
+import {PRINTED, plaMaterial, liveScreen, isPanelFrame, panelFrameMaterial, whiteHardware, setSeeThrough} from './look.js?v=9';
 
 const V = (x, y, z) => new THREE.Vector3(x, z, -y);            // CAD (x, y, z) -> viewer
 const STROKE = 2.3, LATCH = 1.0, LID_UP = 70, SUB_UP = 75;   // lid / board-tray subassembly height on the bench
@@ -67,7 +67,7 @@ const CAPTIONS = [
 const SHOTS = [[0, [-0.55, 0.75, 0.9], [0, 0, -8], 1.0], [2.8, [0.5, 0.55, -0.9], [0, 34, -15], 0.6],
                [5.4, [0.6, 0.7, -0.6], [0, 34, -15], 0.5], [8.0, [-0.6, 0.65, 0.8], [0, 0, -12], 0.9],
                [10.6, [0.7, 0.55, 0.6], [80, -10, -14], 0.5], [12.8, [-0.55, 0.6, 0.9], [0, 0, 66], 0.95],
-               [15.4, [-0.5, -0.6, 0.8], [0, 0, 60], 0.95], [17.2, [-0.55, 0.7, 0.9], [0, 0, 20], 1.1],
+               [15.4, [-0.6, 0.34, 0.85], [0, 0, 60], 0.95], [17.2, [-0.55, 0.7, 0.9], [0, 0, 20], 1.1],
                [20.2, [0.75, 0.5, 0.5], [60, -2, -5], 0.5], [21.4, [-0.6, 0.55, 0.95], [40, 5, 50], 1.2],
                [25.6, [0.7, 0.4, 0.7], [80, 0, 55], 0.6], [26.6, [-0.55, 0.75, 0.9], [0, 0, 0], 1.05],
                [32.0, [0.15, 0.95, 0.7], [0, 0, 0], 0.95]];
@@ -219,6 +219,24 @@ function setView(k, instant) {
   if (instant) lift = liftT;
   go(center.clone().add(d).add(new THREE.Vector3(0, liftT, 0)), center.clone().add(new THREE.Vector3(0, liftT, 0)), instant ? 0 : 850);
 }
+// film camera: each shot frames the parts that move during it (sampled across the shot so nothing leaves the frame),
+// plus the body for context; small parts (inserts, screws, nut) get a close-up with a minimum frame size
+const shotCache = {};
+function shotCam(i) {
+  if (shotCache[i]) return shotCache[i];
+  const t0 = SHOTS[i][0], t1 = SHOTS[i + 1] ? SHOTS[i + 1][0] : T_END, dir = new THREE.Vector3(...SHOTS[i][1]).normalize();
+  const act = Object.keys(TL).filter(g => groups[g] && TL[g].some(k => k.t >= t0 - 0.01 && k.t < t1));
+  const box = new THREE.Box3();
+  for (const g of act) for (const u of [0.15, 0.5, 0.85, 1]) { const t = t0 + (t1 - t0) * u; if (t < TL[g][0].t) continue;
+    box.union(groups[g].box.clone().translate(V(...poseAt(g, t).d))); }
+  if (box.isEmpty()) for (const g in groups) box.union(groups[g].box);            // last shot: the whole device
+  const small = box.getSize(new THREE.Vector3()).length() < 90;
+  const solo = t0 === 15.4;                                                       // bench step: board + tray only
+  if (small) box.expandByScalar(Math.max(0, 75 - box.getSize(new THREE.Vector3()).length() / 2));
+  else if (act.length && !solo) box.union(groups.body.box);                               // context: the body the parts go into
+  const tgt = box.getCenter(new THREE.Vector3()), rad = Math.max(box.getSize(new THREE.Vector3()).length(), 95);
+  return (shotCache[i] = {tgt, pos: tgt.clone().add(dir.multiplyScalar(fitDist(rad) * 0.98))});
+}
 function frame(list, t, dir, instant) {
   const fb = new THREE.Box3();
   for (const g of list) if (groups[g]) { const p = poseAt(g, t); fb.union(groups[g].box.clone().translate(V(...p.d))); }
@@ -253,7 +271,7 @@ new GLTFLoader().load('../viewer/fast/device.glb', gl => {
   setView('iso', true); drawScreen(0, 0); dispatchEvent(new Event('model-ready'));
   const qt = new URLSearchParams(location.search).get('t');
   if (qt !== null) { window.G3D.film(+qt); playing = false; lastShot = -1; const s = SHOTS.reduce((a, x, i) => x[0] <= +qt ? i : a, 0);
-    const [, dir, tgt, kk] = SHOTS[s]; go(V(...tgt).add(new THREE.Vector3(...dir).normalize().multiplyScalar(fitDist(R) * kk)), V(...tgt), 0);
+    const c = shotCam(s); go(c.pos, c.tgt, 0);
     if (+qt >= T_POWER) setPower(true); onTime(+qt, false); }
   const qc = new URLSearchParams(location.search).get('cam');   // cam=x,y,z,tx,ty,tz in CAD mm (for screenshots)
   if (qc) { const c = qc.split(',').map(Number); if (c.length === 6) go(V(c[0], c[1], c[2]), V(c[3], c[4], c[5]), 0); }
@@ -299,8 +317,7 @@ let last = performance.now();
     if (tl >= playTo) playing = false;
     if (mode === 'film') {
       const s = SHOTS.reduce((a, x, i) => x[0] <= tl ? i : a, 0);
-      if (s !== lastShot) { lastShot = s; const [, dir, tgt, kk] = SHOTS[s];
-        go(V(...tgt).add(new THREE.Vector3(...dir).normalize().multiplyScalar(fitDist(R) * kk)), V(...tgt), 1600); }
+      if (s !== lastShot) { lastShot = s; const c = shotCam(s); go(c.pos, c.tgt, 1800); }
       if (tl >= T_POWER && !power) setPower(true);
     }
     onTime(tl, playing);
