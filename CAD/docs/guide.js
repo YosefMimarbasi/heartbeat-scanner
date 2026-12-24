@@ -3,8 +3,8 @@
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {makeRoom} from './room.js?v=5';
-import {PRINTED, plaMaterial, liveScreen, isPanelFrame, panelFrameMaterial, whiteHardware, setSeeThrough} from './look.js?v=5';
+import {makeRoom} from './room.js?v=7';
+import {PRINTED, plaMaterial, liveScreen, isPanelFrame, panelFrameMaterial, whiteHardware, setSeeThrough} from './look.js?v=7';
 
 const V = (x, y, z) => new THREE.Vector3(x, z, -y);            // CAD (x, y, z) -> viewer
 const STROKE = 2.3, LATCH = 1.0, LID_UP = 70, SUB_UP = 75;   // lid / board-tray subassembly height on the bench
@@ -19,9 +19,9 @@ const INFO = {
   radar: ['HLK-LD2450 radar', '24 GHz radar, standing upright in the radar head with its ZH1.5 plug underneath. Tracks up to 3 people across ±60° (left/right) × ±35° (up/down).'],
   radartwo: ['HLK-LD2410B radar + SC16IS750 I2C-UART bridge', 'The second radar stands beside the LD2450 and faces out through the same window (6.2 mm gap, 3.85 mm wall); its ±60° beam and the LD2450\'s beam miss each other\'s module. It adds a moving/still distance to the LD2450\'s positions. Its UART goes to an SC16IS750 bridge standing in a slotted cradle in the left grip (4 wires: TX→RX, RX←TX, 5 V, GND); the bridge\'s SDA/SCL go into the I2C plug\'s free pins and its 5 V/GND are spliced onto the radar\'s red/black. Set the LD2410B to 115200 baud first (HLKRadarTool app): the bridge\'s 14.7456 MHz crystal cannot make 256000.'],
   radartwowires: ['LD2410B + bridge wires', 'LD2410B TX→bridge RX (yellow), RX←TX (green), GND (black), VCC→VIN (red); bridge SDA (orange) and SCL (blue) into the I2C plug\'s free pins, its 5 V/GND spliced onto the radar\'s red/black. Soldered on the bench, then laid in two lanes between the tray and the board as they go in.'],
-  radarwires: ['Radar wires + PH2.0 plugs', 'Red 5 V and black GND to the I2C header, yellow TX to Sensor AD (GPIO6), green RX through a 10 kΩ pull-up to its 3V3 pin.'],
+  radarwires: ['Radar wires + PH2.0 plugs', 'Red 5 V and black GND to the I2C header, yellow TX to Sensor AD (GPIO6), green RX through a 10 k<span class="keep">Ω</span> pull-up to its 3V3 pin.'],
   usbcable: ['USB cable', 'Short cable: 90° USB-A plug into the bank, USB-C into the board. Its red 5 V wire runs through the button.'],
-  btnwires: ['Button wires + MOSFET switch', 'Both radars bring the load to 0.51–0.56 A, over the button\'s 0.5 A, so the button only drives the gate of an AO3401A P-MOSFET in the cut red 5 V wire (100 kΩ from gate to the source side, sleeved in heat-shrink). Button C to GND, NO to the gate, LED+ to 5 V and LED− jumpered to NO, so the ring lights when it is on.'],
+  btnwires: ['Button wires + MOSFET switch', 'Both radars bring the load to 0.51–0.56 A, over the button\'s 0.5 A, so the button only drives the gate of an AO3401A P-MOSFET in the cut red 5 V wire (100 k<span class="keep">Ω</span> from gate to the source side, sleeved in heat-shrink). Button C to GND, NO to the gate, LED+ to 5 V and LED− jumpered to NO, so the ring lights when it is on.'],
   button: ['On/off button (YJ-GQ12BF-10EZ)', '12 mm metal latching button with a ring LED. Click it or press P.'],
   btnnut: ['Button nut', 'M12 × 0.75 nut, tightened under the 3.5 mm boss.'],
   insert: ['M3 heat-set inserts (×4)', '4.6 mm OD × 5.7 mm, melted into the 4 posts with a soldering iron.'],
@@ -58,7 +58,7 @@ const CAPTIONS = [
   [3.0, '3 · Radar head drops into the notch in the top edge'], [5.6, '4 · HLK-LD2450 (plug + 4 wires on) slides down into the head\'s slots'],
   [8.2, '5 · Power bank drops into its pocket, onto the head\'s shelf'], [10.8, '6 · USB cable: 90° USB-A plug into the bank'],
   [13.0, '7 · On the bench: the printed board tray'], [13.6, '7 · Screen board onto the tray posts'], [15.6, '7 · 4 × M3×6 screws up through the tray posts'],
-  [17.4, '8 · Radar wires into the board headers (10 kΩ inline on RX)'], [17.8, '8 · Foam pad on the bank, then lower the tray + board, wires in their lane'],
+  [17.4, '8 · Radar wires into the board headers (10 k<span class="keep">Ω</span> inline on RX)'], [17.8, '8 · Foam pad on the bank, then lower the tray + board, wires in their lane'],
   [20.4, '9 · USB-C end into the board; bench check: 2 people, 2 dots'],
   [21.6, '10 · Lid (upside down in real life): push the button in from the top'], [24.0, '10 · …and tighten its nut underneath'],
   [25.8, '11 · Button wires spliced into the cable\'s red 5 V wire'], [26.8, '12 · Lower the lid: it clamps the glass and the radar head'],
@@ -128,7 +128,7 @@ function drawScreen(t, lvl = 1) {
     g.fillStyle = `rgba(255,60,60,${0.25 + 0.75 * al})`;
     g.beginPath(); g.arc(cx + 440 * d * Math.cos(ang), cy + 440 * d * Math.sin(ang), 14 + 8 * al, 0, 7); g.fill();
   }
-  g.fillStyle = 'rgba(120,255,160,.9)'; g.font = 'bold 26px monospace'; g.fillText('HEARTBEAT', 24, 42);
+  g.fillStyle = 'rgba(120,255,160,.9)'; g.font = 'bold 26px monospace'; g.fillText('heartbeat', 24, 42);
   g.font = '20px monospace'; g.fillText('2 targets  1.4 m / 3.1 m', 24, 72); g.globalAlpha = 1; stex.needsUpdate = true;
 }
 // LD2450 beam: +-60 deg across the module (left/right when held), +-35 deg along it (up/down); apex at the
