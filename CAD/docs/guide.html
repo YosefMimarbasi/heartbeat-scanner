@@ -85,7 +85,7 @@ body.dragging{cursor:col-resize;user-select:none}body.dragging #stage canvas{poi
  <h2>heartbeat sensor project</h2>
  <p>it starts switched on. click the metal <b>on/off button</b> on the right of the lid, or press <kbd>p</kbd>, to switch it off and on: the button goes down and latches, the ring lights up, and the screen comes on.</p>
  <div class="ctl tgs">
-  <button class="tg" id="viewBtn" onclick="viewNext()">toggle view <span style="color:#777;font-weight:400">(3/4 view)</span></button>
+  <div class="row links" id="views" style="gap:6px 18px"><button class="lk cur" onclick="viewSel(this,'iso')">3/4 view</button><button class="lk" onclick="viewSel(this,'hand')">as you hold it</button><button class="lk" onclick="viewSel(this,'top')">top</button></div>
   <button class="tg" aria-pressed="false" onclick="tgl(this,on=>G3D.setExplode(on?1:0))">explode</button>
   <button class="tg" aria-pressed="false" onclick="tgl(this,on=>{G3D.setXray(on)})">make case see-through</button></div>
  <p style="font-size:12.5px;color:#555">when it is on, the green fan shows the radar's field of view at true scale: ±60° across, ±35° up and down, out to 6 m. point at any part to see what it does.</p>
@@ -259,8 +259,7 @@ function setTab(t){ if (!document.getElementById(t)) t = 'explore'; tab = t;
   document.getElementById('rbody').scrollTop = 0; history.replaceState(null,'','#'+t); }
 document.querySelectorAll('a[data-t]').forEach(b => b.onclick = e => { e.preventDefault(); setTab(b.dataset.t); });
 function tgl(el,fn){ const on = el.getAttribute('aria-pressed')!=='true'; el.setAttribute('aria-pressed',on); fn(on); }
-const VIEWS = [['iso','3/4 view'],['hand','as you hold it'],['top','top']]; let vi = 0;
-function viewNext(){ vi = (vi + 1) % VIEWS.length; G3D.view(VIEWS[vi][0]); document.querySelector('#viewBtn span').textContent = '(' + VIEWS[vi][1] + ')'; }
+function viewSel(el,k){ document.querySelectorAll('#views .lk').forEach(b=>b.classList.toggle('cur',b===el)); G3D.view(k); }
 // the page opens by building the device: one line of lower-case text per step, top-left of the 3D view
 function capText(t){ const C = G3D.CAPTIONS; let i = 0; C.forEach((c,k) => { if (c[0] <= t) i = k; });
   return C[i][1].replace(/^\d+\s*·\s*/, '').replace(/…/g, '').toLowerCase(); }
@@ -291,5 +290,5 @@ addEventListener('model-ready', () => {
     if (!playing && t >= G3D.T_END - 0.01) { clearTimeout(capTimer); capTimer = setTimeout(() => { cap.style.opacity = 0; filmOn = false; G3D.explore(); }, 2500); } });
   filmOn = true; G3D.film(0); cap.textContent = capText(0); cap.style.opacity = 1; });
 </script>
-<script type="module" src="guide.js?v=7"></script>
+<script type="module" src="guide.js?v=8"></script>
 </body></html>
