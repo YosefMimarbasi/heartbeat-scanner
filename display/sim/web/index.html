@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radar · display simulator</title>
+<link rel="stylesheet" href="emu.css">
+</head>
+<body>
+<div id="app">
+  <main id="stage">
+    <div id="stage-inner">
+      <div id="device">
+        <svg id="case" aria-hidden="true"></svg>
+        <div id="lcdwrap"><canvas id="lcd" width="800" height="480"></canvas><div id="touches"></div></div>
+        <button id="pwr" aria-label="On/off button" title="On/off button (P)"></button>
+      </div>
+    </div>
+  </main>
+  <div id="caption"><b>800 × 480 RGB565</b> · same LVGL C code as the ESP32-S3 firmware · colours exactly as the 16-bit bus delivers them</div>
+
+  <aside id="panel">
+    <header>
+      <h1>Display simulator</h1>
+      <p>ESP32-S3-Touch-LCD-4.3 · 4.3″ IPS · LVGL 9.2</p>
+    </header>
+
+    <section class="sec">
+      <h2>View</h2>
+      <div class="seg" id="scale">
+        <button data-mode="fit" aria-pressed="true" title="Whole device, true panel proportions">Fit</button>
+        <button data-mode="1x" aria-pressed="false" title="1 panel pixel = 1 screen pixel">1:1</button>
+        <button data-mode="2x" aria-pressed="false" title="1 panel pixel = 2×2 screen pixels">2×</button>
+        <button data-mode="real" aria-pressed="false" title="Physical size (calibrate once)">Real size</button>
+      </div>
+      <div class="hint"><span id="scalehint"></span> <button class="link" id="calib-open" hidden>Calibrate…</button></div>
+      <label class="chk"><input type="checkbox" id="opt-touch" checked> Show touches</label>
+      <label class="chk"><input type="checkbox" id="opt-sheen"> Glass glare</label>
+      <label class="chk"><input type="checkbox" id="opt-rep"> Bit-replicate colours <span class="dim">(compare)</span></label>
+    </section>
+
+    <section class="sec">
+      <h2>Sensor</h2>
+      <div class="seg two" id="sensor">
+        <button data-sensor="1" aria-pressed="false" title="HLK-LD2450: up to 3 people, each with distance and direction"><b>LD2450</b><span>positions</span></button>
+        <button data-sensor="2" aria-pressed="false" title="HLK-LD2410B: one moving and one still distance, no direction"><b>LD2410B</b><span>range only</span></button>
+        <button data-sensor="3" aria-pressed="false" title="LD2450 + LD2410B together: positions plus the second sensor's ranges"><b>Both</b><span>combined</span></button>
+      </div>
+    </section>
+
+    <section class="sec">
+      <h2>Scenario</h2>
+      <select id="scn" aria-label="Simulated scenario"></select>
+    </section>
+
+    <section class="sec">
+      <h2>Playback</h2>
+      <div class="row">
+        <button class="btn" id="b-pause">Pause</button>
+        <button class="btn" id="b-step" disabled>Step</button>
+        <button class="btn" id="b-shot">Screenshot</button>
+        <span class="clock" id="clock" title="Simulated time since power-on">0:00.0</span>
+      </div>
+    </section>
+
+    <section class="sec">
+      <h2>Performance</h2>
+      <dl class="stats">
+        <dt>Refresh rate</dt><dd id="s-fps">–</dd>
+        <dt>Wasm time / frame</dt><dd id="s-ms">–</dd>
+        <dt>Redrawn / refresh</dt><dd id="s-px">–</dd>
+        <dt>Share of the screen</dt><dd id="s-pct">–</dd>
+      </dl>
+      <div class="est">
+        <div class="lbl"><span>ESP32-S3 estimate</span><b id="s-mb">–</b></div>
+        <div class="bar"><i id="s-bar"></i></div>
+        <div class="note" id="s-note">Rough estimate: px per refresh × 30 fps × 2 B vs ~25 MB/s practical PSRAM.</div>
+      </div>
+    </section>
+
+    <section class="sec">
+      <details class="log" id="log"><summary>LVGL log<span class="n" id="log-n">0</span></summary><pre id="log-pre"></pre></details>
+    </section>
+
+    <footer>
+      <kbd>P</kbd> power (or the metal button) · <kbd>Space</kbd> pause · <kbd>.</kbd> step · <kbd>S</kbd> screenshot
+    </footer>
+  </aside>
+</div>
+
+<div class="overlay" id="calib" hidden>
+  <div class="card">
+    <h3>Calibrate real size</h3>
+    <p>Hold a bank card against the screen and drag until the blue card matches it exactly (85.60 × 53.98 mm).</p>
+    <div id="cc"></div>
+    <input type="range" id="calib-k" min="2" max="9" step="0.005" aria-label="Pixels per millimetre">
+    <div class="row"><span class="dim" id="calib-v"></span>
+      <span style="margin-left:auto"></span>
+      <button class="btn" id="calib-reset">Reset</button><button class="btn" id="calib-cancel">Cancel</button><button class="btn primary" id="calib-save">Save</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="err" hidden>
+  <div class="card"><h3>Simulator stopped</h3><p id="err-msg"></p><p id="err-hint"></p></div>
+</div>
+
+<script type="module" src="emu.js"></script>
+</body>
+</html>
