@@ -115,15 +115,16 @@ export function liveScreen(src, {onReady, onFail} = {}) {
   return S;
 }
 
-// Glossy white on-off button cap and screw heads (#f4f4f4). Call on a mesh whose name starts with the
+// Shiny silver (stainless) on-off button cap and screw heads. Call on a mesh whose name starts with the
 // part tag (btncap / lidscrew / bscrew) after its material is set; returns true when it restyled it.
 export const WHITE_PARTS = new Set(['btncap', 'lidscrew', 'bscrew']);
 export function whiteHardware(o) {
   const sub = (o.name.match(/^[a-z]+/) || [''])[0];
   if (!WHITE_PARTS.has(sub) || !o.material?.color) return false;
   o.material.side = THREE.DoubleSide;   // these STEP solids tessellate inside-out in the GLB
-  o.material.color.set(0xf4f4f4); o.material.metalness = 0.0; o.material.roughness = 0.22;
-  if ('clearcoat' in o.material) { o.material.clearcoat = 0.6; o.material.clearcoatRoughness = 0.15; }
+  o.material.color.set(0xeceef1); o.material.metalness = 1.0; o.material.roughness = 0.14;   // polished stainless; reflects the room environment
+  if ('clearcoat' in o.material) o.material.clearcoat = 0;
+  o.material.envMapIntensity = 1.8;
   o.material.needsUpdate = true; return true;
 }
 

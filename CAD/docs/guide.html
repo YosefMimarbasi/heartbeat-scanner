@@ -11,17 +11,16 @@ body{display:flex;flex-direction:column}
 .site-header a[aria-current="page"]{font-weight:600}
 .site-header a.wordmark{text-decoration:none;color:#111}
 .site-header nav{display:flex;flex-wrap:wrap;gap:6px 20px}
-main{flex:1;min-height:0;position:relative}
-section{display:none;height:100%;overflow:auto;padding:22px 28px;background:#fff}section.on{display:block}
-#three{display:none;height:100%}#three.on{display:flex}
-#stage{flex:1;position:relative;min-width:0}
-#side{width:400px;background:#fff;color:#111;border-left:1px solid #e5e5e5;display:flex;flex-direction:column;font-size:.875rem}
-#side h2,#side h3{color:#111;font-weight:600}#side h2{font-size:1.1875rem}#side h3{font-size:.9375rem}
-#side p,#side li{color:#333;line-height:1.6}#side a{color:#333;text-decoration:underline #555;text-underline-offset:.18em}
-#side .card{background:#fafafa;border:1px solid #e5e5e5;border-radius:0}#side kbd{background:#f0f0f0;color:#111}
-#side .ctl label{color:#333}#side input[type=range]{accent-color:#111}
-#side select{background:#fff;color:#111;border:1px solid #ccc;border-radius:0;padding:3px 4px;font:inherit}
-#side b{font-weight:600}
+main{flex:1;min-height:0;display:flex}
+section,.pane{display:none}section.on,.pane.on{display:block}
+#stage{flex:2;position:relative;min-width:0}
+#right{flex:1;min-width:360px;max-width:620px;background:#fff;color:#111;border-left:1px solid #e5e5e5;display:flex;flex-direction:column;font-size:.875rem}
+#right h2,#right h3{color:#111;font-weight:600}#right h2{font-size:1.1875rem}#right h3{font-size:.9375rem}
+#right p,#right li{color:#333;line-height:1.6}#right a{color:#333;text-decoration:underline #555;text-underline-offset:.18em}
+#right .card{background:#fafafa;border:1px solid #e5e5e5;border-radius:0}#right kbd{background:#f0f0f0;color:#111}
+#right .ctl label{color:#333}#right input[type=range]{accent-color:#111}
+#right select{background:#fff;color:#111;border:1px solid #ccc;border-radius:0;padding:3px 4px;font:inherit}
+#right b{font-weight:600}
 .ctl .tg{display:block;text-align:left}
 .tg,.lk{background:none;border:0;padding:0;margin:3px 0;font:inherit;color:#333;cursor:pointer;text-decoration:underline #333;text-decoration-thickness:1px;text-underline-offset:.25em}
 .tg:hover,.lk:hover{color:#111;text-decoration-color:#111}
@@ -29,14 +28,14 @@ section{display:none;height:100%;overflow:auto;padding:22px 28px;background:#fff
 .lk:disabled{opacity:.35;cursor:default;text-decoration:none}
 .tgs{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
 .row.links{gap:6px 18px}
-#sidebody{flex:1;overflow:auto;padding:18px 22px}
+#rbody{flex:1;overflow:auto;padding:18px 22px}
 h2{font-size:1.1875rem;font-weight:600;margin:0 0 8px;color:#111}h3{margin:14px 0 6px;font-size:.9375rem;font-weight:600;color:#111}
 p,li{line-height:1.6;color:#333;max-width:920px}
 a{color:inherit;text-decoration:underline #555;text-underline-offset:.18em}a:hover{text-decoration-color:currentColor}
 .card{background:#fafafa;border:1px solid #e5e5e5;border-radius:0;padding:14px 16px;margin:12px 0;max-width:1150px}
 .warn{border-left:4px solid #c28b00;background:#fffaf0}.note{border-left:4px solid #3a6fd0;background:#f7f9fe}.good{border-left:4px solid #2e8b57;background:#f6fbf8}
 svg.dia{width:100%;max-width:1150px;height:auto;display:block}
-.secs{display:grid;grid-template-columns:repeat(auto-fit,minmax(430px,1fr));gap:16px;max-width:1600px}
+.secs{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;max-width:1600px}
 .secs img{width:100%;border:1px solid #e5e5e5;background:#fff}
 ol.legend{padding-left:22px;margin:8px 0}ol.legend li{margin:2px 0}ol.legend li::marker{color:#c4600a;font-weight:bold}
 .ctl{margin:12px 0}.ctl label{display:flex;align-items:center;gap:8px;font-size:14px;color:#c7cad2;margin:7px 0;cursor:pointer}
@@ -49,8 +48,6 @@ ol.legend{padding-left:22px;margin:8px 0}ol.legend li{margin:2px 0}ol.legend li:
 select{background:#2b3040;color:#e4e6eb;border:1px solid #3a4052;border-radius:6px;padding:5px}
 #tip{position:fixed;pointer-events:none;background:#fffe;color:#222;font-size:12px;padding:3px 8px;border-radius:5px;box-shadow:0 1px 4px #0003;display:none;z-index:9;white-space:nowrap}
 #loading{position:absolute;inset:0;display:grid;place-items:center;color:#777;font-size:15px}
-#cap{position:absolute;left:50%;top:16px;transform:translateX(-50%);background:#000b;color:#fff;font-size:17px;font-weight:600;
- padding:9px 16px;border-radius:8px;display:none;white-space:nowrap}
 #stepnav{display:flex;gap:8px;padding:12px 22px;border-top:1px solid #e5e5e5;align-items:center}
 #dots{flex:1;display:flex;gap:4px;justify-content:center;flex-wrap:wrap}
 #dots i{width:8px;height:8px;border-radius:50%;background:#ccc;cursor:pointer}#dots i.on{background:#111}
@@ -63,24 +60,23 @@ td,th{border-bottom:1px solid #e5e5e5;padding:6px 9px;text-align:left;font-size:
 .big-num{font-size:26px;font-weight:700}.stats{display:flex;gap:12px;flex-wrap:wrap}.stats .card{margin:0;min-width:140px}
 kbd{background:#f0f0f0;border:1px solid #ddd;border-radius:3px;padding:1px 6px;font-size:12.5px;color:#111}
 code{background:#f0f0f0;padding:1px 5px;border-radius:3px;font-size:12.5px;color:#111}
+#cap{position:absolute;left:24px;top:14px;font-size:.875rem;color:#111;pointer-events:none;opacity:0;transition:opacity .8s;max-width:calc(100% - 48px)}
+#rnav{display:flex;flex-wrap:wrap;gap:6px 20px;padding:12px 22px;border-bottom:1px solid #e5e5e5;font-size:.875rem}
+#rnav a{color:#333;text-decoration:underline #333;text-decoration-thickness:1px;text-underline-offset:.25em;cursor:pointer}
+#rnav a:hover,#rnav a[aria-current="page"]{color:#111;text-decoration-color:#111}#rnav a[aria-current="page"]{font-weight:600}
+#rbody h2:first-child{margin-top:0}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head><body>
 <header class="site-header"><a class="wordmark" href="#explore" data-t="explore">heartbeat scanner</a>
-<nav aria-label="Main navigation"><a href="#explore" data-t="explore">explore</a><a href="#film" data-t="film">assembly film</a><a href="#build" data-t="build">build steps</a>
-<a href="#how" data-t="how">how it works</a><a href="#wire" data-t="wire">wiring</a><a href="#inside" data-t="inside">inside</a>
-<a href="#ergo" data-t="ergo">ergonomics</a><a href="#tests" data-t="tests">test report</a><a href="#parts" data-t="parts">parts + files</a>
-<a href="https://yosef.click" target="_blank" rel="noopener">&larr; yosef.click</a></nav></header>
+<nav aria-label="Site"><a href="https://yosef.click" target="_blank" rel="noopener">&larr; yosef.click</a></nav></header>
 <main>
-<div id="three" class="on">
- <div id="stage"><div id="loading">Loading 3D model…</div><div id="cap"></div></div>
- <div id="side"><div id="sidebody"></div><div id="stepnav" style="display:none"><button class="lk" id="prev">← back</button><div id="dots"></div><button class="lk" id="next">next →</button></div></div>
-</div>
-
-<template id="exploreT">
+ <div id="stage"><div id="loading">Loading 3D model…</div><div id="cap" aria-live="polite"></div></div>
+ <div id="right"><nav id="rnav" aria-label="Sections"><a href="#explore" data-t="explore">explore</a><a href="#how" data-t="how">how it works</a><a href="#schem" data-t="schem">schematics</a><a href="#parts" data-t="parts">parts + files</a></nav>
+<div id="rbody">
+<div id="explore" class="pane">
  <h2>Explore the device</h2>
- <p><button class="lk" style="font-weight:600" onclick="setTab('build');showStep(1)">build tutorial → step 1</button></p>
- <p>Click the white <b>on/off button</b> on the right of the lid, or press <kbd>P</kbd>. It goes down and latches, the ring lights up, and the screen comes on.</p>
+ <p>Click the silver <b>on/off button</b> on the right of the lid, or press <kbd>P</kbd>. It goes down and latches, the ring lights up, and the screen comes on.</p>
  <p><button class="tg" data-power aria-pressed="false" onclick="G3D.togglePower()">power</button></p>
  <div class="ctl"><h3>Views</h3><div class="row links">
   <button class="lk" onclick="viewSel(this,'iso')">3/4 view</button><button class="lk" onclick="viewSel(this,'hand')">As you hold it</button>
@@ -104,17 +100,7 @@ code{background:#f0f0f0;padding:1px 5px;border-radius:3px;font-size:12.5px;color
   <p id="radarState" style="font-size:13px;margin:4px 0 8px">Starting the display emulator…</p>
   <p style="font-size:12.5px;color:#99a;margin:4px 0"><span id="radarHint">Turn the power on to see it.</span> <a href="../../display/sim/web/index.html" target="_blank">Open the full display simulator</a></p></div>
  <div class="card" id="card"><h3>Click any part</h3><p>Its name and job show up here.</p></div>
-</template>
-
-<template id="filmT">
- <h2>Assembly film</h2>
- <p>Every part, screw and wire comes together in build order, about 36 seconds. You can drag to look around while it plays.</p>
- <div class="row"><button class="lk" id="fplay" onclick="filmToggle()">pause</button>
-  <select onchange="G3D.setSpeed(+this.value)"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
-  <span id="ftime" style="font-variant-numeric:tabular-nums;color:#99a">0.0 s</span></div>
- <div class="ctl"><input id="fscrub" type="range" min="0" max="35.6" step="0.01" value="0" style="width:100%" oninput="G3D.pause();G3D.seek(+this.value);filmUi(+this.value,false)"></div>
- <h3>Chapters</h3><div id="chaps"></div>
-</template>
+</div>
 
 <!-- ============ HOW IT WORKS ============ -->
 <section id="how">
@@ -156,8 +142,8 @@ It sends those numbers to the ESP32 board many times a second. The board draws t
 <li><b>Range.</b> Walk away from it: it should still pick up a person a few metres off.</li></ul></div>
 </section>
 
-<!-- ============ WIRING ============ -->
-<section id="wire">
+<!-- ============ SCHEMATICS (wiring + inside) ============ -->
+<section id="schem">
 <h2>Wiring: radar (4 wires, one through a 10 kΩ resistor) + on/off button (in the USB cable)</h2>
 <div class="card"><svg class="dia" viewBox="0 0 1100 890" font-family="system-ui,sans-serif">
 <rect x="40" y="60" width="200" height="300" rx="8" fill="#2230c8"/><text x="140" y="45" fill="#111" font-size="15" font-weight="600" text-anchor="middle">HLK-LD2450 (ZH1.5 socket)</text>
@@ -218,10 +204,6 @@ It sends those numbers to the ESP32 board many times a second. The board draws t
 <li>Find the USB cable's 5 V wire with a multimeter before cutting it: you should read about 5 V between it and black with the bank plugged in. Red is usual, but not on every cable.</li>
 <li>The button's LED has no polarity, per its datasheet. Buy the <b>6 V LED</b> version, which is fine on 5 V, or a 3 V version with a 220 Ω resistor in series.</li>
 <li>Leave about 8 cm of slack in the button wires so the lid can open, and heat-shrink every joint.</li></ul></div>
-</section>
-
-<!-- ============ INSIDE ============ -->
-<section id="inside">
 <h2>Inside the case: true-scale cuts of the real 3D models</h2>
 <p>Each drawing shows the device cut in half, seen from the button end. You can also cut it live: <b>Explore 3D → Cut it open</b>.</p>
 <div class="secs">
@@ -235,58 +217,8 @@ It sends those numbers to the ESP32 board many times a second. The board draws t
 <div class="card"><b>C: through the on/off button (x = +81 mm)</b><img src="section-x81.svg"><ol class="legend">
 <li><b>Thumb dish</b>, 28 mm wide and 2 mm deep, so your thumb finds it by feel</li><li><b>Button head</b>, 1.4 mm below the lid surface: easy to press, hard to bump</li><li>3.5 mm boss (Ø20) under the lid, which serves as the button's mounting panel</li>
 <li>Button nut</li><li>Button body, 23 mm long behind the panel</li><li>Pins + wire space</li><li>Charging tunnel to the bank's USB-C input</li><li>USB cable and its 90° USB-A plug</li><li>Body</li></ol></div>
-</div></section>
-
-<!-- ============ ERGONOMICS ============ -->
-<section id="ergo">
-<h2>Ergonomics: how it's held, and why the button is where it is</h2>
-<p>You hold it <b>like a handheld console</b>: both hands on the round ends, screen facing you, radar edge pointing forward. The screen fills the face from top to bottom; the two ends beside it are the grips, and your thumbs land there naturally. The radar head in the middle of the far edge points its ±60° fan left and right in front of you, level with the device.</p>
-<div class="card"><svg class="dia" viewBox="0 0 700 320" font-family="system-ui,sans-serif">
-<defs><marker id="arB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5aa0ff"/></marker></defs>
-<ellipse cx="24" cy="200" rx="52" ry="88" fill="#8fa6d8" opacity=".28"/><ellipse cx="676" cy="200" rx="52" ry="88" fill="#8fa6d8" opacity=".28"/>
-<rect x="42.5" y="40" width="615" height="223.7" rx="96" fill="#3b4250" stroke="#9aa3b5" stroke-width="2"/>
-<rect x="196.4" y="58.7" width="307.3" height="192.2" rx="3" fill="#0b1220" stroke="#5aa0ff"/><text x="350" y="160" fill="#5aa0ff" font-size="15" text-anchor="middle">screen (full height)</text>
-<path d="M352,46 L271,0 L433,0 Z" fill="#5aa0ff" opacity=".16"/>
-<rect x="291.5" y="13.6" width="117" height="30" rx="3.6" fill="#3b4250" stroke="#9aa3b5" stroke-width="2"/>
-<rect x="329.5" y="43.8" width="45" height="3.9" fill="#2230c8" stroke="#8fa6ff"/><text x="470" y="30" fill="#3d4fd0" font-size="11">radar head: ±60° fan</text>
-<circle cx="593" cy="101.1" r="42" fill="#2a2f3a" stroke="#f2b628" stroke-width="2"/><circle cx="593" cy="101.1" r="21" fill="#c9ccd2"/><circle cx="593" cy="101.1" r="17" fill="none" stroke="#3ecf7a" stroke-width="3"/>
-<circle cx="107" cy="101.1" r="42" fill="#2a2f3a" stroke="#888" stroke-width="2"/><text x="107" y="105" fill="#aaa" font-size="12" text-anchor="middle">thumb rest</text>
-<path d="M692,270 Q650,210 612,125" stroke="#f2b628" stroke-width="16" stroke-linecap="round" fill="none" opacity=".55"/><path d="M8,270 Q50,210 88,125" stroke="#f2b628" stroke-width="16" stroke-linecap="round" fill="none" opacity=".35"/>
-<path d="M593,282 L657.5,282" stroke="#555"/><path d="M593,277 L593,287 M657.5,277 L657.5,287" stroke="#555"/><text x="625" y="300" fill="#444" font-size="12" text-anchor="middle">21.5 mm</text>
-<path d="M545,101.1 L545,263.7" stroke="#555"/><path d="M540,101.1 L550,101.1 M540,263.7 L550,263.7" stroke="#555"/><text x="537" y="190" fill="#ddd" font-size="12" text-anchor="end">54 mm</text>
-<text x="593" y="160" fill="#f2b628" font-size="13" text-anchor="middle">on/off button</text>
-<text x="350" y="314" fill="#555" font-size="12" text-anchor="middle">top view, to scale (205 × 83.4 mm with the radar head, R32 ends); you are at the bottom edge</text>
-</svg></div>
-<h3>What the research says, and what the design does</h3>
-<table>
-<tr><th>Guideline</th><th>Source</th><th>Design</th></tr>
-<tr><td>Thumbs work best near the side edges. Reaching toward the middle is the hardest, because the thumb has to bend the most.</td><td><a href="https://www.researchgate.net/publication/236068911_Defining_Thumb_Reach_Envelopes_for_Handheld_Devices">Thumb reach envelopes</a>; <a href="http://michaelkipp.de/publication/LehmannKipp18.pdf">Lehmann &amp; Kipp</a>; <a href="https://alistapart.com/article/how-we-hold-our-gadgets/">How we hold our gadgets</a></td><td>Button 21.5 mm in from the right edge and 55 mm up from the near edge (73% of the depth), where the face buttons sit on a handheld console.</td></tr>
-<tr><td>Thumb-operated push buttons: target at least about 19 mm, force 2.8 to 23 N, travel at least 2 to 3 mm.</td><td><a href="https://hfcc.dot.gov/publications/docs/GeneralGuidance/zz_FAA_GeneralGuidanceDoc_Chapter_06_Section_04.html">FAA guidance (citing MIL-STD-1472)</a></td><td>28 mm thumb dish, about 5 N, 2.3 mm travel. That meets the 2 mm fingertip minimum but is a little under the 3 mm thumb figure.</td></tr>
-<tr><td>Prevent accidental presses by recessing or guarding the control.</td><td><a href="https://www.denix.osd.mil/soh/denix-files/sites/21/2016/03/02_MIL-STD-1472F-Human-Engineering.pdf">MIL-STD-1472F</a></td><td>The head sits 1.4 mm below the lid inside the dish, so a deliberate thumb press works but brushing past or setting it face-down does not. It is also a latching switch, so it needs a full 2.3 mm press.</td></tr>
-<tr><td>The user should be able to tell the state.</td><td>general practice</td><td>Latching feel (the head rests 1 mm lower when ON), plus a ring LED that glows while powered.</td></tr>
-<tr><td>Rounded edges where the hand presses.</td><td><a href="https://patents.justia.com/patent/20250058213">Controller ergonomics patent</a>; <a href="https://www.techradar.com/news/the-ultimate-gaming-controllers-for-comfort-an-experts-guide">TechRadar</a></td><td>R32 round grip ends (console style), R4 bottom edge, R1.5 lid edge, and flush countersunk screws.</td></tr>
-<tr><td>Hands must stay out of the radar's view, because moving hands show up as targets.</td><td>HLK-LD2450 manual</td><td>The radar sits in the middle of the far edge and faces away from you. Your hands on the ends sit 14 mm behind its antenna plane, outside its ±60° view.</td></tr>
-</table>
-<div class="card good"><b>Full-height screen:</b> the case is only as tall as the board (74.6 mm). The lid's 1.5 mm lip over the glass leaves a 6.2 mm bezel on the far edge and 4.3 mm on the near edge. Only the 50 mm-wide radar head (both radars side by side) sticks out of the far edge.</div>
-<div class="card note"><b>On a desk:</b> lying on its back, it rests on the head's chin and the back's bottom edge, so the screen tilts about <b><span id="tilt">13</span>°</b> toward you, like a small stand. The chin's edges are chamfered so it slides on and off the desk without catching.</div>
-<div class="card warn"><b>Limits on the grip shape:</b> the power bank (149 × 68 × 14 mm) fills most of the case's length and depth, and the case prints flat on the bed, so the back is flat rather than a sculpted Joy-Con or Wii-remote grip. The console feel comes from the round ends, the rounded edges, the centred weight and the two thumb dishes.</div>
-<div class="card note"><b>Why a metal latching button instead of a printed one:</b> a sealed 12 mm metal button (IP65, <a href="https://yijiabutton.com/wp-content/uploads/2023/10/4.-YJ-GQ12-Specification.pdf">datasheet</a>) has a crisp, consistent click and its own guide, so nothing printed can bind or wobble. It mounts in a 3.5 mm boss under the lid with its nut, so the 3 mm lid doesn't flex when you press it.</div>
-<div class="card"><b>Button cross-section</b> (true scale)<img src="section-x81.svg" style="width:100%;max-width:620px;display:block;background:#fff;border:1px solid #e5e5e5;margin-top:8px"></div>
+</div>
 </section>
-
-<!-- ============ TESTS ============ -->
-<section id="tests"><h2>Test report</h2>
-<p>Every check runs on the real 3D models (<code>housing/test_housing.py</code>). It covers:</p>
-<ul>
-<li>every printed part and screw against every other part;</li>
-<li>each part's path into place: the radar head, the radar, the bank, the tray, the board and the lid;</li>
-<li>wall thickness and overhangs;</li>
-<li>the radar window rules and the full ±60° × ±35° beam;</li>
-<li>the radar mount and its 4 wires;</li>
-<li>the LD2410B and its bridge: their fit, the LD2410B's own beam and the 8 new wires;</li><li>the power budget and the MOSFET switch;</li><li>how it sits on a desk;</li>
-<li>the screws and the button.</li>
-</ul>
-<div class="stats" id="tstats"></div><div class="card" style="max-width:1250px"><table id="ttable"><tr><td>Loading…</td></tr></table></div></section>
 
 <!-- ============ PARTS ============ -->
 <section id="parts"><h2>Everything you need</h2>
@@ -324,78 +256,34 @@ It sends those numbers to the ESP32 board many times a second. The board draws t
 <li><code>housing/test_housing.py</code>: rerun all the checks after any change</li></ul></div>
 <div class="card warn"><b>Before printing the whole case:</b> print just the lid's button corner, about 40 × 40 mm, to check the button's fit and feel, and print the <b>radar head first</b> to check that your LD2450 slides into its slots (PCB 44 × 15 × 1.3 mm) with its plug on. Also check that the board's standoffs are M3.</div>
 </section>
+</div></div>
 </main>
 <div id="tip"></div>
 
 <script>
-const STEPS = [
- {t:'Overview', h:'What goes where', seg:[35.6,35.6], focus:[], b:'<p>The <b>lid</b> clamps the screen glass and carries the <b>on/off button</b>. The <b>radar</b> stands upright in a printed <b>radar head</b> at the centre of the top edge. The screen board screws onto a printed <b>tray</b> that sits on a foam pad on the <b>power bank</b>. The <b>body</b> holds the head, the bank and the charging slot. Four flush screws join lid and body, and the lid\'s front tab clamps the head.</p><p>Each step below plays its part of the animation. Use <b>Next</b> or the arrow keys. The <b>Assembly film</b> tab plays the whole thing.</p>'},
- {t:'Step 1', h:'Print the parts; press in the 4 inserts', seg:[0,2.8], focus:['body','insert'], cam:[-0.3,1,0.55], b:'<p>Print the radar head upright with its chin on the bed at <b>100% infill</b> (its front wall is the radar window), the body floor-down, the lid face-down and the tray flat side down. No supports are needed.</p><p>Rest an M3 insert on each post hole and press it in with the soldering iron at about 220 °C until it is flush, keeping it straight. Let it cool.</p>'},
- {t:'Step 2', h:'Radar head into the top edge', seg:[2.8,5.4], focus:['head','body'], cam:[0.5,0.55,-0.9], b:'<p>Lower the <b>radar head</b> straight down into the notch in the middle of the top edge. Its shelf drops into the notch in the floor and its two wedge flanges settle into the sloped pockets in the rim. The chin sticks out under the back.</p>'},
- {t:'Step 3', h:'Wire the radar, slide it in', seg:[5.4,8.0], focus:['head','radar'], cam:[0.35,0.8,0.95], b:'<p>If your LD2450 has a <b>black 2×4 pin header on its back</b>, desolder it or clip its pins flush first.</p><p>Splice the <b>ZH1.5 lead</b> to the PH2.0 pigtails (see <b>Wiring</b>): <b>5V</b> red and <b>GND</b> black to the 4-pin plug, <b>TX</b> yellow to the 3-pin plug\'s AD pin, and <b>RX</b> green through the <b>10 kΩ</b> resistor to its 3V3 pin. Heat-shrink everything. Plug the lead into the radar.</p><p>Hold the radar with its <b>antennas (gold patches) facing out through the front wall</b> and the <b>plug end down</b>, and slide it down into the two slots until it stands on the post bases. Lead the wires down past the left post and out under the back of the head.</p><p>The <b>LD2410B</b> goes in with the head (do it on the bench before step 2): set it to 115200 baud, wire its pins 2 to 5 to the bridge (TX→RX, RX←TX, GND, VCC→VIN), crimp the bridge\'s SDA/SCL into the I2C plug\'s free pins and splice its 5 V/GND onto the radar\'s red/black (see <b>Wiring</b>). Slide the LD2410B, antennas out, into the right-hand slots and stand the bridge in its cradle in the left grip, parts facing the outer wall. Leave the 8 wires loose: they are laid in their lanes in step 7.</p>'},
- {t:'Step 4', h:'Power bank: straight in', seg:[8.0,10.6], focus:['body','bank'], cam:[-0.6,0.65,0.8], b:'<p>Drop the bank straight into its pocket, <b>ports toward the button end</b>. Its top-edge side rests on the radar head\'s shelf. Its USB-C input lines up with the charging slot in the right end.</p>'},
- {t:'Step 5', h:'USB cable into the bank', seg:[10.6,12.8], focus:['usbcable','bank'], cam:[0.7,0.55,0.6], b:'<p>Plug the <b>90° USB-A</b> end into the bank, cable leaving upward. Find the red 5 V wire with a multimeter and cut only that wire, beside the button\'s spot (right end, near the top).</p><p>Leave the USB-C end loose for now. Stick the <b>foam pad</b> on top of the bank.</p>'},
- {t:'Step 6', h:'Screw the board onto the tray', seg:[12.8,17.2], focus:['tray','board','bscrew'], ghost:['body','head','radar','radartwo','bank','usbcable','insert'], ghostA:0, cam:[-0.5,-0.55,0.85], b:'<p>On the bench: set <b>jumper H8 to 5 V</b> and lower the board onto the 4 tray posts, screen up.</p><p>From below, fit <b>4 × M3×6 cap screws</b> up through the posts into the standoffs. Snug them, don\'t overtighten.</p>'},
- {t:'Step 7', h:'Radar wires in, tray + board onto the bank', seg:[17.2,21.4], focus:['tray','board','bank','radarwires','radartwowires','head'], cam:[-0.55,0.7,0.9], b:'<p>Hold the tray + board over the body and plug the radar\'s two PH2.0 plugs into the board\'s left edge: 4-pin into <b>I2C</b>, 3-pin into <b>Sensor AD</b>. Lower it onto the foam pad, laying the wires flat in their lane under the board\'s top edge, and the LD2410B\'s 4 wires in their two lanes just above the tray (beside the radar wires) over to the bridge. Then push the loose <b>USB-C</b> end into the board\'s <b>"USB"</b> port.</p><p><b>Flash the firmware now</b>, while you can still reach the ports, and do the <b>bench check</b>: with <b>2 people</b> in front of it you should see <b>2 dots</b>, and a person walking left to right should move left to right on screen (see <b>How it works</b> if not).</p>'},
- {t:'Step 8', h:'Mount the button on the lid', seg:[21.4,25.6], focus:['lid','button','btnnut'], cam:[0.75,0.45,0.65], b:'<p>The lid is shown right side up; in practice, turn it face-down on a cloth.</p><p>Push the button in <b>from the top</b> through the hole in the thumb dish. Underneath, thread the nut onto the boss and tighten it firmly by hand or with a spanner. Don\'t crush the plastic. The head should sit just below the lid surface.</p>'},
- {t:'Step 9', h:'Wire the button', seg:[25.6,26.6], focus:['btnwires','usbcable','button'], cam:[0.85,0.45,0.55], b:'<ul><li>Solder the two ends of the cut red wire to the button\'s <b>C</b> and <b>NO</b> pins.</li><li>Jumper <b>LED+ to NO</b>.</li><li>Run <b>LED−</b> to the cable\'s black GND.</li><li>Heat-shrink every joint.</li></ul><p>Leave about 8 cm of slack so the lid can open.</p>'},
- {t:'Step 10', h:'Close it up', seg:[26.6,29.8], focus:['lid','body','head'], b:'<p>Fold the lid over and lower it. Its lip drops inside the walls at the grip ends, its bezel presses the screen glass down onto the tray stack, and its <b>front tab</b> closes the top of the radar head and keeps the radar in its slots. Keep the wires clear of the lip.</p>'},
- {t:'Step 11', h:'4 lid screws', seg:[29.8,32.0], focus:['lidscrew','lid'], cam:[-0.5,0.85,0.6], b:'<p>Fit <b>4 × M3×10 countersunk</b> screws into the inserts with a 2 mm hex key. The heads end up flush with the lid.</p>'},
- {t:'Done', h:'Press it with your right thumb', seg:[32.0,35.6], focus:[], cam:[0.15,0.95,0.7], power:true, b:'<p>The button clicks down and latches, the ring lights up and the screen shows the people in front of you. Press it again to switch off. <b>Try it: click the button in the 3D view.</b></p><p>To charge it, switch off and plug a USB-C cable into the slot on the button end. On a desk it rests on the radar head\'s chin and tilts toward you.</p>'},
-];
-let cur = 0, tab = 'explore';
-const side = document.getElementById('sidebody'), nav3 = document.getElementById('stepnav'), cap = document.getElementById('cap');
-function showStep(i){ cur = i; const s = STEPS[i];
-  side.innerHTML = `<h3 style="color:#555;text-transform:uppercase;font-size:12px;letter-spacing:.05em;font-weight:600">${s.t} of ${STEPS.length-1}</h3><h2>${s.h}</h2>${s.b}`+
-    `<div class="row links" style="margin-top:10px"><button class="lk" onclick="showStep(${i})">replay step</button>${s.power?'<button class="tg" data-power aria-pressed="true" onclick="G3D.togglePower()">power</button>':''}</div>`;
-  if (window.G3D) G3D.segment(s.seg[0], s.seg[1], {focus:s.focus, cam:s.cam, power:!!s.power, ghost:s.ghost, ghostA:s.ghostA});
-  document.querySelectorAll('#dots i').forEach((d,k) => d.classList.toggle('on', k===i));
-  document.getElementById('prev').disabled = i===0; document.getElementById('next').disabled = i===STEPS.length-1;
-  history.replaceState(null,'','#build-'+i); }
-STEPS.forEach((s,k) => { const d=document.createElement('i'); d.title=s.h; d.onclick=()=>showStep(k); document.getElementById('dots').appendChild(d); });
-document.getElementById('prev').onclick = () => cur>0 && showStep(cur-1);
-document.getElementById('next').onclick = () => cur<STEPS.length-1 && showStep(cur+1);
-addEventListener('keydown', e => { if (tab!=='build') return; if (e.key==='ArrowRight' && cur<STEPS.length-1) showStep(cur+1); if (e.key==='ArrowLeft' && cur>0) showStep(cur-1); });
-
-function filmUi(t, playing){ const C = G3D.CAPTIONS; let i = 0; C.forEach((c,k)=>{ if (c[0] <= t) i = k; });
-  cap.style.display = tab==='film' ? 'block' : 'none'; cap.textContent = C[i][1];
-  const s = document.getElementById('fscrub'); if (s && document.activeElement !== s) s.value = t;
-  const ft = document.getElementById('ftime'); if (ft) ft.textContent = t.toFixed(1) + ' s';
-  const p = document.getElementById('fplay'); if (p && playing !== undefined) p.textContent = playing ? 'pause' : 'play';
-  document.querySelectorAll('.chap').forEach((b,k)=>b.classList.toggle('on', k===i)); }
-function filmToggle(){ if (G3D.playing) { G3D.pause(); filmUi(G3D.time, false); } else { G3D.resume(); filmUi(G3D.time, true); } }
-function setTab(t){ tab = t;
-  document.querySelectorAll('.site-header nav a[data-t]').forEach(b => { if (b.dataset.t===t) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
-  const is3 = ['explore','build','film'].includes(t);
-  document.getElementById('three').classList.toggle('on', is3);
-  document.querySelectorAll('main > section').forEach(s => s.classList.toggle('on', s.id===t));
-  nav3.style.display = t==='build' ? 'flex' : 'none'; cap.style.display = 'none';
-  if (!window.G3D) return;
-  if (t==='explore'){ side.innerHTML = document.getElementById('exploreT').innerHTML; G3D.explore(); G3D.radarUi();
-    document.querySelectorAll('[data-power]').forEach(b=>b.setAttribute('aria-pressed',G3D.power)); G3D.setXray(false); ['lid','button','btnnut','lidscrew','board','body','head','radartwo'].forEach(k=>G3D.setHidden(k,false)); G3D.setExplode(0); G3D.setClip('none',0); G3D.setZones(false); G3D.setBeam(false); history.replaceState(null,'','#explore'); }
-  if (t==='build') showStep(cur);
-  if (t==='film'){ side.innerHTML = document.getElementById('filmT').innerHTML;
-    document.getElementById('chaps').innerHTML = G3D.CAPTIONS.map(c=>`<button class="chap" onclick="G3D.film(${c[0]});filmUi(${c[0]},true)">${c[1]}</button>`).join('');
-    G3D.film(0); filmUi(0, true); history.replaceState(null,'','#film'); }
-  if (!is3) history.replaceState(null,'','#'+t); }
-document.querySelectorAll('.site-header a[data-t]').forEach(b => b.onclick = e => { e.preventDefault(); setTab(b.dataset.t); });
+let tab = 'explore', filmOn = false, capTimer = 0;
+const cap = document.getElementById('cap');
+function setTab(t){ if (!document.getElementById(t)) t = 'explore'; tab = t;
+  document.querySelectorAll('#rnav a[data-t]').forEach(b => { if (b.dataset.t===t) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
+  document.querySelectorAll('#rbody > section, #rbody > .pane').forEach(s => s.classList.toggle('on', s.id===t));
+  document.getElementById('rbody').scrollTop = 0; history.replaceState(null,'','#'+t); }
+document.querySelectorAll('a[data-t]').forEach(b => b.onclick = e => { e.preventDefault(); setTab(b.dataset.t); });
 function tgl(el,fn){ const on = el.getAttribute('aria-pressed')!=='true'; el.setAttribute('aria-pressed',on); fn(on); }
 function viewSel(el,k){ document.querySelectorAll('.links .lk').forEach(b=>b.classList.toggle('cur',b===el)); G3D.view(k); }
 function clipUpd(){ const a=document.getElementById('clipAxis').value, v=+document.getElementById('clipPos').value;
   const val = G3D.setClip(a, v); document.getElementById('clipVal').textContent = a==='none' ? '' : `${val.toFixed(0)} mm`; }
-addEventListener('model-ready', () => { G3D.onTime((t,p) => tab==='film' && filmUi(t,p));
-  const h = location.hash.slice(1).split('-'); if (h[0]==='build' && h[1]) cur = +h[1]; setTab(h[0] || 'explore'); });
-{ const h = location.hash.slice(1).split('-')[0]; if (h && !['explore','build','film'].includes(h)) setTab(h); }
-
-fetch('test-report.json?'+Date.now()).then(r => r.json()).then(d => {
-  const c = {PASS:0,FAIL:0,WARN:0,INFO:0}; d.results.forEach(r => c[r.result]++);
-  document.getElementById('tstats').innerHTML = Object.entries(c).map(([k,v]) => `<div class="card"><span class="chip ${k}">${k}</span><div class="big-num">${v}</div></div>`).join('') +
-    `<div class="card"><div style="font-size:12px;color:#99a">last run</div><div>${d.date}</div><div style="font-size:12px;color:#99a">${d.seconds} s</div></div>`;
-  let g = '', rows = '';
-  for (const r of d.results) { if (r.group!==g) { g=r.group; rows += `<tr><th colspan="3" style="padding-top:14px">${g}</th></tr>`; }
-    rows += `<tr><td><span class="chip ${r.result}">${r.result}</span></td><td>${r.test}</td><td style="color:#9aa0ad">${r.detail}</td></tr>`; }
-  document.getElementById('ttable').innerHTML = rows;
-}).catch(() => document.getElementById('ttable').innerHTML = '<tr><td>Run housing/test_housing.py to create test-report.json</td></tr>');
+// the page opens by building the device: one line of lower-case text per step, top-left of the 3D view
+function capText(t){ const C = G3D.CAPTIONS; let i = 0; C.forEach((c,k) => { if (c[0] <= t) i = k; });
+  return C[i][1].replace(/^\d+\s*·\s*/, '').replace(/…/g, '').toLowerCase(); }
+function endFilm(){ if (!filmOn) return; filmOn = false; clearTimeout(capTimer); cap.style.opacity = 0; G3D.explore(); }
+document.getElementById('explore').addEventListener('pointerdown', endFilm, true);   // using a control skips to the built device
+setTab(location.hash.slice(1) || 'explore');
+addEventListener('model-ready', () => {
+  const q = new URLSearchParams(location.search);
+  if (['nofilm','cam','t','view','settle'].some(k => q.has(k))) { G3D.explore(); return; }
+  G3D.onTime((t, playing) => { if (!filmOn) return; cap.textContent = capText(t);
+    if (!playing && t >= G3D.T_END - 0.01) { clearTimeout(capTimer); capTimer = setTimeout(() => { cap.style.opacity = 0; filmOn = false; G3D.explore(); }, 2500); } });
+  filmOn = true; G3D.film(0); cap.textContent = capText(0); cap.style.opacity = 1; });
 </script>
 <script type="module" src="guide.js"></script>
 </body></html>
