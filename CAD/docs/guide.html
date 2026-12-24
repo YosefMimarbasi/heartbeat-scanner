@@ -11,10 +11,10 @@ body{display:flex;flex-direction:column}
 .site-header a[aria-current="page"]{font-weight:600}
 .site-header a.wordmark{text-decoration:none;color:#111}
 .site-header nav{display:flex;flex-wrap:wrap;gap:6px 20px}
-main{flex:1;min-height:0;display:flex}
+main{flex:1;min-height:0;display:flex;overflow:hidden}
 section,.pane{display:none}section.on,.pane.on{display:block}
-#stage{flex:2;position:relative;min-width:0}
-#right{flex:1;min-width:360px;max-width:620px;background:#fff;color:#111;border-left:1px solid #e5e5e5;display:flex;flex-direction:column;font-size:.875rem}
+#stage{flex:1;position:relative;min-width:0;overflow:hidden}
+#right{flex:none;width:34%;min-width:0;overflow:hidden;background:#fff;color:#111;display:flex;flex-direction:column;font-size:.875rem}
 #right h2,#right h3{color:#111;font-weight:600}#right h2{font-size:1.1875rem}#right h3{font-size:.9375rem}
 #right p,#right li{color:#333;line-height:1.6}#right a{color:#333;text-decoration:underline #555;text-underline-offset:.18em}
 #right .card{background:#fafafa;border:1px solid #e5e5e5;border-radius:0}#right kbd{background:#f0f0f0;color:#111}
@@ -39,7 +39,7 @@ svg.dia{width:100%;max-width:1150px;height:auto;display:block}
 .secs img{width:100%;border:1px solid #e5e5e5;background:#fff}
 ol.legend{padding-left:22px;margin:8px 0}ol.legend li{margin:2px 0}ol.legend li::marker{color:#c4600a;font-weight:bold}
 .ctl{margin:12px 0}.ctl label{display:flex;align-items:center;gap:8px;font-size:14px;color:#c7cad2;margin:7px 0;cursor:pointer}
-.ctl input[type=range]{flex:1}
+.ctl input[type=range]{flex:1;max-width:420px}
 .btn{background:#2b3040;color:#e4e6eb;border:1px solid #3a4052;border-radius:7px;padding:8px 12px;cursor:pointer;font-size:13.5px}
 .btn:hover{border-color:#5b6a8c}.btn:disabled{opacity:.4;cursor:default}
 .btn.big{width:100%;padding:12px;font-size:15px;font-weight:600}.btn.on{background:#1f7a46;border-color:#3ecf7a}
@@ -66,6 +66,16 @@ code{background:#f0f0f0;padding:1px 5px;border-radius:3px;font-size:12.5px;color
 #rnav a{color:#333;text-decoration:underline #333;text-decoration-thickness:1px;text-underline-offset:.25em;cursor:pointer}
 #rnav a:hover,#rnav a[aria-current="page"]{color:#111;text-decoration-color:#111}#rnav a[aria-current="page"]{font-weight:600}
 #rbody h2:first-child{margin-top:0}
+/* splitter: thin divider with a grip tab in the middle (resize-handle pattern from Figma's own panels). Drag it either
+   way; past the snap point a side goes full screen, and the tab stays on the edge so you can drag it back. */
+#split{flex:none;width:12px;position:relative;cursor:col-resize;touch-action:none;background:#fff;z-index:2}
+#split::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:1px;background:#e5e5e5;transform:translateX(-.5px)}
+#split .grip{position:absolute;top:50%;left:50%;width:14px;height:44px;transform:translate(-50%,-50%);background:#fff;border:1px solid #cfcfcf;border-radius:7px;
+ display:flex;gap:3px;align-items:center;justify-content:center;box-shadow:0 1px 3px #0001;transition:border-color .15s,height .15s}
+#split .grip i{width:1px;height:16px;background:#9a9a9a}
+#split:hover .grip,#split.drag .grip,#split:focus-visible .grip{border-color:#111;height:56px}#split:hover .grip i,#split.drag .grip i{background:#111}
+#split:focus-visible{outline:none}
+body.dragging{cursor:col-resize;user-select:none}body.dragging #stage canvas{pointer-events:none}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head><body>
@@ -73,6 +83,7 @@ code{background:#f0f0f0;padding:1px 5px;border-radius:3px;font-size:12.5px;color
 <nav aria-label="Site"><a href="https://yosef.click" target="_blank" rel="noopener">&larr; yosef.click</a></nav></header>
 <main>
  <div id="stage"><div id="loading">Loading 3D model…</div><div id="cap" aria-live="polite"></div><div id="hov"></div></div>
+ <div id="split" role="separator" aria-orientation="vertical" aria-label="Resize panels (drag, arrow keys, or double-click to reset)" tabindex="0"><span class="grip"><i></i><i></i></span></div>
  <div id="right"><nav id="rnav" aria-label="Sections"><a href="#explore" data-t="explore">explore</a><a href="#how" data-t="how">how it works</a><a href="#schem" data-t="schem">schematics</a><a href="#parts" data-t="parts">parts + files</a></nav>
 <div id="rbody">
 <div id="explore" class="pane">
@@ -262,6 +273,23 @@ function capText(t){ const C = G3D.CAPTIONS; let i = 0; C.forEach((c,k) => { if 
 function endFilm(){ if (!filmOn) return; filmOn = false; clearTimeout(capTimer); cap.style.opacity = 0; G3D.explore(); }
 document.getElementById('explore').addEventListener('pointerdown', endFilm, true);   // using a control skips to the built device
 setTab(location.hash.slice(1) || 'explore');
+// splitter: right-panel width as a fraction of <main>; below SNAP px a side collapses fully, the 12 px tab stays
+{ const sp = document.getElementById('split'), rt = document.getElementById('right'), mn = document.querySelector('main'), SNAP = 140, DEF = 0.34;
+  let f = +(localStorage.getItem('hbSplit') ?? DEF); if (!(f >= 0 && f <= 1)) f = DEF;
+  const apply = () => { const W = mn.clientWidth - sp.offsetWidth; rt.style.width = Math.round(f * W) + 'px';
+    sp.setAttribute('aria-valuenow', Math.round(f * 100)); localStorage.setItem('hbSplit', f); };
+  const setPx = px => { const W = mn.clientWidth - sp.offsetWidth; px = Math.max(0, Math.min(W, px));
+    f = px < SNAP ? 0 : px > W - SNAP ? 1 : px / W; apply(); };
+  sp.addEventListener('pointerdown', e => { sp.setPointerCapture(e.pointerId); sp.classList.add('drag'); document.body.classList.add('dragging'); });
+  sp.addEventListener('pointermove', e => { if (!sp.classList.contains('drag')) return; const r = mn.getBoundingClientRect(); setPx(r.right - e.clientX - sp.offsetWidth / 2); });
+  const up = () => { sp.classList.remove('drag'); document.body.classList.remove('dragging'); };
+  sp.addEventListener('pointerup', up); sp.addEventListener('pointercancel', up);
+  sp.addEventListener('dblclick', () => { f = DEF; apply(); });
+  sp.addEventListener('keydown', e => { const W = mn.clientWidth - sp.offsetWidth, step = e.shiftKey ? 0.1 : 0.03;
+    if (e.key === 'ArrowLeft') f = Math.min(1, f + step); else if (e.key === 'ArrowRight') f = Math.max(0, f - step);
+    else if (e.key === 'Home') f = 1; else if (e.key === 'End') f = 0; else if (e.key === 'Enter') f = DEF; else return;
+    e.preventDefault(); setPx(f * W); });
+  addEventListener('resize', apply); apply(); }
 addEventListener('model-ready', () => {
   const q = new URLSearchParams(location.search);
   if (['nofilm','cam','t','view','settle'].some(k => q.has(k))) { G3D.explore(); return; }

@@ -122,9 +122,9 @@ export function whiteHardware(o) {
   const sub = (o.name.match(/^[a-z]+/) || [''])[0];
   if (!WHITE_PARTS.has(sub) || !o.material?.color) return false;
   o.material.side = THREE.DoubleSide;   // these STEP solids tessellate inside-out in the GLB
-  o.material.color.set(0xeceef1); o.material.metalness = 1.0; o.material.roughness = 0.14;   // polished stainless; reflects the room environment
+  o.material.color.set(0x8c9196); o.material.metalness = 1.0; o.material.roughness = 0.32;   // polished stainless; reflects the room environment
   if ('clearcoat' in o.material) o.material.clearcoat = 0;
-  o.material.envMapIntensity = 1.8;
+  o.material.envMapIntensity = 0.9;
   o.material.needsUpdate = true; return true;
 }
 
