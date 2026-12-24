@@ -3,8 +3,8 @@
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {makeRoom} from './room.js';
-import {PRINTED, plaMaterial, liveScreen, isPanelFrame, panelFrameMaterial, whiteHardware, setSeeThrough} from './look.js';
+import {makeRoom} from './room.js?v=5';
+import {PRINTED, plaMaterial, liveScreen, isPanelFrame, panelFrameMaterial, whiteHardware, setSeeThrough} from './look.js?v=5';
 
 const V = (x, y, z) => new THREE.Vector3(x, z, -y);            // CAD (x, y, z) -> viewer
 const STROKE = 2.3, LATCH = 1.0, LID_UP = 70, SUB_UP = 75;   // lid / board-tray subassembly height on the bench

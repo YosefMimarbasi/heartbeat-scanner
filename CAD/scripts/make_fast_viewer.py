@@ -173,8 +173,8 @@ canvas{position:fixed;left:0;display:block}
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {PRINTED, plaMaterial, liveScreen, isPanelFrame, panelFrameMaterial, whiteHardware, setSeeThrough} from '../../docs/look.js';
-import {makeRoom} from '../../docs/room.js';
+import {PRINTED, plaMaterial, liveScreen, isPanelFrame, panelFrameMaterial, whiteHardware, setSeeThrough} from '../../docs/look.js?v=5';
+import {makeRoom} from '../../docs/room.js?v=5';
 const nav = document.getElementById('nav'), navH = () => nav.offsetHeight, vh = () => innerHeight - navH();
 const r = new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
 r.setPixelRatio(Math.min(devicePixelRatio, 1.5)); r.setSize(innerWidth, vh());

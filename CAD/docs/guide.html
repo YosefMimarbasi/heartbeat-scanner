@@ -82,7 +82,7 @@ body.dragging{cursor:col-resize;user-select:none}body.dragging #stage canvas{poi
 <div id="rbody">
 <div id="explore" class="pane">
  <h2>Explore the device</h2>
- <p>Click the silver <b>on/off button</b> on the right of the lid, or press <kbd>P</kbd>. It goes down and latches, the ring lights up, and the screen comes on.</p>
+ <p>Click the metal <b>on/off button</b> on the right of the lid, or press <kbd>P</kbd>. It goes down and latches, the ring lights up, and the screen comes on.</p>
  <p><button class="tg" data-power aria-pressed="false" onclick="G3D.togglePower()">power</button></p>
  <div class="ctl"><h3>Views</h3><div class="row links">
   <button class="lk" onclick="viewSel(this,'iso')">3/4 view</button><button class="lk" onclick="viewSel(this,'hand')">As you hold it</button>
@@ -292,5 +292,5 @@ addEventListener('model-ready', () => {
     if (!playing && t >= G3D.T_END - 0.01) { clearTimeout(capTimer); capTimer = setTimeout(() => { cap.style.opacity = 0; filmOn = false; G3D.explore(); }, 2500); } });
   filmOn = true; G3D.film(0); cap.textContent = capText(0); cap.style.opacity = 1; });
 </script>
-<script type="module" src="guide.js"></script>
+<script type="module" src="guide.js?v=5"></script>
 </body></html>
