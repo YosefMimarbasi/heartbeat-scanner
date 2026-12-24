@@ -161,9 +161,11 @@ const hidden = {}, eoff = {}, eop = {};
 const EXPLODE = {lid: [0, 95, 0], button: [0, 95, 0], btnnut: [0, 78, 0], btnwires: [0, 95, 0], lidscrew: [0, 130, 0],
                  board: [0, 58, 0], radar: [0, 62, -26], radarwires: [0, 45, 0], radartwowires: [0, 45, 0], head: [0, 14, -26], radartwo: [0, 14, -26], tray: [0, 32, 0], bscrew: [0, 22, 0],
                  usbcable: [0, 20, 0], bank: [0, 12, 0], insert: [0, 24, 0], body: [0, 0, 0]};
+function powerHint() { const h = document.getElementById('radarHint'); if (h) h.textContent = power ? 'The screen is on. Press the button (or P) to turn it off.' : 'Turn the power on to see it.'; }
 function setPower(on) {
   power = on; live.power(on); capTgt = -STROKE; setTimeout(() => { capTgt = on ? -LATCH : 0; }, 160);
   document.querySelectorAll('[data-power]').forEach(b => { b.setAttribute('aria-pressed', on); });
+  powerHint();
 }
 addEventListener('keydown', e => { if ((e.key === 'p' || e.key === 'P') && e.target.tagName !== 'INPUT') setPower(!power); });
 function apply(g, off, a) {                        // every part moves by pure translation (no tilted paths in v4)
@@ -204,7 +206,7 @@ window.G3D = {
   seek(t) { tl = t; lastShot = -1; if (t < T_POWER && power) setPower(false); dirty = true; onTime(tl, playing); },
   setSpeed(s) { speed = s; }, onTime(f) { onTime = f; }, get time() { return tl; }, get playing() { return playing; },
   view: k => setView(k),
-  radarUi: () => live.bindUi(), radar: live,
+  radarUi: () => { live.bindUi(); powerHint(); }, radar: live,
 };
 function fitDist(rad) { return rad * 0.5 / Math.tan(cam.fov * Math.PI / 360) / Math.min(1, cam.aspect / 1.3); }
 function setView(k, instant) {
