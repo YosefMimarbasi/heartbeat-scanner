@@ -12,7 +12,7 @@ section,.pane{display:none}section.on,.pane.on{display:block}
 #right{flex:none;width:34%;min-width:0;overflow:hidden;background:#fff;color:#111;display:flex;flex-direction:column;font-size:.875rem}
 #right h2,#right h3{color:#111;font-weight:600}#right h2{font-size:1.1875rem}#right h3{font-size:.9375rem}
 #right p,#right li{color:#333;line-height:1.6}#right a{color:#333;text-decoration:underline #555;text-underline-offset:.18em}
-#right .card{background:#fafafa;border:1px solid #e5e5e5;border-radius:0}#right kbd{background:#f0f0f0;color:#111}
+#right .card{background:none;border:0;padding:0;margin:18px 0}#right .card.warn,#right .card.note{border:0;background:none}#right .dia,#right .secs img{background:#fafafa;border:1px solid #e5e5e5;cursor:zoom-in}#zoom{position:fixed;inset:0;background:rgba(255,255,255,.97);z-index:50;display:none;align-items:center;justify-content:center;cursor:zoom-out;padding:24px}#zoom.on{display:flex}#zoom>*{max-width:96vw;max-height:94vh;width:96vw;height:auto}#zoom img{width:auto}#right kbd{background:#f0f0f0;color:#111}
 #right .ctl label{color:#333}#right input[type=range]{accent-color:#111}
 #right select{background:#fff;color:#111;border:1px solid #ccc;border-radius:0;padding:3px 4px;font:inherit}
 #right b{font-weight:600}
@@ -96,32 +96,31 @@ body.dragging{cursor:col-resize;user-select:none}body.dragging #stage canvas{poi
 <h2>What the device does</h2>
 <p>A 24 GHz radar sends out radio waves and listens for the echoes that come back from people. From those it works out <b>where</b> each person is (left/right and distance, up to 3 people at once) and <b>how fast</b> they move, and it does this through the plastic case.
 It sends those numbers to the ESP32 board many times a second. The board draws them on the 4.3" touchscreen as a radar sweep, with a blip for each person.</p>
-<div class="card"><svg class="dia" viewBox="0 0 1100 430" font-family="system-ui,sans-serif">
+<div class="card"><svg class="dia" viewBox="0 0 1100 470" font-family="system-ui,sans-serif">
 <defs><marker id="arY" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d4a400"/></marker>
-<marker id="arR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#e53935"/></marker></defs>
-<g transform="translate(40,60)"><circle cx="40" cy="20" r="16" fill="#8fa6d8"/><rect x="22" y="40" width="36" height="62" rx="14" fill="#8fa6d8"/><text x="40" y="128" fill="#444" font-size="14" text-anchor="middle">Person</text></g>
-<g fill="none" stroke="#2f80ed" stroke-width="3"><path d="M150,70 q22,40 0,80"/><path d="M180,55 q32,55 0,110"/><path d="M210,40 q42,70 0,140"/></g>
-<text x="185" y="205" fill="#1f5fc9" font-size="13" text-anchor="middle">24 GHz echo</text>
-<rect x="250" y="70" width="190" height="80" rx="8" fill="#2230c8"/><text x="345" y="102" fill="#fff" font-size="16" font-weight="600" text-anchor="middle">HLK-LD2450 radar</text>
-<text x="345" y="124" fill="#dde" font-size="12" text-anchor="middle">x, y + speed of up to 3 people</text>
-<line x1="440" y1="110" x2="600" y2="110" stroke="#d4a400" stroke-width="4" marker-end="url(#arY)"/>
-<text x="520" y="98" fill="#8a6d00" font-size="13" text-anchor="middle">data (UART, 256000 baud)</text><text x="520" y="130" fill="#555" font-size="12" text-anchor="middle">radar TX → GPIO6</text>
-<text x="755" y="30" fill="#444" font-size="13" text-anchor="middle">Waveshare 4.3" touchscreen board</text>
-<rect x="605" y="40" width="300" height="150" rx="10" fill="#0d4099"/><rect x="625" y="58" width="190" height="114" rx="4" fill="#0b1220" stroke="#5aa0ff"/>
-<g stroke="#2e7d32" fill="none" stroke-width="1.5"><circle cx="720" cy="115" r="18"/><circle cx="720" cy="115" r="36"/><circle cx="720" cy="115" r="52"/></g>
-<path d="M720,115 L758,78" stroke="#4caf50" stroke-width="2"/><circle cx="748" cy="96" r="5" fill="#ff5252"/>
-<text x="860" y="95" fill="#fff" font-size="14" font-weight="600" text-anchor="middle">ESP32-S3</text><text x="860" y="114" fill="#dde" font-size="12" text-anchor="middle">reads data,</text><text x="860" y="130" fill="#dde" font-size="12" text-anchor="middle">draws blips</text>
-<rect x="40" y="290" width="230" height="90" rx="10" fill="#30343c"/><text x="155" y="328" fill="#fff" font-size="16" font-weight="600" text-anchor="middle">Power bank</text>
-<text x="155" y="350" fill="#bbb" font-size="12" text-anchor="middle">Anker 313, 10 000 mAh, 5 V</text>
-<line x1="270" y1="335" x2="410" y2="335" stroke="#e53935" stroke-width="5" marker-end="url(#arR)"/><text x="340" y="322" fill="#b71c1c" font-size="12" text-anchor="middle">USB cable</text>
-<circle cx="450" cy="335" r="36" fill="#cfd2d6"/><circle cx="450" cy="335" r="25" fill="none" stroke="#3ecf7a" stroke-width="4"/><circle cx="450" cy="335" r="20" fill="#a9adb3"/>
-<text x="450" y="395" fill="#444" font-size="13" text-anchor="middle">On/off button (thumb)</text><text x="450" y="412" fill="#555" font-size="11" text-anchor="middle">breaks the 5 V wire; ring glows when on</text>
-<path d="M486,335 L870,335 L870,195" stroke="#e53935" stroke-width="5" fill="none" marker-end="url(#arR)"/><text x="660" y="322" fill="#b71c1c" font-size="12" text-anchor="middle">5 V into the board's "USB" port</text>
-<path d="M640,190 L640,260 L345,260 L345,155" stroke="#e53935" stroke-width="3" fill="none" stroke-dasharray="7 4" marker-end="url(#arR)"/>
-<text x="490" y="252" fill="#b71c1c" font-size="12" text-anchor="middle">board passes 5 V + GND on to the radar</text>
+<marker id="arR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#e53935"/></marker>
+<marker id="arP" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8e44ad"/></marker></defs>
+<g transform="translate(30,40)"><circle cx="40" cy="20" r="16" fill="#8fa6d8"/><rect x="22" y="40" width="36" height="62" rx="14" fill="#8fa6d8"/><text x="40" y="128" fill="#444" font-size="15" text-anchor="middle">Person</text></g>
+<g fill="none" stroke="#2f80ed" stroke-width="3"><path d="M130,50 q20,40 0,80"/><path d="M158,38 q30,52 0,104"/></g>
+<text x="150" y="168" fill="#1f5fc9" font-size="14" text-anchor="middle">24 GHz echoes</text>
+<rect x="200" y="30" width="230" height="70" rx="6" fill="#1f3fd0"/><text x="315" y="60" fill="#fff" font-size="16" font-weight="700" text-anchor="middle">HLK-LD2450</text><text x="315" y="82" fill="#cfd8ff" font-size="13" text-anchor="middle">x, y + speed of up to 3 people</text>
+<rect x="200" y="125" width="230" height="60" rx="6" fill="#1b2a6b"/><text x="315" y="152" fill="#fff" font-size="16" font-weight="700" text-anchor="middle">HLK-LD2410B</text><text x="315" y="172" fill="#cfd8ff" font-size="13" text-anchor="middle">distance, moving + still</text>
+<rect x="490" y="125" width="170" height="60" rx="6" fill="#5b2a86"/><text x="575" y="152" fill="#fff" font-size="15" font-weight="700" text-anchor="middle">SC16IS750</text><text x="575" y="172" fill="#e6d4f5" font-size="13" text-anchor="middle">UART → I2C bridge</text>
+<path d="M430,65 H760" stroke="#d4a400" stroke-width="3" marker-end="url(#arY)"/><text x="595" y="55" fill="#8a6d00" font-size="13" text-anchor="middle">UART 256000 baud, TX → GPIO6</text>
+<path d="M430,155 H488" stroke="#d4a400" stroke-width="3" marker-end="url(#arY)"/><text x="459" y="145" fill="#8a6d00" font-size="12" text-anchor="middle">115200</text>
+<path d="M660,155 H760" stroke="#8e44ad" stroke-width="3" marker-end="url(#arP)"/><text x="710" y="145" fill="#6c3483" font-size="13" text-anchor="middle">I2C</text>
+<rect x="765" y="25" width="300" height="175" rx="8" fill="#0d47a1"/><rect x="785" y="45" width="150" height="110" rx="4" fill="#0a1a12"/><circle cx="860" cy="100" r="40" fill="none" stroke="#2fbf5f" stroke-width="2"/><circle cx="860" cy="100" r="22" fill="none" stroke="#2fbf5f" stroke-width="1.5"/><path d="M860,100 L892,76" stroke="#7dff9e" stroke-width="2"/><circle cx="878" cy="84" r="4" fill="#7dff9e"/>
+<text x="1000" y="80" fill="#fff" font-size="16" font-weight="700" text-anchor="middle">ESP32-S3</text><text x="1000" y="102" fill="#d6e4ff" font-size="13" text-anchor="middle">merges both radars,</text><text x="1000" y="120" fill="#d6e4ff" font-size="13" text-anchor="middle">draws the blips</text>
+<text x="915" y="185" fill="#d6e4ff" font-size="13" text-anchor="middle">Waveshare 4.3" touchscreen board</text>
+<rect x="40" y="330" width="190" height="66" rx="6" fill="#2b2b2b"/><text x="135" y="358" fill="#fff" font-size="16" font-weight="700" text-anchor="middle">Power bank</text><text x="135" y="380" fill="#ccc" font-size="13" text-anchor="middle">Anker 313, 10 000 mAh</text>
+<path d="M230,363 H418" stroke="#e53935" stroke-width="3" marker-end="url(#arR)"/><text x="324" y="353" fill="#b71c1c" font-size="13" text-anchor="middle">USB cable, 5 V</text>
+<rect x="420" y="330" width="190" height="66" rx="6" fill="#37474f"/><text x="515" y="358" fill="#fff" font-size="15" font-weight="700" text-anchor="middle">AO3401A MOSFET</text><text x="515" y="380" fill="#cfd8dc" font-size="13" text-anchor="middle">carries the 0.5 A</text>
+<circle cx="515" cy="440" r="18" fill="#cfe8d6" stroke="#2fbf5f" stroke-width="4"/><path d="M515,422 V398" stroke="#555" stroke-width="2" stroke-dasharray="5 4"/><text x="545" y="445" fill="#444" font-size="13">On/off button: switches only the gate; ring glows when on</text>
+<path d="M610,363 H915 V202" stroke="#e53935" stroke-width="3" fill="none" marker-end="url(#arR)"/><text x="760" y="353" fill="#b71c1c" font-size="13" text-anchor="middle">switched 5 V → board</text>
+<path d="M915,290 H315 V187" stroke="#e53935" stroke-width="2" stroke-dasharray="6 5" fill="none" marker-end="url(#arR)"/><text x="615" y="282" fill="#b71c1c" font-size="13" text-anchor="middle">board passes 5 V + GND to both radars and the bridge</text>
 </svg></div>
-<div class="card note"><b>Power path:</b> bank → USB cable → on/off button → board → radar. The board takes 0.30 to 0.35 A, the LD2450 about 0.12 A, the LD2410B about 0.08 A and the bridge about 0.01 A: <b>0.51 to 0.56 A</b> in all, roughly <b>11 to 12 hours</b> per charge. That is over the button's 0.5 A rating, so the button only switches the gate of an <b>AO3401A P-MOSFET</b> (−30 V, −4 A) that carries the current.</div>
-<div class="card note"><b>Data path:</b> one wire, from the radar's TX pin to the board's GPIO6. The radar talks and the board listens. The radar's RX pin is held high through a <b>10 k<span class="keep">Ω</span> pull-up to 3V3</b>, so it idles like an unused serial line and a real wire can replace the resistor later.</div>
+<div class="card note"><b>Power path:</b> bank → USB cable → MOSFET switch (the on/off button drives its gate) → board → both radars and the bridge. The board takes 0.30 to 0.35 A, the LD2450 about 0.12 A, the LD2410B about 0.08 A and the bridge about 0.01 A: <b>0.51 to 0.56 A</b> in all, roughly <b>11 to 12 hours</b> per charge. That is over the button's 0.5 A rating, so the button only switches the gate of an <b>AO3401A P-MOSFET</b> (−30 V, −4 A) that carries the current.</div>
+<div class="card note"><b>Data path:</b> the LD2450 needs one wire, from its TX pin to the board's GPIO6: the radar talks and the board listens. The LD2410B goes through the SC16IS750 bridge, which the board reads over I2C (see Second radar below). The radar's RX pin is held high through a <b>10 k<span class="keep">Ω</span> pull-up to 3V3</b>, so it idles like an unused serial line and a real wire can replace the resistor later.</div>
 <div class="card note"><b>Radar window:</b> the LD2450 stands <b>upright in a printed radar head</b> at the centre of the top edge, antennas facing forward, <b>6.2 mm</b> (half a wavelength at 24 GHz) behind the head's <b>3.85 mm</b> front wall. 3.85 mm is half a wavelength inside PETG, so the reflections from the wall's two faces cancel and the radar sees through it (LD2450 manual, section 9: gap a whole number of half wavelengths, wall half a wavelength in the material).</div>
 <div class="card note"><b>Why a head that sticks out:</b> the LD2450's wide <b>±60°</b> view runs across its short (15 mm) side and its narrow <b>±35°</b> view along its 44 mm length. Held flat with the top edge pointing forward, a left/right fan needs the module standing upright, and 44 mm doesn't fit in the 33.8 mm-thick case. So it lives in a head that juts 8.8 mm out of the top edge and has a chin 14.3 mm below the back. Nothing printed, no wire and no screw sits in the ±60° × ±35° beam (checked in the test report).</div>
 <div class="card note"><b>Second radar:</b> an <b>HLK-LD2410B</b> (35 × 7 mm) stands to the right of the LD2450 and faces out through the same window at the same 6.2 mm gap; its ±60° beam and the LD2450's ±60° × ±35° beam don't touch each other's module. It adds a moving and a still distance to the LD2450's positions. Its serial line reaches the board through an <b>SC16IS750 I2C-to-UART bridge</b> standing in a slotted cradle in the left grip, held down by a rib on the lid. <b>Set the LD2410B to 115200 baud</b> once with the HLKRadarTool app before fitting it: the bridge's 14.7456 MHz crystal gives 115200 exactly but cannot make the default 256000.</div>
@@ -133,7 +132,7 @@ It sends those numbers to the ESP32 board many times a second. The board draws t
 
 <!-- ============ SCHEMATICS (wiring + inside) ============ -->
 <section id="schem">
-<h2>Wiring: radar (4 wires, one through a 10 k<span class="keep">Ω</span> resistor) + on/off button (in the USB cable)</h2>
+<h2>Wiring: both radars, the bridge and the on/off switch</h2>
 <div class="card"><svg class="dia" viewBox="0 0 1100 890" font-family="system-ui,sans-serif">
 <rect x="40" y="60" width="200" height="300" rx="8" fill="#2230c8"/><text x="140" y="45" fill="#111" font-size="15" font-weight="600" text-anchor="middle">HLK-LD2450 (ZH1.5 socket)</text>
 <g font-size="14" fill="#fff"><circle cx="215" cy="110" r="8" fill="#ddd"/><text x="60" y="115">5V</text>
@@ -194,7 +193,7 @@ It sends those numbers to the ESP32 board many times a second. The board draws t
 <li>The button's LED has no polarity, per its datasheet. Buy the <b>6 V LED</b> version, which is fine on 5 V, or a 3 V version with a 220 <span class="keep">Ω</span> resistor in series.</li>
 <li>Leave about 8 cm of slack in the button wires so the lid can open, and heat-shrink every joint.</li></ul></div>
 <h2>Inside the case: true-scale cuts of the real 3D models</h2>
-<p>Each drawing shows the device cut in half, seen from the button end. You can also cut it live: <b>Explore 3D → Cut it open</b>.</p>
+<p>Each drawing shows the device cut in half, seen from the button end. Click a drawing to see it full size.</p>
 <div class="secs">
 <div class="card"><b>A: through the radar head (x = 0.6 mm)</b><img src="section-x0.svg"><ol class="legend">
 <li>Lid / bezel; its <b>front tab</b> closes the top of the radar head</li><li>Screen glass + board</li><li>Board circuit board</li>
@@ -290,4 +289,13 @@ addEventListener('model-ready', () => {
   filmOn = true; G3D.film(0); cap.textContent = capText(0); cap.style.opacity = 1; });
 </script>
 <script type="module" src="guide.js?v=9"></script>
+<div id="zoom" role="dialog" aria-label="Enlarged drawing" title="click or press Esc to close"></div>
+<script>
+(function(){const z=document.getElementById('zoom');
+document.querySelectorAll('#right svg.dia, #right .secs img').forEach(el=>{el.setAttribute('tabindex','0');el.setAttribute('title','click to enlarge');
+ const open=()=>{z.innerHTML='';z.appendChild(el.cloneNode(true));z.firstChild.removeAttribute('tabindex');z.classList.add('on');};
+ el.addEventListener('click',open);el.addEventListener('keydown',e=>{if(e.key==='Enter')open();});});
+z.addEventListener('click',()=>z.classList.remove('on'));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')z.classList.remove('on');});})();
+</script>
 </body></html>
