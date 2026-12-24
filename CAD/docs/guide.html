@@ -60,7 +60,8 @@ td,th{border-bottom:1px solid #e5e5e5;padding:6px 9px;text-align:left;font-size:
 .big-num{font-size:26px;font-weight:700}.stats{display:flex;gap:12px;flex-wrap:wrap}.stats .card{margin:0;min-width:140px}
 kbd{background:#f0f0f0;border:1px solid #ddd;border-radius:3px;padding:1px 6px;font-size:12.5px;color:#111}
 code{background:#f0f0f0;padding:1px 5px;border-radius:3px;font-size:12.5px;color:#111}
-#cap{position:absolute;left:24px;top:14px;font-size:.875rem;color:#111;pointer-events:none;opacity:0;transition:opacity .8s;max-width:calc(100% - 48px)}
+#cap,#hov{position:absolute;left:50%;top:14px;transform:translateX(-50%);text-align:center;font-size:.875rem;color:#111;pointer-events:none;opacity:0;transition:opacity .8s;width:min(640px,calc(100% - 48px));line-height:1.5}
+#hov{transition:opacity .15s}#hov b{font-weight:600}#hov span{color:#333}
 #rnav{display:flex;flex-wrap:wrap;gap:6px 20px;padding:12px 22px;border-bottom:1px solid #e5e5e5;font-size:.875rem}
 #rnav a{color:#333;text-decoration:underline #333;text-decoration-thickness:1px;text-underline-offset:.25em;cursor:pointer}
 #rnav a:hover,#rnav a[aria-current="page"]{color:#111;text-decoration-color:#111}#rnav a[aria-current="page"]{font-weight:600}
@@ -71,7 +72,7 @@ code{background:#f0f0f0;padding:1px 5px;border-radius:3px;font-size:12.5px;color
 <header class="site-header"><a class="wordmark" href="#explore" data-t="explore">heartbeat scanner</a>
 <nav aria-label="Site"><a href="https://yosef.click" target="_blank" rel="noopener">&larr; yosef.click</a></nav></header>
 <main>
- <div id="stage"><div id="loading">Loading 3D model…</div><div id="cap" aria-live="polite"></div></div>
+ <div id="stage"><div id="loading">Loading 3D model…</div><div id="cap" aria-live="polite"></div><div id="hov"></div></div>
  <div id="right"><nav id="rnav" aria-label="Sections"><a href="#explore" data-t="explore">explore</a><a href="#how" data-t="how">how it works</a><a href="#schem" data-t="schem">schematics</a><a href="#parts" data-t="parts">parts + files</a></nav>
 <div id="rbody">
 <div id="explore" class="pane">
@@ -80,26 +81,11 @@ code{background:#f0f0f0;padding:1px 5px;border-radius:3px;font-size:12.5px;color
  <p><button class="tg" data-power aria-pressed="false" onclick="G3D.togglePower()">power</button></p>
  <div class="ctl"><h3>Views</h3><div class="row links">
   <button class="lk" onclick="viewSel(this,'iso')">3/4 view</button><button class="lk" onclick="viewSel(this,'hand')">As you hold it</button>
-  <button class="lk" onclick="viewSel(this,'front')">Radar side</button><button class="lk" onclick="viewSel(this,'right')">Button end</button>
-  <button class="lk" onclick="viewSel(this,'top')">Top</button><button class="lk" onclick="viewSel(this,'under')">Underside</button></div></div>
+  <button class="lk" onclick="viewSel(this,'top')">Top</button></div></div>
  <div class="ctl"><h3>Take it apart</h3>
   <label>Explode <input type="range" min="0" max="1" step="0.01" value="0" oninput="G3D.setExplode(+this.value)"></label>
-  <button class="tg" aria-pressed="false" onclick="tgl(this,on=>{G3D.setXray(on)})">See-through case</button>
-  <button class="tg" aria-pressed="false" onclick="tgl(this,on=>{['lid','button','btnnut','lidscrew'].forEach(k=>G3D.setHidden(k,on))})">Hide lid + button + screws</button>
-  <button class="tg" aria-pressed="false" onclick="tgl(this,on=>{G3D.setHidden('board',on)})">Hide screen board</button>
-  <button class="tg" aria-pressed="false" onclick="tgl(this,on=>{['body','head'].forEach(k=>G3D.setHidden(k,on))})">Hide body + radar head</button>
-  <button class="tg" aria-pressed="false" onclick="tgl(this,on=>{G3D.setHidden('radartwo',on)})">Hide LD2410B</button></div>
- <div class="ctl"><h3>Cut it open</h3>
-  <label>Cut along <select id="clipAxis" onchange="clipUpd()"><option value="none">no cut</option><option value="x">length (x)</option><option value="y">depth (y)</option><option value="z">height (z)</option></select></label>
-  <label>Position <input id="clipPos" type="range" min="0" max="1" step="0.005" value="0.5" oninput="clipUpd()"><span id="clipVal" style="width:60px"></span></label></div>
- <div class="ctl"><h3>Overlays</h3>
-  <button class="tg" aria-pressed="false" onclick="tgl(this,on=>{G3D.setZones(on);document.getElementById('zkey').style.display=on?'block':'none'})">Thumb zones</button>
-  <span id="zkey" style="display:none;font-size:12.5px;color:#555">green = resting thumb, yellow = easy reach</span>
-  <button class="tg" aria-pressed="false" onclick="tgl(this,on=>{G3D.setBeam(on)})">Radar beam (±60° × ±35°)</button></div>
- <div class="ctl"><h3>Live radar screen</h3>
-  <p id="radarState" style="font-size:13px;margin:4px 0 8px">Starting the display emulator…</p>
-  <p style="font-size:12.5px;color:#99a;margin:4px 0"><span id="radarHint">Turn the power on to see it.</span> <a href="../../display/sim/web/index.html" target="_blank">Open the full display simulator</a></p></div>
- <div class="card" id="card"><h3>Click any part</h3><p>Its name and job show up here.</p></div>
+  <button class="tg" aria-pressed="false" onclick="tgl(this,on=>{G3D.setXray(on)})">See-through case</button></div>
+ <p style="font-size:12.5px;color:#555">When it is on, the green fan shows the radar's field of view at true scale: ±60° across, ±35° up and down, out to 6 m. Point at any part to see what it does.</p>
 </div>
 
 <!-- ============ HOW IT WORKS ============ -->
@@ -270,8 +256,6 @@ function setTab(t){ if (!document.getElementById(t)) t = 'explore'; tab = t;
 document.querySelectorAll('a[data-t]').forEach(b => b.onclick = e => { e.preventDefault(); setTab(b.dataset.t); });
 function tgl(el,fn){ const on = el.getAttribute('aria-pressed')!=='true'; el.setAttribute('aria-pressed',on); fn(on); }
 function viewSel(el,k){ document.querySelectorAll('.links .lk').forEach(b=>b.classList.toggle('cur',b===el)); G3D.view(k); }
-function clipUpd(){ const a=document.getElementById('clipAxis').value, v=+document.getElementById('clipPos').value;
-  const val = G3D.setClip(a, v); document.getElementById('clipVal').textContent = a==='none' ? '' : `${val.toFixed(0)} mm`; }
 // the page opens by building the device: one line of lower-case text per step, top-left of the 3D view
 function capText(t){ const C = G3D.CAPTIONS; let i = 0; C.forEach((c,k) => { if (c[0] <= t) i = k; });
   return C[i][1].replace(/^\d+\s*·\s*/, '').replace(/…/g, '').toLowerCase(); }

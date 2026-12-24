@@ -134,13 +134,14 @@ function drawScreen(t, lvl = 1) {
 // LD2450 beam: +-60 deg across the module (left/right when held), +-35 deg along it (up/down); apex at the
 // antenna face (x 0.6, y 34.65, z -19.25), opening toward +y through the radar head's front wall
 const beamGeo = new THREE.BufferGeometry(); {
-  const L = 120, hx = L * Math.tan(Math.PI / 3), hz = L * Math.tan(35 * Math.PI / 180), A = V(0.6, 34.65, -19.25);
+  const L = 6000, hx = L * Math.tan(Math.PI / 3), hz = L * Math.tan(35 * Math.PI / 180), A = V(0.6, 34.65, -19.25);
   const C = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => V(0.6 + i * hx, 34.65 + L, -19.25 + j * hz));
   const pts = []; for (let k = 0; k < 4; k++) pts.push(A, C[k], C[(k + 1) % 4]);
   beamGeo.setFromPoints(pts); beamGeo.computeVertexNormals(); }
 const beam = new THREE.Mesh(beamGeo,
-  new THREE.MeshBasicMaterial({color: 0x3aa0ff, transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false}));
-beam.visible = false; scene.add(beam);
+  new THREE.MeshBasicMaterial({color: 0x2fbf5f, transparent: true, opacity: 0.06, side: THREE.DoubleSide, depthWrite: false}));
+beam.add(new THREE.LineSegments(new THREE.EdgesGeometry(beamGeo), new THREE.LineBasicMaterial({color: 0x2fbf5f, transparent: true, opacity: 0.55})));
+beam.visible = false; scene.add(beam);   // shown whenever the device is on
 const ZW = 206, ZH = 76, ZCY = -1.4;               // overlay covers the 205 x 74.6 case top (y -38.7..35.9), not the head
 const zc = document.createElement('canvas'); zc.width = 1024; zc.height = Math.round(1024 * ZH / ZW); {
   const k = 1024 / ZW, g = zc.getContext('2d'), sx = X => (X + ZW / 2) * k, sy = Y => (ZCY + ZH / 2 - Y) * k;
@@ -162,8 +163,10 @@ const EXPLODE = {lid: [0, 95, 0], button: [0, 95, 0], btnnut: [0, 78, 0], btnwir
                  board: [0, 58, 0], radar: [0, 62, -26], radarwires: [0, 45, 0], radartwowires: [0, 45, 0], head: [0, 14, -26], radartwo: [0, 14, -26], tray: [0, 32, 0], bscrew: [0, 22, 0],
                  usbcable: [0, 20, 0], bank: [0, 12, 0], insert: [0, 24, 0], body: [0, 0, 0]};
 function powerHint() { const h = document.getElementById('radarHint'); if (h) h.textContent = power ? 'The screen is on. Press the button (or P) to turn it off.' : 'Turn the power on to see it.'; }
+let seeOn = false;   // see-through case: the toggle, or any explode
+function seeUpd() { const on = xray || explode > 0.001; if (on === seeOn) return; seeOn = on; setSeeThrough(SEE_SUBS.flatMap(s => subs[s] || []), on); }
 function setPower(on) {
-  power = on; live.power(on); capTgt = -STROKE; setTimeout(() => { capTgt = on ? -LATCH : 0; }, 160);
+  power = on; beam.visible = on; live.power(on); capTgt = -STROKE; setTimeout(() => { capTgt = on ? -LATCH : 0; }, 160);
   document.querySelectorAll('[data-power]').forEach(b => { b.setAttribute('aria-pressed', on); });
   powerHint();
 }
@@ -183,7 +186,7 @@ function apply(g, off, a) {                        // every part moves by pure t
 // ---------------- public API (used by guide.html) ----------------
 window.G3D = {
   setPower, togglePower: () => setPower(!power), get power() { return power; }, T_END, CAPTIONS, INFO,
-  setExplode(v) { explode = v; dirty = true; }, setXray(v) { xray = v; setSeeThrough(SEE_SUBS.flatMap(s => subs[s] || []), v); dirty = true; },
+  setExplode(v) { explode = v; seeUpd(); dirty = true; }, setXray(v) { xray = v; seeUpd(); dirty = true; },
   setHidden(k, v) { hidden[k] = v; dirty = true; },
   setBeam(v) { beam.visible = v; dirty = true; }, setZones(v) { zones.visible = v; dirty = true; },
   setClip(axis, v) {                               // keeps everything with CAD coordinate <= the returned value
@@ -260,7 +263,7 @@ new GLTFLoader().load('../viewer/fast/device.glb', gl => {
 });
 
 // ---------------- picking ----------------
-const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(), tip = document.getElementById('tip');
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(), hov = document.getElementById('hov');
 let downAt = null;
 r.domElement.addEventListener('pointerdown', e => downAt = [e.clientX, e.clientY]);
 function pick(e) {
@@ -271,18 +274,17 @@ function pick(e) {
     .filter(h => clip.distanceToPoint(h.point) >= 0)[0];
 }
 r.domElement.addEventListener('pointermove', e => {
-  const h = pick(e); if (!h) { tip.style.display = 'none'; r.domElement.style.cursor = ''; return; }
-  const g = h.object.userData.grp, inf = INFO[g] || [g];
-  tip.textContent = inf[0];
-  tip.style.display = 'block'; tip.style.left = e.clientX + 14 + 'px'; tip.style.top = e.clientY + 12 + 'px';
+  const h = pick(e), filming = document.getElementById('cap')?.style.opacity === '1';
+  if (!h || filming) { hov.style.opacity = 0; r.domElement.style.cursor = ''; return; }
+  const g = h.object.userData.grp, inf = INFO[g] || [g];   // part name + what it does, centred over the 3D view
+  hov.innerHTML = `<b>${inf[0]}</b><br><span>${inf[1] || ''}</span>`; hov.style.opacity = 1;
   r.domElement.style.cursor = g === 'button' ? 'pointer' : '';
 });
-r.domElement.addEventListener('pointerleave', () => tip.style.display = 'none');
+r.domElement.addEventListener('pointerleave', () => hov.style.opacity = 0);
 r.domElement.addEventListener('pointerup', e => {
   if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 4) return;
   const h = pick(e); if (!h) return; const g = h.object.userData.grp;
   if (g === 'button') setPower(!power);
-  const card = document.getElementById('card'); if (card && INFO[g]) card.innerHTML = `<h3>${INFO[g][0]}</h3><p>${INFO[g][1]}</p>`;
 });
 
 // ---------------- loop ----------------
