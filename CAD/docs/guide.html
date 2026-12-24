@@ -5,12 +5,6 @@
 html,body{margin:0;height:100%;background:#fff;color:#111;font-family:system-ui,Segoe UI,sans-serif}
 html,body{font-family:"Segoe UI",system-ui,sans-serif}
 body{display:flex;flex-direction:column}
-.site-header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px 28px;padding:12px 24px;background:#fff;border-bottom:1px solid #e5e5e5;font-size:.875rem;color:#111}
-.site-header a{color:#333;text-decoration:underline #333;text-decoration-thickness:1px;text-underline-offset:.25em;cursor:pointer}
-.site-header a:hover,.site-header a[aria-current="page"]{color:#111;text-decoration-color:#111}
-.site-header a[aria-current="page"]{font-weight:600}
-.site-header a.wordmark{text-decoration:none;color:#111}
-.site-header nav{display:flex;flex-wrap:wrap;gap:6px 20px}
 main{flex:1;min-height:0;display:flex;overflow:hidden}
 section,.pane{display:none}section.on,.pane.on{display:block}
 #stage{flex:1;position:relative;min-width:0;overflow:hidden}
@@ -76,11 +70,11 @@ code{background:#f0f0f0;padding:1px 5px;border-radius:3px;font-size:12.5px;color
 #split:hover .grip,#split.drag .grip,#split:focus-visible .grip{border-color:#111;height:56px}#split:hover .grip i,#split.drag .grip i{background:#111}
 #split:focus-visible{outline:none}
 body.dragging{cursor:col-resize;user-select:none}body.dragging #stage canvas{pointer-events:none}
+#rfoot{display:flex;justify-content:space-between;gap:12px;padding:12px 22px;border-top:1px solid #e5e5e5;font-size:.875rem;white-space:nowrap}
+#rfoot a{color:#333;text-decoration:underline #333;text-decoration-thickness:1px;text-underline-offset:.25em}#rfoot a:hover{color:#111;text-decoration-color:#111}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head><body>
-<header class="site-header"><a class="wordmark" href="#explore" data-t="explore">heartbeat scanner</a>
-<nav aria-label="Site"><a href="https://yosef.click" target="_blank" rel="noopener">&larr; yosef.click</a></nav></header>
 <main>
  <div id="stage"><div id="loading">Loading 3D model…</div><div id="cap" aria-live="polite"></div><div id="hov"></div></div>
  <div id="split" role="separator" aria-orientation="vertical" aria-label="Resize panels (drag, arrow keys, or double-click to reset)" tabindex="0"><span class="grip"><i></i><i></i></span></div>
@@ -253,7 +247,8 @@ It sends those numbers to the ESP32 board many times a second. The board draws t
 <li><code>housing/test_housing.py</code>: rerun all the checks after any change</li></ul></div>
 <div class="card warn"><b>Before printing the whole case:</b> print just the lid's button corner, about 40 × 40 mm, to check the button's fit and feel, and print the <b>radar head first</b> to check that your LD2450 slides into its slots (PCB 44 × 15 × 1.3 mm) with its plug on. Also check that the board's standoffs are M3.</div>
 </section>
-</div></div>
+</div>
+<footer id="rfoot"><a href="https://yosef.click" target="_blank" rel="noopener">&larr; yosef.click</a><a href="https://github.com/YosefMimarbasi/heartbeat-scanner" target="_blank" rel="noopener">github repo &rarr;</a></footer></div>
 </main>
 <div id="tip"></div>
 
