@@ -61,6 +61,7 @@ code{background:#f0f0f0;padding:1px 5px;border-radius:3px;font-size:12.5px;color
 #rnav a{color:#333;text-decoration:underline #333;text-decoration-thickness:1px;text-underline-offset:.25em;cursor:pointer}
 #rnav a:hover,#rnav a[aria-current="page"]{color:#111;text-decoration-color:#111}#rnav a[aria-current="page"]{font-weight:600}
 #rbody h2:first-child{margin-top:0}
+#parts h2{margin-top:22px}#parts ul{padding-left:20px;margin:6px 0}#parts li{margin:2px 0}
 /* splitter: thin divider with a grip tab in the middle (resize-handle pattern from Figma's own panels). Drag it either
    way; past the snap point a side goes full screen, and the tab stays on the edge so you can drag it back. */
 #split{flex:none;width:12px;position:relative;cursor:col-resize;touch-action:none;background:#fff;z-index:2}
@@ -209,40 +210,39 @@ It sends those numbers to the ESP32 board many times a second. The board draws t
 </section>
 
 <!-- ============ PARTS ============ -->
-<section id="parts"><h2>Everything you need</h2>
-<div class="card"><table>
-<tr><th>Part</th><th>Qty</th><th>Exact spec / notes</th></tr>
-<tr><td>Waveshare ESP32-S3-Touch-LCD-4.3 (SKU 25948)</td><td>1</td><td>with its 4 corner standoffs (confirm they're M3; the CAD assumes M3)</td></tr>
-<tr><td><b>HLK-LD2450</b> 24 GHz radar module (Hi-Link)</td><td>1</td><td>44 × 15 mm, 5 V. From Hi-Link's own shops, e.g. <a href="https://openelab.com/products/hilink-ld2450-motion-tracking-radar">openelab (vendor Hi-Link)</a>, US$88.80 for 10, or Hi-Link's AliExpress store. If it has the black 2×4 header on the back, remove it.</td></tr>
-<tr><td>Anker 313 PowerCore 10K (A1109)</td><td>1</td><td>149 × 68 × 14 mm, centred under the tray</td></tr>
-<tr><td>JST <b>ZH1.5 4-pin</b> lead, about 15 cm (often in the radar's box)</td><td>1</td><td>plugs into the radar</td></tr>
-<tr><td>PH2.0 to DuPont cables (3- and 4-pin)</td><td>1 set</td><td>cut off the DuPont ends and splice them to the ZH1.5 lead: 5V and GND to the 4-pin (I2C) plug, TX and RX to the 3-pin (Sensor AD) plug</td></tr>
-<tr><td>10 k<span class="keep">Ω</span> resistor, ⅛ or ¼ W</td><td>1</td><td>inline in the radar's RX wire (pull-up to 3V3)</td></tr>
-<tr><td><b>Short USB-A to USB-C cable with a 90° (right-angle) USB-A plug</b>, 15 to 30 cm</td><td>1</td><td>a straight USB-A plug doesn't fit beside the charging tunnel; its red 5 V wire is cut for the button</td></tr>
-<tr><td><b>On/off button</b>: 12 mm metal latching push button, flat head, ring LED (YIJIA <b>YJ-GQ12BF-10EZ</b> or equal)</td><td>1</td><td>M12 × 0.75 thread, latching (self-locking), 1NO, <b>6 V LED</b>, pin terminals. Comes with its nut and O-ring.</td></tr>
-<tr><td>Hook-up wire, 24 AWG (red, black, yellow, green, orange, blue, white)</td><td>≈ 1.5 m</td><td>button C, NO and LED+ wires (with slack so the lid can open), the LD2410B's 4 wires and the bridge's 4 wires</td></tr>
-<tr><td>220 <span class="keep">Ω</span> resistor, ¼ W</td><td>1</td><td>only if your button has a 3 V LED</td></tr>
-<tr><td><b>M3 heat-set inserts</b>, 4.6 mm OD × 5.7 mm (Ruthex RX-M3x5.7 or equal)</td><td>4</td><td>go into the body's 4 posts (4.0 mm holes, 8.5 mm deep)</td></tr>
-<tr><td><b>M3×10 countersunk socket screws</b>, DIN 7991 / ISO 10642</td><td>4</td><td>lid to body; heads end up flush; 2 mm hex key</td></tr>
-<tr><td><b>M3×6 socket head cap screws</b>, DIN 912 / ISO 4762</td><td>4</td><td>up through the tray posts into the board standoffs; 2.5 mm hex key</td></tr>
-<tr><td>Foam pad, 0.5 to 1 mm (EVA sheet or foam tape), about 150 × 70 mm</td><td>1</td><td>between the bank and the tray; takes up the bank's thickness tolerance so the lid clamps the glass without rattling</td></tr>
-<tr><td><b>HLK-LD2410B</b> 24 GHz radar (Hi-Link), 35 × 7 mm</td><td>1</td><td>the second radar, right of the LD2450; pins 2 to 5 wired to the bridge (pin 1 OUT unused). Set it to <b>115200 baud</b> with the HLKRadarTool app first</td></tr>
-<tr><td><b>SC16IS750 I2C-to-UART bridge breakout</b> (SparkFun BOB-09981 or equal, about 28 × 23 mm)</td><td>1</td><td>stands in the left-grip cradle. The CAD uses the SparkFun outline from vendor listings: check your board's size and pin order against the cradle and wiring before printing. Set its I2C address (A0/A1) so it doesn't clash with the board's touch controller or IO expander</td></tr>
-<tr><td><b>AO3401A P-channel MOSFET</b> (SOT-23, −30 V, −4 A) + <b>100 k<span class="keep">Ω</span></b> resistor</td><td>1 each</td><td>the power switch: source to the bank-side 5 V, drain to the board side, gate to the button's NO, 100 k<span class="keep">Ω</span> from gate to source. Solder to short leads and heat-shrink onto the cable</td></tr>
-<tr><td>Heat-shrink tubing, 2 to 3 mm</td><td>≈ 30 cm</td><td>every soldered joint, and 12 mm over the 10 k<span class="keep">Ω</span> resistor</td></tr>
-<tr><td>Printed: <b>body</b>, <b>lid</b>, <b>board tray</b> and <b>radar head</b></td><td>4</td><td><b>Black PETG</b>, 0.4 mm nozzle, 0.2 mm layers, no supports. Radar head: <b>upright, chin on the bed</b>, <b>100% infill</b> (the 3.85 mm radar wall must be solid). Body: floor on the bed, 4 walls, 30% infill. Lid: <b>top face on the bed</b>, 4 walls, 20% infill. Tray: flat side down, 3 walls, 30% infill.</td></tr>
-</table></div>
-<div class="card"><b>Tools:</b> 3D printer (205 × 75 mm footprint, fits a 220 bed), soldering iron (also presses in the inserts), solder, wire stripper, multimeter, 16 mm spanner or pliers for the button nut, 2 and 2.5 mm hex keys.</div>
-<div class="card"><b>Files to make it</b> (in the repo's <code>CAD/</code> folder):<ul>
-<li><a href="../housing/body.stl">housing/body.stl</a>, <a href="../housing/lid.stl">housing/lid.stl</a>, <a href="../housing/tray.stl">housing/tray.stl</a> and <a href="../housing/head.stl">housing/head.stl</a>: ready to slice</li>
-<li><a href="../housing/body.step">body.step</a>, <a href="../housing/lid.step">lid.step</a>, <a href="../housing/tray.step">tray.step</a> and <a href="../housing/head.step">head.step</a>: for editing in any CAD program</li>
-<li><code>hlk-ld2450/HLK-LD2450.step</code>: the radar module (from Hi-Link's manual and 3D model)</li>
-<li><code>housing/housing.py</code>: the parametric source (build123d). Every dimension is a named number at the top of the file.</li>
-<li><code>housing/button/*.step</code> and <code>housing/hardware/*.step</code>: the button and the screws and inserts, in place</li>
-<li><code>assembly/radar-device-harness.step</code>: power bank, radar, ZH1.5 plug, 10 k<span class="keep">Ω</span> resistor and all wires, in place</li>
-
-<li><code>housing/test_housing.py</code>: rerun all the checks after any change</li></ul></div>
-<div class="card warn"><b>Before printing the whole case:</b> print just the lid's button corner, about 40 × 40 mm, to check the button's fit and feel, and print the <b>radar head first</b> to check that your LD2450 slides into its slots (PCB 44 × 15 × 1.3 mm) with its plug on. Also check that the board's standoffs are M3.</div>
+<section id="parts">
+<h2>parts</h2>
+<ul>
+<li>waveshare esp32-s3-touch-lcd-4.3</li>
+<li>hlk-ld2450 24 ghz radar</li>
+<li>hlk-ld2410b 24 ghz radar</li>
+<li>sc16is750 i2c-to-uart bridge breakout</li>
+<li>anker 313 powercore 10k power bank</li>
+<li>short usb-a to usb-c cable with a 90° usb-a plug</li>
+<li>12 mm metal latching push button with ring led (yj-gq12bf-10ez)</li>
+<li>ao3401a p-channel mosfet</li>
+<li>100 k<span class="keep">Ω</span> resistor</li>
+<li>10 k<span class="keep">Ω</span> resistor</li>
+<li>jst zh1.5 4-pin lead</li>
+<li>ph2.0 to dupont cables (3- and 4-pin)</li>
+<li>24 awg hook-up wire</li>
+<li>heat-shrink tubing</li>
+<li>4 x m3 heat-set inserts</li>
+<li>4 x m3×10 countersunk screws</li>
+<li>4 x m3×6 socket head cap screws</li>
+<li>foam pad, 0.5 to 1 mm</li>
+<li>4 x printed parts in black petg: body, lid, board tray and radar head</li>
+<li>all files and code needed are in the <a href="https://github.com/YosefMimarbasi/heartbeat-scanner" target="_blank" rel="noopener">github repo</a></li>
+</ul>
+<h2>tools</h2>
+<ul>
+<li>3d printer</li>
+<li>soldering iron and solder</li>
+<li>wire stripper</li>
+<li>multimeter</li>
+<li>16 mm spanner or pliers</li>
+<li>2 and 2.5 mm hex keys</li>
+</ul>
 </section>
 </div>
 <footer id="rfoot"><a href="https://yosef.click" target="_blank" rel="noopener">&larr; yosef.click</a><a href="https://github.com/YosefMimarbasi/heartbeat-scanner" target="_blank" rel="noopener">github repo &rarr;</a></footer></div>
