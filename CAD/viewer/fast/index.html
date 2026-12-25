@@ -20,8 +20,9 @@ canvas{position:fixed;left:0;display:block}
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {PRINTED, plaMaterial, liveScreen, isPanelFrame, panelFrameMaterial, whiteHardware, setSeeThrough} from '../../docs/look.js?v=7';
-import {makeRoom} from '../../docs/room.js?v=7';
+import {makeRoom} from '../../docs/room.js?v=8';
 const nav = document.getElementById('nav'), navH = () => nav.offsetHeight, vh = () => innerHeight - navH();
 const r = new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
 r.setPixelRatio(Math.min(devicePixelRatio, 1.5)); r.setSize(innerWidth, vh());
@@ -44,7 +45,7 @@ function friendly(o) {
   if (t === 'btnwires') return col.r > .9 && col.g > .9 ? 'Button wire' : col.r > .5 && col.g > .5 ? 'AO3401A power switch' : WIRE(col.r, col.g, col.b);
   return NAMES[t] || '';
 }
-new GLTFLoader().load('device.glb', g => {
+new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load('device.glb', g => {
   g.scene.traverse(o => { if (o.isMesh) { o.matrixAutoUpdate = false; o.updateMatrix();
     if (PRINTED.has((o.name.match(/^[a-z]+/) || [''])[0])) { o.material = plaMaterial(); o.castShadow = true; o.receiveShadow = true; }   // black PETG, 0.2 mm layers
     else { if (isPanelFrame(o)) o.material = panelFrameMaterial(); else whiteHardware(o); o.castShadow = true; } } });   // black panel edge; white button cap / screws
@@ -57,7 +58,7 @@ new GLTFLoader().load('device.glb', g => {
   const b = new THREE.Box3().setFromObject(g.scene), ctr = b.getCenter(new THREE.Vector3());
   const R = b.getSize(new THREE.Vector3()).length();
   room = makeRoom(THREE, scene, r, {center: ctr, size: R, floorY: b.min.y, dims: [b.max.x - b.min.x, b.max.z - b.min.z]});
-  g.scene.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  g.scene.traverse(o => { if (o.isMesh) o.castShadow = true; }); room.shadowsDirty();
   const qc = (new URLSearchParams(location.search).get('cam') || '').split(',').map(Number);   // cam=x,y,z,tx,ty,tz (viewer)
   c.target.copy(ctr); cam.position.copy(ctr).add(new THREE.Vector3(-0.55, 0.75, 0.85).multiplyScalar(R*0.8));
   if (qc.length === 6) { cam.position.set(qc[0], qc[1], qc[2]); c.target.set(qc[3], qc[4], qc[5]); }
@@ -65,7 +66,7 @@ new GLTFLoader().load('device.glb', g => {
   const grp = o => (o.name.match(/^[a-z]+/) || [''])[0], shell = ['lid','body','head'];
   const meshes = []; g.scene.traverse(o => { if (o.isMesh) meshes.push(o); });
   const of = n => meshes.filter(o => grp(o) === n), inner = meshes.filter(o => !shell.includes(grp(o)));
-  const tog = (id, f) => { const b = document.getElementById(id), flip = () => { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); f(on); dirty = true; };
+  const tog = (id, f) => { const b = document.getElementById(id), flip = () => { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); f(on); room.shadowsDirty(); dirty = true; };
     b.onclick = flip; b.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } }; };
   tog('bLid', on => of('lid').forEach(o => o.visible = on));
   tog('bBody', on => [...of('body'), ...of('head')].forEach(o => o.visible = on));

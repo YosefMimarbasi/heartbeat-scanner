@@ -42,26 +42,56 @@ def harness_kind(bb):
     return "wire"
 
 
-STYLE = {"button": "#c9ccd2", "screw": "#9aa0a8", "tray": "#4b8f8c", "head": "#7a5c3a", "body": "#3b4250", "lid": "#5d6676", "bank": "#20242b", "radar": "#2230c8", "screen": "#111827",
-         "pcb": "#1f7a3a", "standoff": "#c9a227", "parts": "#8a8f99", "wire": "#d33", "cable": "#6b7280"}
+FONT = "'Segoe UI', system-ui, sans-serif"
+INK = "#111111"
+RED = "#D7261E"
+STYLE = {"button": "#F2F2F2", "screw": "#8C8C8C", "tray": "#E0E0E0", "head": "#D2D2D2", "body": "#EDEDED", "lid": "#C8C8C8", "bank": "#6E6E6E", "radar": RED, "screen": "#2B2B2B",
+         "pcb": "#A8A8A8", "standoff": "#B8A16A", "parts": "#BDBDBD", "wire": RED, "cable": "#7A7A7A"}
+HATCHED = ("body", "lid", "tray", "head")
+
+
+def rdp(pts, tol):
+    """Ramer-Douglas-Peucker on an open polyline of (x, y); returns the kept points."""
+    if len(pts) < 3:
+        return pts
+    a, b = np.array(pts[0]), np.array(pts[-1])
+    P = np.array(pts[1:-1])
+    ab = b - a
+    L2 = float(ab @ ab)
+    if L2 < 1e-12:
+        dist = np.hypot(*(P - a).T)
+    else:
+        t = np.clip(((P - a) @ ab) / L2, 0, 1)
+        dist = np.hypot(*(P - (a + t[:, None] * ab)).T)
+    i = int(dist.argmax())
+    if dist[i] <= tol:
+        return [pts[0], pts[-1]]
+    return rdp(pts[:i + 2], tol)[:-1] + rdp(pts[i + 1:], tol)
 
 
 def faces_to_path(faces, tf):
     d = []
     for f in faces:
         for w in [f.outer_wire(), *f.inner_wires()]:
-            pts = [w.position_at(t) for t in np.linspace(0, 1, 160)]
-            d.append("M" + " L".join(f"{tf(p.Y, p.Z)[0]:.1f},{tf(p.Y, p.Z)[1]:.1f}" for p in pts) + " Z")
+            pts = [tf(p.Y, p.Z) for p in (w.position_at(t) for t in np.linspace(0, 1, 160))][:-1]   # closed: last == first
+            k = len(pts) // 2                   # split the loop in two so RDP has a real baseline
+            keep = rdp(pts[:k + 1], 0.15)[:-1] + rdp(pts[k:] + [pts[0]], 0.15)[:-1]
+            d.append("M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in keep) + " Z")
     return " ".join(d)
 
 
-def make(x, parts, marks):
+MARGIN, LFS, LGAP = 250, 21, 30   # label margin each side (px), label font size, min vertical gap
+
+
+def make(x, parts, marks, labels):
     plane = Plane.YZ.offset(x)
     y0, y1, z0, z1 = H.OUT["y0"] - 6, H.Y_FRONT + 6, H.HEAD["z0"] - 6, H.Z_RIM + H.LID_T + 6
     W, Hh = (y1 - y0) * SCALE, (z1 - z0) * SCALE
-    tf = lambda y, z: ((y - y0) * SCALE, (z1 - z) * SCALE)  # noqa: E731
-    out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W:.0f} {Hh + 40:.0f}" font-family="sans-serif">',
-           f'<rect width="100%" height="100%" fill="#fafafa"/>']
+    tf = lambda y, z: ((y - y0) * SCALE + MARGIN, (z1 - z) * SCALE)  # noqa: E731
+    TW = W + 2 * MARGIN
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {TW:.0f} {Hh + 40:.0f}" font-family="{FONT}">',
+           '<defs><pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" stroke="#999" stroke-width="0.5"/></pattern></defs>',
+           '<rect width="100%" height="100%" fill="#fff"/>']
     for kind, shape in parts:
         bb = shape.bounding_box()
         if not (bb.min.X <= x <= bb.max.X):
@@ -72,24 +102,34 @@ def make(x, parts, marks):
             continue
         fs = sec.faces()
         if fs:
-            out.append(f'<path d="{faces_to_path(fs, tf)}" fill="{STYLE[kind]}" fill-rule="evenodd" '
-                       f'stroke="#000" stroke-width="0.6"/>')
-    # callouts: (y, z) puts the number on the feature; (y, z, ly, lz) puts it at (ly, lz) with a leader
-    for n, m in enumerate(marks, 1):
-        px, pz = m[:2]
-        ly, lz = m[2:] if len(m) == 4 else m[:2]
-        cx, cy = tf(ly, lz)
-        if len(m) == 4:
-            ax, ay = tf(px, pz)
-            out.append(f'<line x1="{cx:.1f}" y1="{cy:.1f}" x2="{ax:.1f}" y2="{ay:.1f}" stroke="#f28c28" stroke-width="2"/>'
-                       f'<circle cx="{ax:.1f}" cy="{ay:.1f}" r="3" fill="#f28c28" stroke="#fff" stroke-width="1"/>')
-        out.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="10" fill="#f28c28" stroke="#fff" stroke-width="2"/>'
-                   f'<text x="{cx:.1f}" y="{cy + 4.5:.1f}" font-size="13" font-weight="bold" fill="#fff" '
-                   f'text-anchor="middle">{n}</text>')
+            d = faces_to_path(fs, tf)
+            out.append(f'<path d="{d}" fill="{STYLE[kind]}" fill-rule="evenodd" stroke="none"/>')
+            if kind in HATCHED:
+                out.append(f'<path d="{d}" fill="url(#hatch)" fill-rule="evenodd" stroke="none"/>')
+            out.append(f'<path d="{d}" fill="none" fill-rule="evenodd" stroke="{INK}" stroke-width="0.8" stroke-linejoin="round"/>')
+    # labels: a leader from each feature point out to a text label in the left or right margin,
+    # stacked by height on each side so leaders never cross
+    pts = [(tf(*m[:2]), t) for m, t in zip(marks, labels)]
+    for side in ("L", "R"):
+        grp = sorted([p for p in pts if (p[0][0] < MARGIN + W / 2) == (side == "L")], key=lambda p: p[0][1])
+        ys, prev = [], -1e9
+        for (ax, ay), _ in grp:
+            prev = max(ay, prev + LGAP, 18.0)
+            ys.append(prev)
+        if ys and ys[-1] > Hh + 10:                    # pack upward if the stack runs off the bottom
+            ys[-1] = Hh + 10
+            for i in range(len(ys) - 2, -1, -1):
+                ys[i] = min(ys[i], ys[i + 1] - LGAP)
+        for ((ax, ay), t), ly in zip(grp, ys):
+            ex = MARGIN - 12 if side == "L" else MARGIN + W + 12
+            tx, anc = (ex - 6, "end") if side == "L" else (ex + 6, "start")
+            out.append(f'<line x1="{ax:.1f}" y1="{ay:.1f}" x2="{ex:.1f}" y2="{ly:.1f}" stroke="{INK}" stroke-width="1"/>'
+                       f'<circle cx="{ax:.1f}" cy="{ay:.1f}" r="2.5" fill="{INK}"/>'
+                       f'<text x="{tx:.1f}" y="{ly + LFS * 0.35:.1f}" font-size="{LFS}" fill="{INK}" text-anchor="{anc}">{t}</text>')
     # 10 mm scale bar
-    sx, sy = W - 20 - 10 * SCALE, Hh + 28
-    out.append(f'<line x1="{sx}" y1="{sy}" x2="{sx + 10 * SCALE}" y2="{sy}" stroke="#000" stroke-width="2"/>'
-               f'<text x="{sx}" y="{sy - 6}" font-size="11">10 mm</text></svg>')
+    sx, sy = MARGIN + W - 20 - 10 * SCALE, Hh + 28
+    out.append(f'<line x1="{sx}" y1="{sy}" x2="{sx + 10 * SCALE}" y2="{sy}" stroke="{INK}" stroke-width="1.5"/>'
+               f'<text x="{sx}" y="{sy - 6}" font-size="16" fill="#555">10 mm</text></svg>')
     return "\n".join(out)
 
 
@@ -108,8 +148,7 @@ def main():
         if bb.size.X < 0.8 and bb.size.Y < 0.8:
             continue
         parts.append((classify_board(bb), s))
-    # callout positions (y, z); their meanings are listed in docs/guide.html
-    # numbering matches the legends in docs/guide.html
+    # feature points (y, z) that get a label; in a 4-tuple the old label position is unused
     by = H.BTN["y"]
     yr = (H.RAD["y0"] + H.RAD["y1"]) / 2                  # radar PCB (upright, in the head)
     zt = (H.TRAY["z0"] + H.TRAY["z1"]) / 2                # tray plate
@@ -124,8 +163,15 @@ def main():
             (H.BTN["x"], [(by + 10.0, 7.3, by + 13.5, 11.0), (by, 6.2), (by + 8.5, 3.0, by + 14.0, 0.5),
                           (by + 7.0, 0.0, by + 14.0, -5), (by, -9), (by + 0.5, -20.6, by + 7.5, -24), (1.53, H.CHARGE["z"]),
                           (-18.5, H.BANK["z0"] + 7.0), (-37.7, -10)])]
-    for x, marks in cuts:
-        (DOCS / f"section-x{int(x)}.svg").write_text(make(x, parts, marks), encoding="utf-8")
+    labels = [["lid / bezel", "screen glass", "board PCB", "HLK-LD2450, upright", "6.2 mm air gap (λ/2)",
+               "3.85 mm wall (λ/2)", "ZH1.5 plug", "head shelf", "radar wires", "board tray on foam",
+               "power bank", "body, 2 mm walls"],
+              ["lid", "board standoff", "tray post, M3×6 screw", "tray post (4 in all)", "foam pad", "power bank", "top wall"],
+              ["thumb dish, 28 mm", "button head", "3.5 mm boss (Ø20)", "button nut", "button body, 23 mm", "pins + wire space",
+               "USB-C charging tunnel", "USB cable, 90° plug", "body"]]
+    for (x, marks), labs in zip(cuts, labels):
+        assert len(marks) == len(labs)
+        (DOCS / f"section-x{int(x)}.svg").write_text(make(x, parts, marks, labs), encoding="utf-8")
         print("wrote", f"section-x{int(x)}.svg")
 
 

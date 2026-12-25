@@ -72,7 +72,7 @@ export function liveScreen(src, {onReady, onFail} = {}) {
         if (!d) throw new Error('not same-origin');
         if (err && !err.hidden) throw new Error('emulator stopped');
         if (lcd && scn && scn.options.length) {
-          clearInterval(poll); Object.assign(S, {doc: d, lcd, ok: true});
+          clearInterval(poll); Object.assign(S, {doc: d, lcd, err, ok: true});
           if (S.want !== null) S.power(S.want);
           bindUi(); onReady?.(S); return;
         }
@@ -84,7 +84,7 @@ export function liveScreen(src, {onReady, onFail} = {}) {
   // copy the emulator's canvas (dimmed by lvl) into our texture; false = not available, draw the fallback
   S.draw = (lvl = 1) => {
     if (!S.ok) return false;
-    const err = $('err'); if (err && !err.hidden) { fail('emulator stopped'); return false; }
+    if (S.err && !S.err.hidden) { fail('emulator stopped'); return false; }
     g.globalAlpha = 1; g.fillStyle = '#000'; g.fillRect(0, 0, 800, 480);
     g.globalAlpha = lvl; g.drawImage(S.lcd, 0, 0, 800, 480); g.globalAlpha = 1;
     tex.needsUpdate = true; return true;

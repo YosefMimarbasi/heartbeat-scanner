@@ -1,7 +1,11 @@
 /* Full-screen tactical radar: the scope fills the panel, the HUD sits in the corners.
- * One 33 ms timer pulls the latest radar frame and updates both layers. */
+ * One timer (33 ms on the board, every frame in the browser emulator) pulls the latest radar frame and updates both layers. */
 #include "ui.h"
 #include "ui_internal.h"
+
+#ifndef UI_TICK_MS
+#define UI_TICK_MS 33   /* board: ~30 fps; the web emulator builds with 1 so it redraws every browser frame */
+#endif
 
 static void tick_cb(lv_timer_t *t)
 {
@@ -22,5 +26,5 @@ void ui_init(void)
 
     scope_create(scr);
     hud_create(scr);
-    lv_timer_create(tick_cb, 33, NULL);
+    lv_timer_create(tick_cb, UI_TICK_MS, NULL);
 }

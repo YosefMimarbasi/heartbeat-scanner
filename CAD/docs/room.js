@@ -1,14 +1,17 @@
 // Shared white room for the 3D views: a CLOSED box (floor, 4 walls, ceiling) with soft AO at the edges, real soft
 // shadows from one key light, and soft environment reflections. Y is up (viewer space).
 //   const room = makeRoom(THREE, scene, renderer, {center, size, floorY, dims});
+//   room.shadowsDirty()             // shadows render once; call after any caster moves or changes
 //   room.update(cam)               // call every frame (hides the floor only if the camera is somehow below it)
 //   room.clampCamera(cam, controls) // call every frame after controls.update(): keeps the camera inside the room
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 
 export function makeRoom(THREE, scene, renderer, {center, size, floorY, dims = [size * 0.8, size * 0.34], half = size * 3.5, height = size * 3.2} = {}) {
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;   // static room: shadow re-rendered only on shadowsDirty()
   scene.background = new THREE.Color(0xecebe8);
-  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+  const pmrem = new THREE.PMREMGenerator(renderer), envScene = new RoomEnvironment();
+  scene.environment = pmrem.fromScene(envScene, 0.04).texture; pmrem.dispose(); envScene.dispose?.();
   scene.environmentIntensity = 0.5;
 
   const key = new THREE.DirectionalLight(0xfff8ee, 1.6);
@@ -24,8 +27,8 @@ export function makeRoom(THREE, scene, renderer, {center, size, floorY, dims = [
     const gr = g.createLinearGradient(0, h, 0, 0); stops.forEach(([p, col]) => gr.addColorStop(p, col)); g.fillStyle = gr; g.fillRect(0, 0, 4, h);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
   // a little emissive keeps the walls from going dark on the side away from the key light
-  const mat = (color, map) => new THREE.MeshStandardMaterial({color: map ? 0xffffff : color, map, roughness: 0.95, metalness: 0, envMapIntensity: 0.25,
-    emissive: 0xffffff, emissiveMap: map, emissiveIntensity: map ? 0.32 : 0});
+  const mat = (color, map) => new THREE.MeshStandardMaterial({color: map ? 0xffffff : color, map: map || null, roughness: 0.95, metalness: 0, envMapIntensity: 0.25,
+    emissive: 0xffffff, emissiveMap: map || null, emissiveIntensity: map ? 0.32 : 0});
   const wallTex = grad([[0, '#cfcdc8'], [0.06, '#dedcd8'], [0.25, '#eceae7'], [0.8, '#f1f0ed'], [0.94, '#ebe9e5'], [1, '#dddbd6']]);   // AO at floor and ceiling edges
   const fy = (floorY ?? center.y - size * 0.2) - 0.6, W = half, H = height, cy = fy + H / 2;
   const plane = (w, h, m) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); p.receiveShadow = true; scene.add(p); return p; };
@@ -44,6 +47,7 @@ export function makeRoom(THREE, scene, renderer, {center, size, floorY, dims = [
   const margin = size * 0.15;
   const box = new THREE.Box3(new THREE.Vector3(center.x - W + margin, fy + margin, center.z - W + margin), new THREE.Vector3(center.x + W - margin, fy + H - margin, center.z + W - margin));
   return {margin, floor, ceiling: ceil, walls, blob, key, box, floorY: fy, ceilingY: fy + H,
+    shadowsDirty() { renderer.shadowMap.needsUpdate = true; },   // call whenever a shadow caster moves / appears / changes visibility
     update(cam) { floor.visible = blob.visible = cam.position.y > fy; },
     clampCamera(cam, ctl) {                         // keep camera + target inside the room; maxDistance stays short of the nearest surface
       if (ctl) { ctl.target.clamp(box.min, box.max);

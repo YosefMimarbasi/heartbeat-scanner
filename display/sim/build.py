@@ -33,7 +33,7 @@ OWN_HDR_DIRS = [ROOT / "ui", ROOT / "model", ROOT / "sim"]
 
 CFLAGS = [
     "-target", "wasm32-wasi", "-O2", "-g0",
-    "-DLV_CONF_INCLUDE_SIMPLE", "-DUI_SIM=1",
+    "-DLV_CONF_INCLUDE_SIMPLE", "-DUI_SIM=1", "-DUI_TICK_MS=1",
     f"-I{ROOT / 'sim'}", f"-I{LV}", f"-I{ROOT}", f"-I{ROOT / 'ui'}", f"-I{ROOT / 'model'}",
     "-ffunction-sections", "-fdata-sections",
     "-Wall", "-Wno-unused-function", "-Wno-unused-variable", "-Wno-unused-but-set-variable",

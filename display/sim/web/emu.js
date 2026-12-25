@@ -374,7 +374,8 @@ applyScale();
 const wasmName = (P.get('wasm') || 'sim.wasm').replace(/[^\w.\-]/g, '');
 try {
   const t0 = performance.now();
-  const resp = await fetch(`${wasmName}?v=${Date.now()}`, { cache: 'no-store' });   // never a stale build
+  const dev = /^(localhost|127\.|\[::1\])/.test(location.hostname);   // local dev: never a stale build; hosted: normal HTTP caching
+  const resp = await fetch(dev ? `${wasmName}?v=${Date.now()}` : wasmName, dev ? { cache: 'no-store' } : {});
   if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
   const bytes = await resp.arrayBuffer();
   wasmMod = await WebAssembly.compile(bytes);

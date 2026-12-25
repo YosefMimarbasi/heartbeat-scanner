@@ -7,3 +7,5 @@ CAD/viewer/index.html
 # stray empty files
 CAD/3.5
 CAD/Sensor
+# original uncompressed model (device.glb is the meshopt-compressed copy)
+CAD/viewer/fast/device.src.glb

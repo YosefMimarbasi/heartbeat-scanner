@@ -1,12 +1,13 @@
-// Heartbeat scanner 3D: explore (explode / cut / press the button) + one assembly timeline that drives
-// both the step-by-step guide and the full "coming together" film. three.js r170.
+// Heartbeat scanner 3D: explore (pull apart / see-through / parts list / power) + the assembly film. three.js r170.
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {makeRoom} from './room.js?v=9';
-import {PRINTED, plaMaterial, liveScreen, isPanelFrame, panelFrameMaterial, whiteHardware, setSeeThrough} from './look.js?v=9';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+import {makeRoom} from './room.js?v=11';
+import {PRINTED, plaMaterial, liveScreen, isPanelFrame, panelFrameMaterial, whiteHardware, setSeeThrough} from './look.js?v=10';
 
 const V = (x, y, z) => new THREE.Vector3(x, z, -y);            // CAD (x, y, z) -> viewer
+const QS = new URLSearchParams(location.search);
 const STROKE = 2.3, LATCH = 1.0, LID_UP = 70, SUB_UP = 75;   // lid / board-tray subassembly height on the bench
 const GROUP = s => ['btnbezel', 'btncap', 'btnled', 'btnbody'].includes(s) ? 'button' : s;
 const INFO = {
@@ -72,15 +73,15 @@ const SHOTS = [[0, [-0.55, 0.75, 0.9], [0, 0, -8], 1.0], [2.8, [0.5, 0.55, -0.9]
                [25.6, [0.7, 0.4, 0.7], [80, 0, 55], 0.6], [26.6, [-0.55, 0.75, 0.9], [0, 0, 0], 1.05],
                [32.0, [0.15, 0.95, 0.7], [0, 0, 0], 0.95]];
 const ease = x => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
-function poseAt(g, t) {
-  const k = TL[g]; if (!k) return {d: [0, 0, 0], a: 1};
-  if (t < k[0].t) return {d: k[0].d, a: 0};
+function poseAt(g, t, v) {                         // film pose of group g at time t -> v (viewer coords); returns opacity
+  const k = TL[g]; if (!k) { v.set(0, 0, 0); return 1; }
+  if (t < k[0].t) { v.set(k[0].d[0], k[0].d[2], -k[0].d[1]); return 0; }
   const a = Math.min(1, (t - k[0].t) / 0.35);
   for (let i = 0; i < k.length - 1; i++) if (t < k[i + 1].t) {
-    const u = ease((t - k[i].t) / (k[i + 1].t - k[i].t));
-    return {d: k[i].d.map((v, j) => v + (k[i + 1].d[j] - v) * u), a};
+    const u = ease((t - k[i].t) / (k[i + 1].t - k[i].t)), p = k[i].d, q = k[i + 1].d;
+    v.set(p[0] + (q[0] - p[0]) * u, p[2] + (q[2] - p[2]) * u, -(p[1] + (q[1] - p[1]) * u)); return a;
   }
-  return {d: k[k.length - 1].d, a};
+  const e = k[k.length - 1].d; v.set(e[0], e[2], -e[1]); return a;
 }
 
 // ---------------- renderer ----------------
@@ -155,61 +156,69 @@ const zones = new THREE.Mesh(new THREE.PlaneGeometry(ZW, ZH), new THREE.MeshBasi
 zones.rotation.x = -Math.PI / 2; zones.visible = false; scene.add(zones);
 
 // ---------------- state ----------------
-let mode = 'explore', tl = T_END, playing = false, playTo = T_END, speed = 1, ghost = [], ghostA = 0.15, onTime = () => {};
+let mode = 'explore', tl = T_END, playing = false, onTime = () => {};
 let power = false, capPos = 0, capTgt = 0, ledI = 0, scrO = 0, explode = 0, xray = false, lastShot = -1;
 const SEE_SUBS = [...PRINTED, 'btncap', 'lidscrew', 'bscrew'];   // see-through: printed parts, button cap and screws; electronics stay solid
-const hidden = {}, eoff = {}, eop = {};
-const EXPLODE = {lid: [0, 95, 0], button: [0, 95, 0], btnnut: [0, 78, 0], btnwires: [0, 95, 0], lidscrew: [0, 130, 0],
-                 board: [0, 58, 0], radar: [0, 62, -26], radarwires: [0, 45, 0], radartwowires: [0, 45, 0], head: [0, 14, -26], radartwo: [0, 14, -26], tray: [0, 32, 0], bscrew: [0, 22, 0],
-                 usbcable: [0, 20, 0], bank: [0, 12, 0], insert: [0, 24, 0], body: [0, 0, 0]};
-function powerHint() { const h = document.getElementById('radarHint'); if (h) h.textContent = power ? 'The screen is on. Press the button (or P) to turn it off.' : 'Turn the power on to see it.'; }
+const ZERO = new THREE.Vector3(), hidden = {}, eoff = {}, eop = {}, _p = new THREE.Vector3(), SCR = V(0, -2.4, 4.86), ZON = V(0, ZCY, 8.1);
+let ver = 0, eInit = false, gNames = [], pickable = [];   // ver: bumped when materials change behind apply()'s back
+const EXPLODE = Object.fromEntries(Object.entries({lid: [0, 95, 0], button: [0, 95, 0], btnnut: [0, 78, 0], btnwires: [0, 95, 0], lidscrew: [0, 130, 0],
+  board: [0, 58, 0], radar: [0, 62, -26], radarwires: [0, 45, 0], radartwowires: [0, 45, 0], head: [0, 14, -26], radartwo: [0, 14, -26],
+  tray: [0, 32, 0], bscrew: [0, 22, 0], usbcable: [0, 20, 0], bank: [0, 12, 0], insert: [0, 24, 0]}).map(([g, d]) => [g, V(...d)]));
 let seeOn = false;   // see-through case: the toggle, or any explode
-function seeUpd() { const on = xray || explode > 0.001; if (on === seeOn) return; seeOn = on; setSeeThrough(SEE_SUBS.flatMap(s => subs[s] || []), on); }
+function seeUpd() { const on = xray || explode > 0.001; if (on === seeOn) return; seeOn = on; ver++; setSeeThrough(SEE_SUBS.flatMap(s => subs[s] || []), on); }
 function setPower(on) {
   power = on; beam.visible = on; live.power(on); capTgt = -STROKE; setTimeout(() => { capTgt = on ? -LATCH : 0; }, 160);
   document.querySelectorAll('[data-power]').forEach(b => { b.setAttribute('aria-pressed', on); });
-  powerHint();
 }
-addEventListener('keydown', e => { if ((e.key === 'p' || e.key === 'P') && e.target.tagName !== 'INPUT') setPower(!power); });
+addEventListener('keydown', e => { if ((e.key === 'p' || e.key === 'P') && !e.ctrlKey && !e.metaKey && !e.target.matches('textarea,select,input[type=text],input[type=search]')) setPower(!power); });
 function apply(g, off, a) {                        // every part moves by pure translation (no tilted paths in v4)
-  for (const m of groups[g]) {
-    m.position.copy(off); m.quaternion.identity();
+  const G = groups[g];
+  if (G.a === a && G.cap === capPos && G.ver === ver && G.off.equals(off)) return;
+  G.a = a; G.cap = capPos; G.ver = ver; G.off.copy(off); shadowMove = true;
+  for (const m of G) {
+    m.position.copy(m.userData.p0).add(off); m.quaternion.copy(m.userData.q0);
     if (m.userData.sub === 'btncap') m.position.y += capPos;
     const aa = a * (m.userData._st ? 0.12 : 1);                  // see-through parts stay ghosted (setSeeThrough owns the 0.12)
     m.visible = a > 0.01; const tr = aa < 0.99;
     if (m.material.transparent !== tr) { m.material.transparent = tr; m.material.needsUpdate = true; }
     m.material.opacity = aa; m.material.depthWrite = !tr;
   }
-  groups[g].off = off.clone(); groups[g].a = a;
+}
+
+// highlight(group | null): lift one group's emissive (and darken its see-through outlines) so it stands out; null restores exactly
+let hl = null; const hlSaved = new Map();
+function highlight(g) {
+  if (g === hl || (g && !groups[g])) return;
+  for (const [o, s] of hlSaved) { if (s.mat) { s.mat.emissive.setHex(s.c); s.mat.emissiveIntensity = s.i; } if (s.ln) { s.ln.material.color.setHex(s.lc); s.ln.material.opacity = s.lo; } }
+  hlSaved.clear(); hl = g || null;
+  for (const m of g ? groups[g] : []) {
+    const s = {}, ln = m.children.find(c => c.userData.edge);
+    if (m.userData.sub !== 'btnled' && m.material.emissive) { s.mat = m.material; s.c = m.material.emissive.getHex(); s.i = m.material.emissiveIntensity;
+      m.material.emissive.setHex(0xffffff); m.material.emissiveIntensity = 0.3; }
+    if (ln) { s.ln = ln; s.lc = ln.material.color.getHex(); s.lo = ln.material.opacity; ln.material.color.setHex(0x111111); ln.material.opacity = 1; }
+    hlSaved.set(m, s);
+  }
+  dirty = true;
 }
 
 // ---------------- public API (used by guide.html) ----------------
 window.G3D = {
-  setPower, togglePower: () => setPower(!power), get power() { return power; }, T_END, CAPTIONS, INFO,
+  setPower, togglePower: () => setPower(!power), get power() { return power; }, T_END, CAPTIONS, INFO, highlight,
   setExplode(v) { explode = v; seeUpd(); dirty = true; }, setXray(v) { xray = v; seeUpd(); dirty = true; },
   setHidden(k, v) { hidden[k] = v; dirty = true; },
   setBeam(v) { beam.visible = v; dirty = true; }, setZones(v) { zones.visible = v; dirty = true; },
   setClip(axis, v) {                               // keeps everything with CAD coordinate <= the returned value
     if (axis === 'none') { clip.constant = 1e4; dirty = true; return 0; }
-    const b = new THREE.Box3(); Object.values(groups).flat().forEach(m => b.expandByObject(m));
+    const b = new THREE.Box3(); pickable.forEach(m => b.expandByObject(m));
     clip.normal.set(...{x: [-1, 0, 0], y: [0, 0, 1], z: [0, -1, 0]}[axis]);
     const lo = {x: b.min.x, y: -b.max.z, z: b.min.y}[axis], hi = {x: b.max.x, y: -b.min.z, z: b.max.y}[axis];
     const val = lo + (hi - lo) * v; clip.constant = val; dirty = true; return val;
   },
   explore() { mode = 'explore'; playing = false; liftT = 0; dirty = true; },
-  segment(t0, t1, opt = {}) {                      // build step: play t0 -> t1, ghost some groups, frame the focus
-    liftT = 0; mode = 'build'; ghost = opt.ghost || []; ghostA = opt.ghostA ?? 0.15; tl = t0; playTo = t1; playing = t1 > t0; speed = 1;
-    if (!!opt.power !== power) setTimeout(() => setPower(!!opt.power), opt.power ? 900 : 0);
-    frame(opt.focus || [], t1, opt.cam || [-0.55, 0.75, 0.9], new URLSearchParams(location.search).has('settle')); dirty = true;
-    if (new URLSearchParams(location.search).has('settle')) { tl = t1; playing = false; }   // ?settle=1: jump to the end state (screenshots)
-  },
-  film(t) { liftT = 0; mode = 'film'; ghost = []; lastShot = -1; if (power) setPower(false); tl = t ?? 0; playTo = T_END; playing = true; dirty = true; },
-  pause() { playing = false; },
-  resume() { if (mode === 'explore') return; if (tl >= playTo - 0.01) { tl = 0; lastShot = -1; if (power) setPower(false); } playing = true; },
+  film(t) { liftT = 0; mode = 'film'; lastShot = -1; if (power) setPower(false); tl = t ?? 0; playing = true; dirty = true; },
   seek(t) { tl = t; lastShot = -1; if (t < T_POWER && power) setPower(false); dirty = true; onTime(tl, playing); },
-  setSpeed(s) { speed = s; }, onTime(f) { onTime = f; }, get time() { return tl; }, get playing() { return playing; },
-  view: k => setView(k),
-  radarUi: () => { live.bindUi(); powerHint(); }, radar: live,
+  onTime(f) { onTime = f; }, get time() { return tl; }, get playing() { return playing; },
+  view: k => setView(k), radar: live,
 };
 function fitDist(rad) { return rad * 0.5 / Math.tan(cam.fov * Math.PI / 360) / Math.min(1, cam.aspect / 1.3); }
 function setView(k, instant) {
@@ -228,7 +237,7 @@ function shotCam(i) {
   const act = Object.keys(TL).filter(g => groups[g] && TL[g].some(k => k.t >= t0 - 0.01 && k.t < t1));
   const box = new THREE.Box3();
   for (const g of act) for (const u of [0.15, 0.5, 0.85, 1]) { const t = t0 + (t1 - t0) * u; if (t < TL[g][0].t) continue;
-    box.union(groups[g].box.clone().translate(V(...poseAt(g, t).d))); }
+    { poseAt(g, t, _p); box.union(groups[g].box.clone().translate(_p)); } }
   if (box.isEmpty()) for (const g in groups) box.union(groups[g].box);            // last shot: the whole device
   const small = box.getSize(new THREE.Vector3()).length() < 90;
   const solo = t0 === 15.4;                                                       // bench step: board + tray only
@@ -237,13 +246,6 @@ function shotCam(i) {
   const tgt = box.getCenter(new THREE.Vector3()), rad = Math.max(box.getSize(new THREE.Vector3()).length(), 95);
   return (shotCache[i] = {tgt, pos: tgt.clone().add(dir.multiplyScalar(fitDist(rad) * 0.98))});
 }
-function frame(list, t, dir, instant) {
-  const fb = new THREE.Box3();
-  for (const g of list) if (groups[g]) { const p = poseAt(g, t); fb.union(groups[g].box.clone().translate(V(...p.d))); }
-  if (fb.isEmpty()) fb.setFromCenterAndSize(center, new THREE.Vector3(R, R, R).multiplyScalar(0.6));
-  const fc = fb.getCenter(new THREE.Vector3()), fr = Math.max(fb.getSize(new THREE.Vector3()).length(), 110);
-  go(fc.clone().add(new THREE.Vector3(...dir).normalize().multiplyScalar(fitDist(fr) * 1.05)), fc, instant ? 0 : 900);
-}
 let anim = null;
 function go(pos, tgt, ms) {
   if (!ms) { cam.position.copy(pos); ctl.target.copy(tgt); ctl.update(); dirty = true; return; }
@@ -251,7 +253,7 @@ function go(pos, tgt, ms) {
 }
 
 // ---------------- model ----------------
-new GLTFLoader().load('../viewer/fast/device.glb', gl => {
+new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load('../viewer/fast/device.glb', gl => {
   gl.scene.traverse(o => { if (!o.isMesh) return;
     const sub = (o.name.match(/^[a-z]+/) || ['other'])[0], grp = GROUP(sub), metal = /^(btn(?!led|wires)|lidscrew|bscrew|insert)/.test(sub);
     const m = PRINTED.has(sub) ? plaMaterial({side: THREE.DoubleSide, clippingPlanes: [clip]})   // black PETG, 0.2 mm layers
@@ -259,62 +261,63 @@ new GLTFLoader().load('../viewer/fast/device.glb', gl => {
       : new THREE.MeshStandardMaterial({color: o.material.color.clone().convertSRGBToLinear(), metalness: metal ? 0.85 : 0.08,
         roughness: metal ? 0.32 : 0.55, side: THREE.DoubleSide, clippingPlanes: [clip]});
     if (sub === 'btnled') { m.emissive = new THREE.Color(0x22ff77); m.emissiveIntensity = 0; m.color.set(0x335544); }
-    o.castShadow = true; o.material = m; whiteHardware(o); o.userData = {grp, sub}; (groups[grp] ||= []).push(o); (subs[sub] ||= []).push(o);
+    o.castShadow = true; o.material = m; whiteHardware(o); o.userData = {grp, sub, p0: o.position.clone(), q0: o.quaternion.clone()};   // p0/q0: node base pose (meshopt quantization lives here)
+    (groups[grp] ||= []).push(o); (subs[sub] ||= []).push(o);
   });
   scene.add(gl.scene); modelRoot = gl.scene;
   const b = new THREE.Box3().setFromObject(gl.scene);
   center = b.getCenter(new THREE.Vector3()); R = b.getSize(new THREE.Vector3()).length();
   const bs = b.getSize(new THREE.Vector3());
   room = makeRoom(THREE, scene, r, {center, size: R, floorY: b.min.y, dims: [bs.x, bs.z]});
-  for (const k in groups) { const bx = new THREE.Box3(); groups[k].forEach(m => bx.expandByObject(m)); groups[k].box = bx; }
+  for (const k in groups) { const bx = new THREE.Box3(); groups[k].forEach(m => bx.expandByObject(m)); groups[k].box = bx; groups[k].off = new THREE.Vector3(); }
+  gNames = Object.keys(groups); pickable = gNames.flatMap(k => groups[k]);
   document.getElementById('loading')?.remove();
   setView('iso', true); drawScreen(0, 0); dispatchEvent(new Event('model-ready'));
-  const qt = new URLSearchParams(location.search).get('t');
+  const qt = QS.get('t');
   if (qt !== null) { window.G3D.film(+qt); playing = false; lastShot = -1; const s = SHOTS.reduce((a, x, i) => x[0] <= +qt ? i : a, 0);
     const c = shotCam(s); go(c.pos, c.tgt, 0);
     if (+qt >= T_POWER) setPower(true); onTime(+qt, false); }
-  const qc = new URLSearchParams(location.search).get('cam');   // cam=x,y,z,tx,ty,tz in CAD mm (for screenshots)
+  const qc = QS.get('cam');   // cam=x,y,z,tx,ty,tz in CAD mm (for screenshots)
   if (qc) { const c = qc.split(',').map(Number); if (c.length === 6) go(V(c[0], c[1], c[2]), V(c[3], c[4], c[5]), 0); }
-  if (new URLSearchParams(location.search).get('power') === '1') setPower(true);
-  { const qv = new URLSearchParams(location.search).get('view'); if (qv) setView(qv, true); }
-  if (new URLSearchParams(location.search).get('xray') === '1') { xray = true; [...document.querySelectorAll('.tg')].find(b => /See-through/.test(b.textContent))?.click(); }
+  if (QS.get('power') === '1') setPower(true);
+  if (QS.get('view')) setView(QS.get('view'), true);
 });
 
 // ---------------- picking ----------------
-const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(), hov = document.getElementById('hov');
-let downAt = null;
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(), hov = document.getElementById('hov'), capEl = document.getElementById('cap');
+let downAt = null, hovG = null;
+const setHov = g => { if (g === hovG) return; hovG = g; dispatchEvent(new CustomEvent('g3d-hover', {detail: g})); };
 r.domElement.addEventListener('pointerdown', e => downAt = [e.clientX, e.clientY]);
 function pick(e) {
   const rc = r.domElement.getBoundingClientRect();
   mouse.set(((e.clientX - rc.left) / rc.width) * 2 - 1, -((e.clientY - rc.top) / rc.height) * 2 + 1);
   ray.setFromCamera(mouse, cam);
-  return ray.intersectObjects(Object.values(groups).flat().filter(m => m.visible && m.material.opacity > 0.5), false)
-    .filter(h => clip.distanceToPoint(h.point) >= 0)[0];
+  return ray.intersectObjects(pickable, false)
+    .filter(h => h.object.visible && h.object.material.opacity > 0.5 && clip.distanceToPoint(h.point) >= 0)[0];
 }
 r.domElement.addEventListener('pointermove', e => {
-  const h = pick(e), filming = document.getElementById('cap')?.style.opacity === '1';
-  if (!h || filming) { hov.style.opacity = 0; r.domElement.style.cursor = ''; return; }
+  const h = pick(e);
+  if (!h || capEl.style.opacity === '1') { hov.style.opacity = 0; r.domElement.style.cursor = ''; setHov(null); return; }
   const g = h.object.userData.grp, inf = INFO[g] || [g];   // part name + what it does, centred over the 3D view
-  hov.innerHTML = `<b>${inf[0]}</b><br><span>${inf[1] || ''}</span>`; hov.style.opacity = 1;
+  hov.innerHTML = `<b>${inf[0]}</b><br><span>${inf[1] || ''}</span>`; hov.style.opacity = 1; setHov(g);
   r.domElement.style.cursor = g === 'button' ? 'pointer' : '';
 });
-r.domElement.addEventListener('pointerleave', () => hov.style.opacity = 0);
+r.domElement.addEventListener('pointerleave', () => { hov.style.opacity = 0; setHov(null); });
 r.domElement.addEventListener('pointerup', e => {
   if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 4) return;
-  const h = pick(e); if (!h) return; const g = h.object.userData.grp;
-  if (g === 'button') setPower(!power);
+  if (pick(e)?.object.userData.grp === 'button') setPower(!power);
 });
 
 // ---------------- loop ----------------
-let last = performance.now();
+let last = performance.now(), shadowMove = true, liftShadow = 0;   // shadowMove: a caster moved, re-render the shadow map once
 (function loop(now) {
   requestAnimationFrame(loop);
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (!groups.body) return;
   let moving = false;
   if (playing) {
-    tl = Math.min(playTo, tl + dt * speed); moving = true;
-    if (tl >= playTo) playing = false;
+    tl = Math.min(T_END, tl + dt); moving = true;
+    if (tl >= T_END) playing = false;
     if (mode === 'film') {
       const s = SHOTS.reduce((a, x, i) => x[0] <= tl ? i : a, 0);
       if (s !== lastShot) { lastShot = s; const c = shotCam(s); go(c.pos, c.tgt, 1800); }
@@ -325,29 +328,30 @@ let last = performance.now();
   const k = 1 - Math.exp(-dt * 9);
   if (Math.abs(lift - liftT) > 0.05) { lift += (liftT - lift) * k; moving = true; } else lift = liftT;
   if (modelRoot) modelRoot.position.y = lift; beam.position.y = lift;
-  for (const g in groups) {
-    if (mode === 'explore') {
-      const to = new THREE.Vector3(...(EXPLODE[g] || [0, 0, 0])).multiplyScalar(explode);
-      const ta = hidden[g] ? 0 : 1;
-      eoff[g] ||= groups[g].off?.clone() || new THREE.Vector3(); eop[g] ??= groups[g].a ?? 1;
+  if (mode === 'explore') {
+    if (!eInit) { eInit = true; for (const g of gNames) { (eoff[g] ||= new THREE.Vector3()).copy(groups[g].off); eop[g] = groups[g].a ?? 1; } }
+    for (const g of gNames) {
+      const to = _p.copy(EXPLODE[g] || ZERO).multiplyScalar(explode), ta = hidden[g] ? 0 : 1;
       if (eoff[g].distanceTo(to) > 0.02 || Math.abs(eop[g] - ta) > 0.004) { eoff[g].lerp(to, k); eop[g] += (ta - eop[g]) * k; moving = true; }
       apply(g, eoff[g], eop[g]);
-    } else {
-      const p = poseAt(g, tl); delete eoff[g]; delete eop[g];
-      apply(g, V(...p.d), p.a * (ghost.includes(g) ? ghostA : 1));
     }
+  } else {
+    eInit = false;
+    for (const g of gNames) apply(g, _p, poseAt(g, tl, _p));
   }
   if (Math.abs(capPos - capTgt) > 0.005) { capPos += (capTgt - capPos) * (1 - Math.exp(-dt * 30)); moving = true; }
   const li = power ? 1.6 : 0;
   if (Math.abs(ledI - li) > 0.01) { ledI += (li - ledI) * k; moving = true; (subs.btnled || []).forEach(m => m.material.emissiveIntensity = ledI); }
   const so = power ? 1 : 0;
   if (Math.abs(scrO - so) > 0.005) { scrO += (so - scrO) * (1 - Math.exp(-dt * 4)); moving = true; if (scrO < 0.02) drawScreen(now, 0); }
-  screen.position.copy(V(0, -2.4, 4.86)).add(groups.board.off || new THREE.Vector3()).y += lift;
+  screen.position.copy(SCR).add(groups.board.off); screen.position.y += lift;
   screen.visible = (groups.board.a ?? 1) > 0.5;
-  zones.position.copy(V(0, ZCY, 8.1)).add(groups.lid.off || new THREE.Vector3()).y += lift;
-  if (scrO > 0.02) { drawScreen(now, scrO); moving = true; }
+  zones.position.copy(ZON).add(groups.lid.off); zones.position.y += lift;
+  if (scrO > 0.02) { drawScreen(now, scrO); moving = true; }   // live screen: redrawn and rendered every frame
   if (anim) { const t = Math.min(1, (now - anim.t0) / anim.ms), e = ease(t);
     cam.position.lerpVectors(anim.p0, anim.p1, e); ctl.target.lerpVectors(anim.q0, anim.q1, e); moving = true; if (t >= 1) anim = null; }
+  if (lift !== liftShadow) { liftShadow = lift; shadowMove = true; }
+  if (shadowMove && room) { room.shadowsDirty(); shadowMove = false; dirty = true; }
   room?.update(cam);
   if (ctl.update() || moving) dirty = true;
   room?.clampCamera(cam, ctl);
