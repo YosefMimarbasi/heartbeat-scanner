@@ -56,6 +56,7 @@ td,th{border-bottom:1px solid #e5e5e5;padding:6px 9px;text-align:left;font-size:
 kbd{background:#f0f0f0;border:1px solid #ddd;border-radius:3px;padding:1px 6px;font-size:12.5px;color:#111}
 code{background:#f0f0f0;padding:1px 5px;border-radius:3px;font-size:12.5px;color:#111}
 #cap,#hov{position:absolute;left:50%;top:14px;transform:translateX(-50%);text-align:center;font-size:.875rem;color:#111;pointer-events:none;opacity:0;transition:opacity .8s;width:min(640px,calc(100% - 48px));line-height:1.5}
+#skip{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);background:#fff;color:#111;border:1px solid #111;border-radius:0;padding:6px 16px;font:inherit;font-size:.875rem;cursor:pointer;z-index:3}#skip:hover{background:#111;color:#fff}#skip:focus-visible{outline:2px solid #111;outline-offset:2px}
 #hov{transition:opacity .15s}#hov b{font-weight:600}#hov span{color:#333}
 #rnav{display:flex;flex-wrap:wrap;gap:6px 20px;padding:12px 22px;border-bottom:1px solid #e5e5e5;font-size:.875rem}
 #rnav a{color:#333;text-decoration:underline #333;text-decoration-thickness:1px;text-underline-offset:.25em;cursor:pointer}
@@ -99,7 +100,7 @@ body.dragging{cursor:col-resize;user-select:none}body.dragging #stage canvas{poi
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head><body>
 <main>
- <div id="stage"><div id="loading">Loading 3D model…</div><div id="cap" aria-live="polite"></div><div id="hov"></div></div>
+ <div id="stage"><div id="loading">Loading 3D model…</div><div id="cap" aria-live="polite"></div><div id="hov"></div><button id="skip" type="button" hidden>skip build &rarr;</button></div>
  <div id="split" role="separator" aria-orientation="vertical" aria-label="Resize panels (drag, arrow keys, or double-click to reset)" tabindex="0"><span class="grip"><i></i><i></i></span></div>
  <div id="right"><nav id="rnav" aria-label="Sections"><a href="#explore" data-t="explore">explore</a><a href="#how" data-t="how">how it works</a><a href="#schem" data-t="schem">schematics</a><a href="#parts" data-t="parts">parts + files</a></nav>
 <div id="rbody">
@@ -248,7 +249,8 @@ document.querySelectorAll('a[data-t]').forEach(b => b.onclick = e => { e.prevent
 // the page opens by building the device: one line of lower-case text per step, top-left of the 3D view
 function capText(t){ const C = G3D.CAPTIONS; let i = 0; C.forEach((c,k) => { if (c[0] <= t) i = k; });
   return C[i][1].replace(/^\d+\s*·\s*/, '').replace(/…/g, '').toLowerCase(); }
-function endFilm(){ if (!filmOn) return; filmOn = false; clearTimeout(capTimer); cap.style.opacity = 0; G3D.explore(); if (!G3D.power) G3D.setPower(true); }
+const skipBtn = document.getElementById('skip'); skipBtn.onclick = () => endFilm();
+function endFilm(){ skipBtn.hidden = true; if (!filmOn) return; filmOn = false; clearTimeout(capTimer); cap.style.opacity = 0; G3D.explore(); if (!G3D.power) G3D.setPower(true); }
 document.getElementById('explore').addEventListener('pointerdown', endFilm, true);   // using a control skips to the built device
 setTab(location.hash.slice(1) || 'explore');
 // explore pane: view buttons, explode / see-through switches, parts list (all drive window.G3D)
@@ -295,8 +297,8 @@ addEventListener('model-ready', () => {
   const q = new URLSearchParams(location.search);
   if (['nofilm','cam','t','view','settle'].some(k => q.has(k))) { G3D.explore(); if (!q.has('t')) G3D.setPower(true); return; }
   G3D.onTime((t, playing) => { if (!filmOn) return; cap.textContent = capText(t);
-    if (!playing && t >= G3D.T_END - 0.01) { clearTimeout(capTimer); capTimer = setTimeout(() => { cap.style.opacity = 0; filmOn = false; G3D.explore(); }, 2500); } });
-  filmOn = true; G3D.film(0); cap.textContent = capText(0); cap.style.opacity = 1; });
+    if (!playing && t >= G3D.T_END - 0.01) { clearTimeout(capTimer); skipBtn.hidden = true; capTimer = setTimeout(() => { cap.style.opacity = 0; filmOn = false; G3D.explore(); }, 2500); } });
+  filmOn = true; G3D.film(0); cap.textContent = capText(0); cap.style.opacity = 1; skipBtn.hidden = false; });
 </script>
 <script type="module" src="guide.js?v=15"></script>
 <div id="zoom" role="dialog" aria-label="Enlarged drawing" title="click or press Esc to close"></div>
