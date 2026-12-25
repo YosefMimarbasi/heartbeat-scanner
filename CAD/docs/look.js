@@ -128,15 +128,15 @@ export function whiteHardware(o) {
   o.material.needsUpdate = true; return true;
 }
 
-// See-through: every given mesh (printed parts, button cap, screws) goes ghostly (opacity 0.12, no depth write,
-// no shadow) with a faint edge outline so the shape still reads; off restores exactly. Electronics stay untouched.
+// See-through: every given mesh (printed parts, button cap, screws) goes ghostly (opacity 0.12, no depth write;
+// shadows are left to the caller) with a faint edge outline so the shape still reads; off restores exactly. Electronics stay untouched.
 const _edges = new WeakMap();
 export function setSeeThrough(meshes, on) {
   for (const o of meshes) {
     const m = o.material; if (!m) continue;
     if (on) {
-      if (!o.userData._st) o.userData._st = {transparent: m.transparent, opacity: m.opacity, depthWrite: m.depthWrite, cast: o.castShadow};
-      m.transparent = true; m.opacity = 0.12; m.depthWrite = false; o.castShadow = false;
+      if (!o.userData._st) o.userData._st = {transparent: m.transparent, opacity: m.opacity, depthWrite: m.depthWrite};
+      m.transparent = true; m.opacity = 0.12; m.depthWrite = false;
       let ln = _edges.get(o);
       if (!ln) {
         ln = new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry, 35),
@@ -146,7 +146,7 @@ export function setSeeThrough(meshes, on) {
       ln.material.clippingPlanes = m.clippingPlanes; ln.visible = true;
     } else {
       const st = o.userData._st;
-      if (st) { m.transparent = st.transparent; m.opacity = st.opacity; m.depthWrite = st.depthWrite; o.castShadow = st.cast; delete o.userData._st; }
+      if (st) { m.transparent = st.transparent; m.opacity = st.opacity; m.depthWrite = st.depthWrite; delete o.userData._st; }
       const ln = _edges.get(o); if (ln) ln.visible = false;
     }
     m.needsUpdate = true;

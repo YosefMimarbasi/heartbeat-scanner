@@ -167,6 +167,9 @@ const EXPLODE = Object.fromEntries(Object.entries({lid: [0, 95, 0], button: [0, 
   board: [0, 58, 0], radar: [0, 62, -26], radarwires: [0, 45, 0], radartwowires: [0, 45, 0], head: [0, 14, -26], radartwo: [0, 14, -26],
   tray: [0, 32, 0], bscrew: [0, 22, 0], usbcable: [0, 20, 0], bank: [0, 12, 0], insert: [0, 24, 0]}).map(([g, d]) => [g, new THREE.Vector3(...d)]));   // viewer space (y up), NOT CAD: don't pass through V()
 let seeOn = false;   // see-through case: the toggle, or any explode
+// shadows: assembled, the case casts its full shadow (solid or see-through alike); pulled apart, only the components do
+let caseCast = true;
+function setCaseCast(on) { if (on === caseCast) return; caseCast = on; SEE_SUBS.forEach(s => (subs[s] || []).forEach(o => (o.castShadow = on))); shadowMove = true; }
 function seeUpd() { const on = xray || explode > 0.001; if (on === seeOn) return; seeOn = on; ver++; setSeeThrough(SEE_SUBS.flatMap(s => subs[s] || []), on); }
 function setPower(on) {
   power = on; beam.visible = on; live.power(on); capTgt = -STROKE; setTimeout(() => { capTgt = on ? -LATCH : 0; }, 160);
@@ -359,8 +362,9 @@ let last = performance.now(), shadowMove = true, liftShadow = 0;   // shadowMove
       if (eoff[g].distanceTo(to) > 0.02 || Math.abs(eop[g] - ta) > 0.004) { eoff[g].lerp(to, k); eop[g] += (ta - eop[g]) * k; moving = true; }
       apply(g, eoff[g], eop[g]);
     }
+    setCaseCast(!gNames.some(g => eoff[g].lengthSq() > 9));   // apart by more than 3 mm: drop the case's shadow
   } else {
-    eInit = false;
+    eInit = false; setCaseCast(true);
     for (const g of gNames) apply(g, _p, poseAt(g, tl, _p));
   }
   if (Math.abs(capPos - capTgt) > 0.005) { capPos += (capTgt - capPos) * (1 - Math.exp(-dt * 30)); moving = true; }
