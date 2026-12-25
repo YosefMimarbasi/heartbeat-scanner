@@ -54,6 +54,7 @@ const TL = {
 for (const g of ['tray', 'radarwires', 'radartwowires', 'board', 'bscrew']) TL[g].push(K(17.8, SUB_UP), K(20.4, 0));
 for (const g of ['lid', 'button', 'btnnut', 'btnwires']) TL[g].push(K(26.8, LID_UP), K(29.6, 0));
 const T_END = 35.6, T_POWER = 32.4;
+const FILM_SECS = 7.2, RATE = T_END / FILM_SECS, FILM_LEAD = 800;   // 0.8 s hold on the first frame + 7.2 s of assembly = 8 s   // the story timeline (35.6) plays back in 3.6 s
 const CAPTIONS = [
   [0, '1 · The printed body (black PETG)'], [0.6, '2 · Melt 4 M3 heat-set inserts into the posts'],
   [3.0, '3 · Radar head drops into the notch in the top edge'], [5.6, '4 · HLK-LD2450 (plug + 4 wires on) slides down into the head\'s slots'],
@@ -106,7 +107,8 @@ let R = 250, center = new THREE.Vector3();
 const sc = document.createElement('canvas'); sc.width = 800; sc.height = 480;
 const sctx = sc.getContext('2d'), stex = new THREE.CanvasTexture(sc); stex.colorSpace = THREE.SRGBColorSpace;
 // live screen: the LVGL display emulator (same C code as the firmware) in a hidden iframe; static picture if it can't load
-const live = liveScreen('../../display/sim/web/index.html?bare=1&sensor=both', {onReady: () => { dirty = true; live.bindUi(); }, onFail: () => live.bindUi()});
+let liveDone; const liveReady = new Promise(res => { liveDone = res; setTimeout(res, 10000); });   // emulator up (or failed / 10 s cap)
+const live = liveScreen('../../display/sim/web/index.html?bare=1&sensor=both', {onReady: () => { dirty = true; live.bindUi(); liveDone(); }, onFail: () => { live.bindUi(); liveDone(); }});
 const screen = new THREE.Mesh(new THREE.PlaneGeometry(95.0, 54.0),
   new THREE.MeshBasicMaterial({map: stex, toneMapped: false}));
 screen.rotation.x = -Math.PI / 2; scene.add(screen);
@@ -156,7 +158,7 @@ const zones = new THREE.Mesh(new THREE.PlaneGeometry(ZW, ZH), new THREE.MeshBasi
 zones.rotation.x = -Math.PI / 2; zones.visible = false; scene.add(zones);
 
 // ---------------- state ----------------
-let mode = 'explore', tl = T_END, playing = false, onTime = () => {};
+let mode = 'explore', tl = T_END, playing = false, onTime = () => {}, filmIn = null, filmClock = null;
 let power = false, capPos = 0, capTgt = 0, ledI = 0, scrO = 0, explode = 0, xray = false, lastShot = -1;
 const SEE_SUBS = [...PRINTED, 'btncap', 'lidscrew', 'bscrew'];   // see-through: printed parts, button cap and screws; electronics stay solid
 const ZERO = new THREE.Vector3(), hidden = {}, eoff = {}, eop = {}, _p = new THREE.Vector3(), SCR = V(0, -2.4, 4.86), ZON = V(0, ZCY, 8.1);
@@ -215,8 +217,9 @@ window.G3D = {
     const val = lo + (hi - lo) * v; clip.constant = val; dirty = true; return val;
   },
   explore() { mode = 'explore'; playing = false; liftT = 0; dirty = true; },
-  film(t) { liftT = 0; mode = 'film'; lastShot = -1; if (power) setPower(false); tl = t ?? 0; playing = true; dirty = true; },
-  seek(t) { tl = t; lastShot = -1; if (t < T_POWER && power) setPower(false); dirty = true; onTime(tl, playing); },
+  film(t) { liftT = 0; mode = 'film'; lastShot = -1; if (power) setPower(false); tl = t ?? 0; playing = true; dirty = true;
+    anim = null; filmIn = {t0: performance.now(), p0: cam.position.clone(), q0: ctl.target.clone()}; filmClock = {t0: performance.now() + FILM_LEAD, tl0: tl}; },
+  seek(t) { tl = t; lastShot = -1; if (filmClock) filmClock = {t0: performance.now(), tl0: t}; if (t < T_POWER && power) setPower(false); dirty = true; onTime(tl, playing); },
   onTime(f) { onTime = f; }, get time() { return tl; }, get playing() { return playing; },
   view: k => setView(k), radar: live,
 };
@@ -246,6 +249,19 @@ function shotCam(i) {
   const tgt = box.getCenter(new THREE.Vector3()), rad = Math.max(box.getSize(new THREE.Vector3()).length(), 95);
   return (shotCache[i] = {tgt, pos: tgt.clone().add(dir.multiplyScalar(fitDist(rad) * 0.98))});
 }
+// playback (7.2 s): one frame that holds every part through the whole film (no cuts), with a slow swing from 3/4 to top
+let filmFrame = null;
+function filmCam(t) {
+  if (!filmFrame) {
+    const box = new THREE.Box3();
+    for (const g in groups) box.union(groups[g].box);
+    for (const g of Object.keys(TL)) if (groups[g]) for (let t2 = TL[g][0].t; t2 <= T_END; t2 += 0.4) { poseAt(g, t2, _p); box.union(groups[g].box.clone().translate(_p)); }
+    filmFrame = {tgt: box.getCenter(new THREE.Vector3()), dist: fitDist(box.getSize(new THREE.Vector3()).length()) * 0.92,
+      d0: new THREE.Vector3(...SHOTS[0][1]).normalize(), d1: new THREE.Vector3(...SHOTS[SHOTS.length - 1][1]).normalize()};
+  }
+  const f = filmFrame, d = f.d0.clone().lerp(f.d1, ease(Math.min(1, t / T_END))).normalize();
+  return {tgt: f.tgt, pos: f.tgt.clone().add(d.multiplyScalar(f.dist))};
+}
 let anim = null;
 function go(pos, tgt, ms) {
   if (!ms) { cam.position.copy(pos); ctl.target.copy(tgt); ctl.update(); dirty = true; return; }
@@ -253,7 +269,7 @@ function go(pos, tgt, ms) {
 }
 
 // ---------------- model ----------------
-new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load('../viewer/fast/device.glb', gl => {
+new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load('../viewer/fast/device.glb', async gl => {
   gl.scene.traverse(o => { if (!o.isMesh) return;
     const sub = (o.name.match(/^[a-z]+/) || ['other'])[0], grp = GROUP(sub), metal = /^(btn(?!led|wires)|lidscrew|bscrew|insert)/.test(sub);
     const m = PRINTED.has(sub) ? plaMaterial({side: THREE.DoubleSide, clippingPlanes: [clip]})   // black PETG, 0.2 mm layers
@@ -271,8 +287,13 @@ new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load('../viewer/fast/device.g
   room = makeRoom(THREE, scene, r, {center, size: R, floorY: b.min.y, dims: [bs.x, bs.z]});
   for (const k in groups) { const bx = new THREE.Box3(); groups[k].forEach(m => bx.expandByObject(m)); groups[k].box = bx; groups[k].off = new THREE.Vector3(); }
   gNames = Object.keys(groups); pickable = gNames.flatMap(k => groups[k]);
+  setView('iso', true); drawScreen(0, 0);
+  // start only once everything is in: live screen, compiled shaders, the whole page; then two drawn frames
+  const pageLoaded = document.readyState === 'complete' ? Promise.resolve() : new Promise(res => addEventListener('load', res, {once: true}));
+  await Promise.all([liveReady, pageLoaded, r.compileAsync(scene, cam).catch(() => {})]);
+  dirty = true; await new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res)));
   document.getElementById('loading')?.remove();
-  setView('iso', true); drawScreen(0, 0); dispatchEvent(new Event('model-ready'));
+  dispatchEvent(new Event('model-ready'));
   const qt = QS.get('t');
   if (qt !== null) { window.G3D.film(+qt); playing = false; lastShot = -1; const s = SHOTS.reduce((a, x, i) => x[0] <= +qt ? i : a, 0);
     const c = shotCam(s); go(c.pos, c.tgt, 0);
@@ -312,15 +333,18 @@ r.domElement.addEventListener('pointerup', e => {
 let last = performance.now(), shadowMove = true, liftShadow = 0;   // shadowMove: a caster moved, re-render the shadow map once
 (function loop(now) {
   requestAnimationFrame(loop);
-  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const last0 = last, dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (!groups.body) return;
   let moving = false;
   if (playing) {
-    tl = Math.min(T_END, tl + dt); moving = true;
+    if (filmClock && now - last0 > 250) filmClock.t0 += now - last0 - 250;   // a long hitch (warm-up, tab switch) pauses the film instead of skipping ahead
+    tl = Math.min(T_END, mode === 'film' && filmClock ? filmClock.tl0 + Math.max(0, now - filmClock.t0) / 1000 * RATE : tl + dt);   // film runs on the wall clock: 3.6 s on any machine
+    moving = true;
     if (tl >= T_END) playing = false;
     if (mode === 'film') {
-      const s = SHOTS.reduce((a, x, i) => x[0] <= tl ? i : a, 0);
-      if (s !== lastShot) { lastShot = s; const c = shotCam(s); go(c.pos, c.tgt, 1800); }
+      const c = filmCam(tl), w = filmIn ? ease(Math.min(1, (now - filmIn.t0) / 450)) : 1;   // 0.45 s glide into the film frame
+      if (filmIn) { cam.position.lerpVectors(filmIn.p0, c.pos, w); ctl.target.lerpVectors(filmIn.q0, c.tgt, w); if (w >= 1) filmIn = null; }
+      else { cam.position.copy(c.pos); ctl.target.copy(c.tgt); }
       if (tl >= T_POWER && !power) setPower(true);
     }
     onTime(tl, playing);

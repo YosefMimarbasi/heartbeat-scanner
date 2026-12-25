@@ -42,7 +42,7 @@ ol.legend{padding-left:22px;margin:8px 0}ol.legend li{margin:2px 0}ol.legend li:
 .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 select{background:#2b3040;color:#e4e6eb;border:1px solid #3a4052;border-radius:6px;padding:5px}
 #tip{position:fixed;pointer-events:none;background:#fffe;color:#222;font-size:12px;padding:3px 8px;border-radius:5px;box-shadow:0 1px 4px #0003;display:none;z-index:9;white-space:nowrap}
-#loading{position:absolute;inset:0;display:grid;place-items:center;color:#777;font-size:15px}
+#loading{position:absolute;inset:0;z-index:4;display:grid;place-items:center;color:#777;font-size:15px;background:#ecebe8}
 #stepnav{display:flex;gap:8px;padding:12px 22px;border-top:1px solid #e5e5e5;align-items:center}
 #dots{flex:1;display:flex;gap:4px;justify-content:center;flex-wrap:wrap}
 #dots i{width:8px;height:8px;border-radius:50%;background:#ccc;cursor:pointer}#dots i.on{background:#111}
@@ -100,14 +100,14 @@ body.dragging{cursor:col-resize;user-select:none}body.dragging #stage canvas{poi
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head><body>
 <main>
- <div id="stage"><div id="loading">Loading 3D model…</div><div id="cap" aria-live="polite"></div><div id="hov"></div><button id="skip" type="button" hidden>skip build &rarr;</button></div>
+ <div id="stage"><div id="loading">Loading…</div><div id="cap" aria-live="polite"></div><div id="hov"></div><button id="skip" type="button" hidden>skip build &rarr;</button></div>
  <div id="split" role="separator" aria-orientation="vertical" aria-label="Resize panels (drag, arrow keys, or double-click to reset)" tabindex="0"><span class="grip"><i></i><i></i></span></div>
  <div id="right"><nav id="rnav" aria-label="Sections"><a href="#explore" data-t="explore">explore</a><a href="#how" data-t="how">how it works</a><a href="#schem" data-t="schem">schematics</a><a href="#parts" data-t="parts">parts + files</a></nav>
 <div id="rbody">
 <div id="explore" class="pane">
  <h2>heartbeat sensor project</h2>
  <div class="grp"><h3>view</h3>
-  <div class="views" id="views"><button class="vb" data-view="iso" aria-pressed="true"><svg viewBox="0 0 44 28" aria-hidden="true"><path d="M4 13L28 5L40 9L16 17Z"/><path d="M4 13V19L16 23V17M16 23L40 15V9"/><path d="M10 12L26 7L31 9L16 14Z"/></svg><span>3/4 view</span></button><button class="vb" data-view="hand" aria-pressed="false"><svg viewBox="0 0 44 28" aria-hidden="true"><path d="M8 25H36L40 7H4Z"/><path d="M11 21H33L36 11H8Z"/></svg><span>as you hold it</span></button><button class="vb" data-view="top" aria-pressed="false"><svg viewBox="0 0 44 28" aria-hidden="true"><rect x="5" y="8" width="34" height="17"/><rect x="9" y="12" width="26" height="9"/><rect x="19" y="4" width="6" height="4"/></svg><span>top</span></button></div>
+  <div class="views" id="views"><button class="vb" data-view="iso" aria-pressed="true"><svg viewBox="0 0 44 28" aria-hidden="true"><path d="M4 13L28 5L40 9L16 17Z"/><path d="M4 13V19L16 23V17M16 23L40 15V9"/><path d="M10 12L26 7L31 9L16 14Z"/></svg><span>3/4 view</span></button><button class="vb" data-view="hand" title="as you hold it" aria-pressed="false"><svg viewBox="0 0 44 28" aria-hidden="true"><path d="M8 25H36L40 7H4Z"/><path d="M11 21H33L36 11H8Z"/></svg><span>in hand</span></button><button class="vb" data-view="top" aria-pressed="false"><svg viewBox="0 0 44 28" aria-hidden="true"><rect x="5" y="8" width="34" height="17"/><rect x="9" y="12" width="26" height="9"/><rect x="19" y="4" width="6" height="4"/></svg><span>top</span></button></div>
   <p class="d">drag the 3d model to turn it, scroll to zoom. point at any part to see its name and what it does.</p></div>
  <div class="grp"><h3>take it apart</h3>
   <div class="c"><button class="sw" id="explode" aria-pressed="false"><span class="trk"><i></i></span><span class="nm">explode</span><span class="st"></span></button>
@@ -297,7 +297,7 @@ addEventListener('model-ready', () => {
   const q = new URLSearchParams(location.search);
   if (['nofilm','cam','t','view','settle'].some(k => q.has(k))) { G3D.explore(); if (!q.has('t')) G3D.setPower(true); return; }
   G3D.onTime((t, playing) => { if (!filmOn) return; cap.textContent = capText(t);
-    if (!playing && t >= G3D.T_END - 0.01) { clearTimeout(capTimer); skipBtn.hidden = true; capTimer = setTimeout(() => { cap.style.opacity = 0; filmOn = false; G3D.explore(); }, 2500); } });
+    if (!playing && t >= G3D.T_END - 0.01) { clearTimeout(capTimer); skipBtn.hidden = true; filmOn = false; G3D.explore(); capTimer = setTimeout(() => { cap.style.opacity = 0; }, 1000); } });
   filmOn = true; G3D.film(0); cap.textContent = capText(0); cap.style.opacity = 1; skipBtn.hidden = false; });
 </script>
 <script type="module" src="guide.js?v=15"></script>
