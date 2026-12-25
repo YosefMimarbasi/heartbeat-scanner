@@ -4,7 +4,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {makeRoom} from './room.js?v=11';
-import {PRINTED, plaMaterial, liveScreen, isPanelFrame, panelFrameMaterial, whiteHardware, setSeeThrough} from './look.js?v=10';
+import {PRINTED, plaMaterial, liveScreen, isPanelFrame, panelFrameMaterial, whiteHardware, setSeeThrough} from './look.js?v=11';
 
 const V = (x, y, z) => new THREE.Vector3(x, z, -y);            // CAD (x, y, z) -> viewer
 const QS = new URLSearchParams(location.search);
@@ -163,7 +163,7 @@ const ZERO = new THREE.Vector3(), hidden = {}, eoff = {}, eop = {}, _p = new THR
 let ver = 0, eInit = false, gNames = [], pickable = [];   // ver: bumped when materials change behind apply()'s back
 const EXPLODE = Object.fromEntries(Object.entries({lid: [0, 95, 0], button: [0, 95, 0], btnnut: [0, 78, 0], btnwires: [0, 95, 0], lidscrew: [0, 130, 0],
   board: [0, 58, 0], radar: [0, 62, -26], radarwires: [0, 45, 0], radartwowires: [0, 45, 0], head: [0, 14, -26], radartwo: [0, 14, -26],
-  tray: [0, 32, 0], bscrew: [0, 22, 0], usbcable: [0, 20, 0], bank: [0, 12, 0], insert: [0, 24, 0]}).map(([g, d]) => [g, V(...d)]));
+  tray: [0, 32, 0], bscrew: [0, 22, 0], usbcable: [0, 20, 0], bank: [0, 12, 0], insert: [0, 24, 0]}).map(([g, d]) => [g, new THREE.Vector3(...d)]));   // viewer space (y up), NOT CAD: don't pass through V()
 let seeOn = false;   // see-through case: the toggle, or any explode
 function seeUpd() { const on = xray || explode > 0.001; if (on === seeOn) return; seeOn = on; ver++; setSeeThrough(SEE_SUBS.flatMap(s => subs[s] || []), on); }
 function setPower(on) {

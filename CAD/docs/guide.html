@@ -270,6 +270,7 @@ setTab(location.hash.slice(1) || 'explore');
     }
     const q = new URLSearchParams(location.search);
     if (q.get('xray') === '0') flip(xr, false);
+    if (q.get('explode') === '1') setTimeout(() => ex.onclick(), 300);   // for screenshots
   });
   addEventListener('g3d-hover', e => { pl.querySelector('.hl')?.classList.remove('hl'); const li = rows[e.detail];
     if (li) { li.classList.add('hl'); li.scrollIntoView({block: 'nearest'}); } }); }
@@ -297,7 +298,7 @@ addEventListener('model-ready', () => {
     if (!playing && t >= G3D.T_END - 0.01) { clearTimeout(capTimer); capTimer = setTimeout(() => { cap.style.opacity = 0; filmOn = false; G3D.explore(); }, 2500); } });
   filmOn = true; G3D.film(0); cap.textContent = capText(0); cap.style.opacity = 1; });
 </script>
-<script type="module" src="guide.js?v=13"></script>
+<script type="module" src="guide.js?v=15"></script>
 <div id="zoom" role="dialog" aria-label="Enlarged drawing" title="click or press Esc to close"></div>
 <script>
 (function(){const z=document.getElementById('zoom');

@@ -10,8 +10,8 @@ export const PRINTED = new Set(['body', 'lid', 'tray', 'head']);
 // a real 4.3" IPS panel has a black edge in a thin dark metal frame, so draw it near-black.
 export function isPanelFrame(o) {
   const c = o.material?.color; if (!c || !/^board/.test(o.name)) return false;
-  o.geometry.computeBoundingBox();
-  return Math.abs(c.r - 0.75) < 0.05 && Math.abs(c.b - 0.78) < 0.05 && o.geometry.boundingBox.max.y > 4;
+  o.updateWorldMatrix(true, false);   // world box: meshopt-quantized geometry keeps its real size in the node scale
+  return Math.abs(c.r - 0.75) < 0.05 && Math.abs(c.b - 0.78) < 0.05 && new THREE.Box3().setFromObject(o).max.y > 4;
 }
 export const panelFrameMaterial = (opts = {}) => new THREE.MeshStandardMaterial({color: 0x0c0c0c, roughness: 0.4, metalness: 0.3, ...opts});
 
