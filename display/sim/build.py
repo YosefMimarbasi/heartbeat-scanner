@@ -25,7 +25,11 @@ TAG = os.environ.get("SIM_TAG", "main")
 OUT_LV = ROOT / "build" / "wasm" / "lvgl"
 OUT = ROOT / "build" / "wasm" / TAG
 WASM = ROOT / "sim" / "web" / ("sim.wasm" if TAG == "main" else f"sim-{TAG}.wasm")
-ZIG = pathlib.Path(r"C:\Users\ymima\tools\zigvenv\Lib\site-packages\ziglang\zig.exe")
+sys.path.insert(0, str(ROOT / "tools"))
+import fetch_lvgl      # noqa: E402
+import toolchain      # noqa: E402
+
+ZIG = toolchain.zig_cmd()      # env ZIG, zig on PATH, python -m ziglang, local venv
 
 SRC_DIRS = [LV / "src", ROOT / "ui", ROOT / "model"]
 EXTRA = [ROOT / "sim" / "sim_main.c"]
@@ -70,12 +74,18 @@ def newest_header():
 
 def compile_one(src, defs):
     obj = obj_for(src)
-    cmd = [str(ZIG), "cc", *CFLAGS, *defs, "-c", str(src), "-o", str(obj)]
+    cmd = [*ZIG, "cc", *CFLAGS, *defs, "-c", str(src), "-o", str(obj)]
     r = subprocess.run(cmd, capture_output=True, text=True)
     return src, r.returncode, (r.stdout + r.stderr).strip()
 
 
 def main():
+    if not ZIG:
+        print("zig not found: set ZIG=/path/to/zig, or pip install ziglang")
+        return 1
+    if not fetch_lvgl.ensure():
+        print("LVGL missing and could not be fetched (need git + network)")
+        return 1
     if "--clean" in sys.argv:
         for d in (OUT, OUT_LV):
             if d.exists():
@@ -113,7 +123,7 @@ def main():
     rsp = OUT / "link.rsp"
     rsp.write_text("\n".join(f'"{o}"' for o in objs).replace("\\", "/"), encoding="utf-8")
     WASM.parent.mkdir(parents=True, exist_ok=True)
-    r = subprocess.run([str(ZIG), "cc", *LDFLAGS, f"@{rsp}", "-o", str(WASM)], capture_output=True, text=True)
+    r = subprocess.run([*ZIG, "cc", *LDFLAGS, f"@{rsp}", "-o", str(WASM)], capture_output=True, text=True)
     if r.returncode:
         print("LINK ERROR\n" + r.stdout + r.stderr)
         return 1

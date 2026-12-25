@@ -9,3 +9,12 @@ CAD/3.5
 CAD/Sensor
 # original uncompressed model (device.glb is the meshopt-compressed copy)
 CAD/viewer/fast/device.src.glb
+
+# firmware build output (sdkconfig.defaults stays tracked)
+firmware/.pio/
+firmware/build/
+firmware/managed_components/
+firmware/sdkconfig
+firmware/sdkconfig.old
+firmware/dependencies.lock
+firmware/sdkconfig.waveshare*
