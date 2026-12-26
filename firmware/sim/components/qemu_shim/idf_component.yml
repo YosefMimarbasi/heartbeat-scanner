@@ -1,0 +1,3 @@
+## Virtual RGB panel driver of Espressif's QEMU fork; only the simulator env pulls it in.
+dependencies:
+  espressif/esp_lcd_qemu_rgb: "^1.0.2"

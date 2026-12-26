@@ -34,7 +34,11 @@ static void ld2450_task(void *arg)
     uint8_t buf[256];
     for (;;) {
         int n = uart_read_bytes(LD2450_UART, buf, sizeof(buf), pdMS_TO_TICKS(20));
-        if (n > 0) xStreamBufferSend(s_main_sb, buf, (size_t)n, 0);   /* drop on overflow, never block */
+        if (n > 0) {
+            static bool first_logged;
+            if (!first_logged) { first_logged = true; ESP_LOGI(TAG, "first %d bytes from the LD2450 UART", n); }
+            xStreamBufferSend(s_main_sb, buf, (size_t)n, 0);   /* drop on overflow, never block */
+        }
     }
 }
 
@@ -83,7 +87,11 @@ static void aux_task(void *arg)
         if (e == ESP_OK && lvl) {
             size_t got = 0;
             e = sc16is750_read(&s_bridge, buf, lvl, &got);
-            if (e == ESP_OK && got) xStreamBufferSend(s_aux_sb, buf, got, 0);
+            if (e == ESP_OK && got) {
+                static bool first_logged;
+                if (!first_logged) { first_logged = true; ESP_LOGI(TAG, "first %u bytes from the bridge UART", (unsigned)got); }
+                xStreamBufferSend(s_aux_sb, buf, got, 0);
+            }
         }
         xSemaphoreGive(s_aux_lock);
 

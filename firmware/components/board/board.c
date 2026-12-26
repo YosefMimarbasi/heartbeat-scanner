@@ -18,6 +18,9 @@
 #include "freertos/semphr.h"
 #include "freertos/task.h"
 #include "lvgl.h"
+#ifdef BOARD_QEMU
+#include "qemu_shim.h"   /* simulator only: virtual RGB panel + I2C tunnel */
+#endif
 
 static const char *TAG = "board";
 
@@ -25,6 +28,7 @@ static i2c_master_bus_handle_t s_bus;
 static esp_lcd_panel_handle_t s_panel;
 static esp_lcd_touch_handle_t s_touch;
 static SemaphoreHandle_t s_frame_sem;       /* given by the RGB driver after each frame */
+static bool s_touch_down;                   /* edge detection for the log line */
 static void (*s_hook)(uint32_t now_ms);
 static uint8_t s_exio = CH422G_EXIO_LCD_RST | CH422G_EXIO_SD_CS;   /* shadow of the CH422G outputs */
 
@@ -66,6 +70,16 @@ static esp_err_t touch_init(void)
     return esp_lcd_touch_new_i2c_gt911(io, &cfg, &s_touch);
 }
 
+#ifdef BOARD_QEMU
+static esp_err_t panel_init(void)
+{
+    /* QEMU: virtual 800x480 RGB565 panel; no RGB peripheral, so no bounce buffer / frame-end event. */
+    ESP_RETURN_ON_ERROR(qemu_panel_new(BOARD_LCD_H_RES, BOARD_LCD_V_RES, &s_panel), TAG, "qemu panel");
+    ESP_RETURN_ON_ERROR(esp_lcd_panel_reset(s_panel), TAG, "reset");
+    ESP_RETURN_ON_ERROR(esp_lcd_panel_init(s_panel), TAG, "init");
+    return ESP_OK;
+}
+#else
 static bool IRAM_ATTR on_frame_done(esp_lcd_panel_handle_t p, const esp_lcd_rgb_panel_event_data_t *e, void *ctx)
 {
     (void)p; (void)e; (void)ctx;
@@ -106,6 +120,7 @@ static esp_err_t panel_init(void)
     ESP_RETURN_ON_ERROR(esp_lcd_panel_init(s_panel), TAG, "init");
     return ESP_OK;
 }
+#endif
 
 esp_err_t board_init(void)
 {
@@ -142,11 +157,18 @@ static uint32_t tick_ms(void) { return (uint32_t)(esp_timer_get_time() / 1000); 
 
 static void flush_cb(lv_display_t *d, const lv_area_t *a, uint8_t *px_map)
 {
+#ifdef BOARD_QEMU     /* partial render: push each dirty strip into the virtual panel (it only reads internal RAM) */
+    esp_lcd_panel_draw_bitmap(s_panel, a->x1, a->y1, a->x2 + 1, a->y2 + 1, px_map);
+    lv_display_flush_ready(d);
+    return;
+#endif
     (void)a;
     if (lv_display_flush_is_last(d)) {
         xSemaphoreTake(s_frame_sem, 0);   /* drop a stale frame-end event */
         esp_lcd_panel_draw_bitmap(s_panel, 0, 0, BOARD_LCD_H_RES, BOARD_LCD_V_RES, px_map);   /* switches the scan-out buffer */
+#ifndef BOARD_QEMU    /* the virtual panel copies synchronously: nothing to wait for */
         xSemaphoreTake(s_frame_sem, pdMS_TO_TICKS(60));   /* old buffer is free once a frame has finished */
+#endif
     }
     lv_display_flush_ready(d);
 }
@@ -161,8 +183,11 @@ static void touch_read_cb(lv_indev_t *indev, lv_indev_data_t *data)
         data->point.x = p.x;
         data->point.y = p.y;
         data->state = LV_INDEV_STATE_PRESSED;
+        if (!s_touch_down) ESP_LOGI(TAG, "touch down at %d,%d", (int)p.x, (int)p.y);
+        s_touch_down = true;
     } else {
         data->state = LV_INDEV_STATE_RELEASED;
+        s_touch_down = false;
     }
 }
 
@@ -184,17 +209,28 @@ static void lvgl_task(void *arg)
 esp_err_t board_lvgl_start(void (*loop_hook)(uint32_t now_ms))
 {
     void *fb1 = NULL, *fb2 = NULL;
-    ESP_RETURN_ON_ERROR(esp_lcd_rgb_panel_get_frame_buffer(s_panel, 2, &fb1, &fb2), TAG, "fbs");
+#ifdef BOARD_QEMU    /* two internal-RAM strip buffers; the virtual panel cannot read PSRAM, and its own framebuffer is slow MMIO */
+    const size_t strip_bytes = (size_t)BOARD_LCD_H_RES * 32 * 2;
+    fb1 = heap_caps_malloc(strip_bytes, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    fb2 = heap_caps_malloc(strip_bytes, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    ESP_RETURN_ON_FALSE(fb1 && fb2, ESP_ERR_NO_MEM, TAG, "strip buffers");
+#else
     const size_t fb_bytes = (size_t)BOARD_LCD_H_RES * BOARD_LCD_V_RES * 2;
+    ESP_RETURN_ON_ERROR(esp_lcd_rgb_panel_get_frame_buffer(s_panel, 2, &fb1, &fb2), TAG, "fbs");
     memset(fb1, 0, fb_bytes);
     memset(fb2, 0, fb_bytes);
+#endif
     s_hook = loop_hook;
 
     lv_init();
     lv_tick_set_cb(tick_ms);
     lv_display_t *disp = lv_display_create(BOARD_LCD_H_RES, BOARD_LCD_V_RES);
     lv_display_set_color_format(disp, LV_COLOR_FORMAT_RGB565);
+#ifdef BOARD_QEMU
+    lv_display_set_buffers(disp, fb1, fb2, (uint32_t)strip_bytes, LV_DISPLAY_RENDER_MODE_PARTIAL);
+#else
     lv_display_set_buffers(disp, fb1, fb2, fb_bytes, LV_DISPLAY_RENDER_MODE_DIRECT);
+#endif
     lv_display_set_flush_cb(disp, flush_cb);
     if (s_touch) {
         lv_indev_t *in = lv_indev_create();
@@ -203,5 +239,12 @@ esp_err_t board_lvgl_start(void (*loop_hook)(uint32_t now_ms))
         lv_indev_set_display(in, disp);
     }
     BaseType_t ok = xTaskCreatePinnedToCore(lvgl_task, "lvgl", 12 * 1024, NULL, 4, NULL, 1);
+    ESP_LOGI(TAG, "LVGL started (%dx%d, %s render)", BOARD_LCD_H_RES, BOARD_LCD_V_RES,
+#ifdef BOARD_QEMU
+             "partial"
+#else
+             "direct"
+#endif
+    );
     return ok == pdPASS ? ESP_OK : ESP_ERR_NO_MEM;
 }

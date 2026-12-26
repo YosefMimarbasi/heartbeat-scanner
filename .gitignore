@@ -18,3 +18,6 @@ firmware/sdkconfig
 firmware/sdkconfig.old
 firmware/dependencies.lock
 firmware/sdkconfig.waveshare*
+firmware/sdkconfig.qemu
+firmware/dependencies.qemu.lock
+firmware/sim/out/

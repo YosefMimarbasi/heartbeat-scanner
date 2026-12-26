@@ -27,6 +27,14 @@ static void loop_hook(uint32_t now_ms)
     guard = 16;
     while (guard-- > 0 && (n = sensors_read_aux(buf, sizeof buf)) > 0) radar_feed_aux(buf, n, now_ms);
     radar_tick(now_ms);
+
+    static uint32_t last_log;
+    if (now_ms - last_log >= 2000) {      /* heartbeat: proves the parsers are fed */
+        last_log = now_ms;
+        const radar_frame_t *f = radar_get();
+        ESP_LOGI(TAG, "radar: sensor=%d link=%d seq=%u targets=%u", (int)f->sensor, (int)f->link,
+                 (unsigned)f->seq, (unsigned)f->count);
+    }
 }
 
 void app_main(void)

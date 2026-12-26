@@ -21,7 +21,7 @@ typedef struct {
     bool                    ready;
 } sc16is750_t;
 
-/* Scan 0x48..0x4F with an address-only probe; returns the first that ACKs, or 0 if none. */
+/* Scan 0x48..0x57 with an address-only probe; returns the first that ACKs, or 0 if none. */
 uint8_t   sc16is750_scan(i2c_master_bus_handle_t bus);
 
 /* Attach to addr, verify the chip with a scratch-register test, reset it, program baud + 8N1,

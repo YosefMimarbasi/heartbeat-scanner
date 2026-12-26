@@ -114,6 +114,23 @@ Open http://localhost:8000/. `build.py` clones LVGL v9.2.2 into `display/third_p
 (needs git and network); that folder is not tracked. The Zig compiler is taken from the `ZIG` environment
 variable, then `zig` on PATH, then `python -m ziglang`. `python display/sim/build.py --clean` rebuilds everything.
 
+## Simulator: the real firmware in QEMU
+
+The firmware itself (ESP-IDF, FreeRTOS, LVGL UI, the real CH422G / GT911 / SC16IS750 / LD2450 driver code) runs in
+Espressif's QEMU (`esp32s3` machine) against simulated parts (`firmware/sim/parts_server.py`):
+
+```
+python firmware/sim/run_qemu.py            # builds PlatformIO env "qemu", opens the 800x480 window
+python firmware/sim/run_qemu.py --check    # headless run: screenshots in firmware/sim/out/, asserts, exit code 0/1
+python firmware/sim/run_qemu.py --check --no-ld2410    # same with the SC16IS750 / LD2410B bridge absent
+```
+
+QEMU: set `QEMU_XTENSA` to `qemu-system-xtensa`, or put it on PATH. Get it from https://github.com/espressif/qemu/releases
+(`qemu-xtensa-softmmu-...` for your OS) or with `idf_tools.py install qemu-xtensa`.
+Only the panel driver (virtual RGB panel instead of the RGB peripheral) and the I2C transport (UART2 tunnel to the
+host, because QEMU's ESP32-S3 has no I2C controller) differ from the hardware build; both live behind `BOARD_QEMU`
+and `firmware/sim/components/qemu_shim`. Timing, electrical behaviour, RF and DMA/cache behaviour are not simulated.
+
 ## Run the tests
 
 ```

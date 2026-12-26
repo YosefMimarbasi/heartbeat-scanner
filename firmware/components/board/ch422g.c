@@ -1,4 +1,5 @@
 #include "ch422g.h"
+#include "esp_log.h"
 
 #define CH422G_ADDR_CONFIG  0x24
 #define CH422G_ADDR_OUT     0x38
@@ -24,10 +25,14 @@ esp_err_t ch422g_init(i2c_master_bus_handle_t bus)
     e = add_dev(bus, CH422G_ADDR_OUT, &s_out);
     if (e != ESP_OK) return e;
     const uint8_t cfg = CH422G_CFG_IO_OE;
-    return i2c_master_transmit(s_cfg, &cfg, 1, CH422G_TIMEOUT_MS);
+    e = i2c_master_transmit(s_cfg, &cfg, 1, CH422G_TIMEOUT_MS);
+    ESP_LOGI("ch422g", "config 0x%02X written (IO0..7 outputs): %s", cfg, esp_err_to_name(e));
+    return e;
 }
 
 esp_err_t ch422g_write(uint8_t out)
 {
-    return i2c_master_transmit(s_out, &out, 1, CH422G_TIMEOUT_MS);
+    esp_err_t e = i2c_master_transmit(s_out, &out, 1, CH422G_TIMEOUT_MS);
+    ESP_LOGI("ch422g", "outputs 0x%02X: %s", out, esp_err_to_name(e));
+    return e;
 }

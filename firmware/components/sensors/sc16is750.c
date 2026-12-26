@@ -88,8 +88,9 @@ esp_err_t sc16is750_init(sc16is750_t *s, i2c_master_bus_handle_t bus, uint8_t ad
         if (v != pat) { e = ESP_ERR_NOT_FOUND; goto fail; }
     }
 
-    /* Software reset (IOCONTROL[3]); the chip needs a moment, the reset bit self-clears. */
-    if ((e = wr(s, REG_IOCONTROL, IOCONTROL_SRESET)) != ESP_OK) goto fail;
+    /* Software reset (IOCONTROL[3]); the reset bit self-clears. The chip NACKs this write by design
+     * (datasheet Table 10 note [8]), so its error is ignored; the scratch test above already proved the chip is there. */
+    (void)wr(s, REG_IOCONTROL, IOCONTROL_SRESET);
     vTaskDelay(pdMS_TO_TICKS(5));
 
     /* Baud: divisor = f_xtal / (prescaler * 16 * baud); MCR[7]=0 gives prescaler 1 (reset default).
